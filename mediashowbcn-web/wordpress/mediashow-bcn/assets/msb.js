@@ -1155,6 +1155,7 @@ tr{break-inside:avoid}
     document.body.classList.toggle('is-public', !inside);
     $('acceso-forms').hidden = inside;
     $('acceso-in').hidden = !inside;
+    $('acceso-equipo').hidden = inside;
     box.querySelectorAll('[data-legal="privacidad"]').forEach(a => { if (D.privacy) a.href = D.privacy; });
     if (inside) {
       $('acceso-state').textContent = `Estás dentro${A.nombre ? ', ' + A.nombre : ''}. Tienes el cotizador completo: plano, planilla, PDF, render final y compra.`;
@@ -1170,6 +1171,14 @@ tr{break-inside:avoid}
     const pl = $('propuesta-link');
     if (pl && A.propuesta) { pl.href = A.propuesta; pl.hidden = false; }
     if (inside) return;
+    const tabs = box.querySelectorAll('[data-tab]');
+    const verTab = t => {
+      tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+      $('registro-form').hidden = t !== 'registro';
+      $('entrar-form').hidden = t !== 'entrar';
+    };
+    tabs.forEach(b => b.addEventListener('click', () => verTab(b.dataset.tab)));
+    verTab(A.estado === 'caducado' ? 'entrar' : 'registro');
     const send = (form, action) => form.addEventListener('submit', async e => {
       e.preventDefault();
       if (!form.reportValidity()) return;

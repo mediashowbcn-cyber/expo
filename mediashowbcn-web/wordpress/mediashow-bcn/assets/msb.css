@@ -478,10 +478,15 @@ mark.pendiente { background: #fde68a; color: #0A0A0A; padding: 0 4px; border-rad
 
 /* v7.13: cuenta de cliente y niveles del cotizador */
 .is-public .pro-only { display: none !important; }
-.acceso-box { margin: 0 0 16px; padding: 16px; border: 1px solid var(--line, #2a2a2a); border-radius: 12px; background: var(--bg-card, #111); }
+.acceso-box { margin: 8px auto 16px; padding: 20px; max-width: 560px; border: 1px solid var(--line, #2a2a2a); border-radius: 14px; background: var(--bg-card, #111); box-shadow: 0 18px 50px rgba(0, 0, 0, .35); }
+.acceso-tabs { display: flex; gap: 8px; margin-top: 14px; }
+.acceso-tabs [aria-selected="true"] { background: var(--accent, #E65837); color: #0A0A0A; }
+.acceso-como { margin: 0 0 14px; font-size: 14px; color: var(--gray, #A6A49E); }
+.acceso-como summary { cursor: pointer; color: var(--white, #F4F0E8); }
+.acceso-equipo { margin: 14px 0 0; text-align: center; }
+.acceso-equipo a { color: var(--gray, #A6A49E); text-decoration: underline; }
 .acceso-head h3 { font-family: 'Bebas Neue', sans-serif; font-size: 26px; margin: 0; letter-spacing: .5px; }
 .acceso-grid { display: grid; grid-template-columns: 1fr; gap: 18px; margin-top: 12px; }
-@media (min-width: 900px) { .acceso-grid { grid-template-columns: 1.6fr 1fr; } }
 .acceso-form { display: grid; gap: 10px; align-content: start; }
 .acceso-form label { display: grid; gap: 4px; font-size: 13px; }
 .acceso-form label.fit-check { display: flex; gap: 8px; align-items: flex-start; }
