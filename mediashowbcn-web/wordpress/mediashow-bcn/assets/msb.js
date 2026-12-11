@@ -1148,7 +1148,7 @@ tr{break-inside:avoid}
     box.hidden = false;
     window.abrirCuenta = () => { switchView('quoter'); setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
     const hc = $('header-cuenta'); if (hc) hc.textContent = inside ? 'Mi cuenta' : 'Entrar / Registrarse';
-    const gb = $('google-btn'); if (gb) gb.hidden = !A.google || inside;
+    box.querySelectorAll('.google-btn').forEach(gb => { gb.hidden = !A.google || inside; });
     if (A.estado === 'google_error') { $('acceso-state').textContent = 'No hemos podido entrar con Google. Prueba de nuevo o usa tu correo.'; }
     if (A.estado === 'tienda') { $('acceso-state').textContent = 'Entra o regístrate para ver la tienda, comprar y visitar el cotizador 3D.'; }
     if (A.estado === 'no_disponible') { $('acceso-state').textContent = 'El acceso con Google todavía no está activo. Usa tu correo.'; }

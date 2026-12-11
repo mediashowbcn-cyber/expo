@@ -263,7 +263,6 @@ $msb_ld = array(
 			<li><strong>Reserva la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</strong> El resto se paga antes del evento. Las condiciones están en <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</li>
 		</ol>
 		</details>
-		<div class="acceso-google"><a class="btn btn-lg" id="google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a><p class="msg">Si tienes cuenta de Gmail, entra con un clic. O usa tu correo: te enviamos un enlace, sin contraseña.</p></div>
 		<div class="acceso-tabs" role="tablist" aria-label="Crear cuenta o entrar">
 			<button type="button" role="tab" class="btn btn-sm" data-tab="registro" aria-selected="true">Crear cuenta</button>
 			<button type="button" role="tab" class="btn btn-sm" data-tab="entrar" aria-selected="false">Ya tengo cuenta</button>
@@ -271,6 +270,7 @@ $msb_ld = array(
 		<div class="acceso-grid" id="acceso-forms">
 			<form class="acceso-form" id="registro-form" novalidate>
 				<strong>Crear cuenta gratis</strong>
+				<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
 				<label>Nombre o empresa<input name="nombre" type="text" autocomplete="name" required /></label>
 				<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
 				<label>Teléfono<input name="telefono" type="tel" autocomplete="tel" required /></label>
@@ -287,6 +287,7 @@ $msb_ld = array(
 			</form>
 			<form class="acceso-form" id="entrar-form" novalidate>
 				<strong>Ya tengo cuenta</strong>
+				<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
 				<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
 				<button type="submit" class="btn btn-sm">Enviarme un enlace para entrar</button>
 				<p class="msg" role="status"></p>
