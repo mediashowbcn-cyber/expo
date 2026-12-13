@@ -192,6 +192,7 @@ footer.site { padding: 36px 0 24px; color: var(--gray); font-size: 13px; }
 .foot-legal { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 14px; }
 .foot-legal a { color: var(--gray); }
 .foot-legal a:hover { color: var(--white); }
+@media (max-width: 640px) { footer.site .foot-legal a, .card > a:not(.btn) { display: inline-flex; align-items: center; min-height: 44px; } }
 
 .mobile-bar {
   display: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 45;
