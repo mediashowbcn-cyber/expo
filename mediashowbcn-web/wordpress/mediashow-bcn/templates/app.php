@@ -114,7 +114,20 @@ $msb_ld = array(
 					<div class="p-packs">
 						<?php foreach ( $msb_cat['packs'] as $p ) : ?>
 							<article class="p-pack">
-								<?php if ( $p['img'] ) : ?><img src="<?php echo esc_url( $p['img'] ); ?>" alt="<?php echo esc_attr( 'Pack ' . $p['name'] ); ?>" loading="lazy" width="800" height="800" /><?php endif; ?>
+								<?php
+								$msb_foto = 0;
+								foreach ( array( 'starter' => 241, 'corporate' => 238, 'premium' => 248, 'integral' => 240 ) as $msb_kw => $msb_fid ) {
+									if ( false !== stripos( $p['name'], $msb_kw ) ) {
+										$msb_foto = $msb_fid;
+									}
+								}
+								$msb_pimg = $msb_foto ? $msb_img( $msb_foto, 'large', array( 'alt' => 'Pack ' . $p['name'] . ': equipo real de Media Show BCN', 'loading' => 'lazy', 'sizes' => '(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw' ) ) : '';
+								if ( $msb_pimg ) {
+									echo $msb_pimg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+								} elseif ( $p['img'] ) {
+									echo '<img src="' . esc_url( $p['img'] ) . '" alt="' . esc_attr( 'Pack ' . $p['name'] ) . '" loading="lazy" width="800" height="800" />';
+								}
+								?>
 								<span class="p-aforo"><?php echo esc_html( null === $p['max'] ? 'Más de 200 personas' : $p['min'] . ' – ' . $p['max'] . ' personas' ); ?></span>
 								<h3 class="p-disp p-h3"><?php echo esc_html( $p['name'] ); ?></h3>
 								<div class="p-price"><?php if ( $p['from'] ) : ?><small>desde</small><?php endif; ?><?php echo esc_html( $msb_eur( $p['price'] ) ); ?></div>

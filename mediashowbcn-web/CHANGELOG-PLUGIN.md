@@ -1,5 +1,14 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.31.0
+- Una sola cabecera y un solo pie en toda la web, también en la tienda, las páginas de servicios y las legales. El menú tiene desplegables (Servicios, Eventos, Nosotros) y ya no incluye «Precios» ni «Cotizador 3D».
+- Pie nuevo con servicios, eventos, empresa y contacto, y «© Media Show BCN. Todos los derechos reservados.» en lugar del crédito del tema.
+- Páginas nuevas: Contacto (/contacto/) con formulario que crea la ficha en «Clientes y solicitudes» y avisa por correo, Quiénes somos (/quienes-somos/) y Cómo trabajamos (/como-trabajamos/) con pasos, consejos, preguntas frecuentes y llamada al render 3D.
+- La antigua página de precios redirige (301) a «Cómo trabajamos».
+- Galería con carrusel y miniaturas, con fotos reales de la biblioteca cuando no hay imágenes configuradas.
+- Los packs de la portada usan fotos reales del equipo en lugar de los renders.
+- Tienda: el título «Tienda» vuelve a verse en crudo con la tipografía de la marca, la etiqueta «¡Oferta!» pasa a naranja y la «Propuesta técnica» tiene foto.
+
 ## 7.30.1
 - Página de presupuesto: el aviso de qué falta se ve al pulsar «Enviar», y los importes llevan punto de miles (3.140 €).
 - /#cotizador sin sesión de cliente abre la cuenta en lugar de una vista vacía.
