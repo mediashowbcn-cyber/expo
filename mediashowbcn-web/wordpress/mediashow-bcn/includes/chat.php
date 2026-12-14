@@ -56,6 +56,7 @@ add_action(
 					'mode'        => msb_chat_ai() ? 'ai' : 'guided',
 					'phone'       => msb_opt( 'phone' ),
 					'phoneLabel'  => msb_opt( 'phone_label' ),
+					'ionos'       => (bool) ( msb_opt( 'ionos_widget' ) && msb_opt( 'ionos_agent' ) ),
 					'packs'       => array_map(
 						function ( $p ) {
 							return array_intersect_key( $p, array_flip( array( 'id', 'name', 'price', 'from', 'min', 'max', 'buy', 'link' ) ) );

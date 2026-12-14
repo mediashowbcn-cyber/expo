@@ -69,6 +69,20 @@ function msb_sanitize_settings( $in ) {
 	return $out;
 }
 
+/* 7.29.4: vuelve a encender una vez el chat propio, que estaba apagado en los ajustes. */
+add_action(
+	'init',
+	function () {
+		if ( get_option( 'msb_widgets_on_7294' ) ) {
+			return;
+		}
+		$opts                 = (array) get_option( 'msb_settings', array() );
+		$opts['chat_enabled'] = 1;
+		update_option( 'msb_settings', $opts );
+		update_option( 'msb_widgets_on_7294', 1, false );
+	}
+);
+
 add_action(
 	'admin_init',
 	function () {

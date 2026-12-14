@@ -45,5 +45,8 @@
   .msbc-open { left: 0; right: 0; bottom: 0; }
   .msbc-panel { width: 100vw; height: calc(100dvh - 60px); border-radius: 16px 16px 0 0; }
 }
+/* Con el widget de voz de IONOS (abajo a la derecha), el chat va a la izquierda. */
+.msbc-left:not(.msbc-open) { right: auto; left: max(16px, env(safe-area-inset-left)); }
+.msbc-left .msbc-panel { margin-left: 0; }
 @media (prefers-reduced-motion: reduce) { .msbc-typing span { animation: none; } }
 .msbc-act-call { background: #F4F0E8; border-color: #F4F0E8; color: #0A0A0A; }

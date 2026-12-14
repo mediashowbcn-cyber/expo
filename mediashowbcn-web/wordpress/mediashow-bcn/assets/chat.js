@@ -14,7 +14,7 @@
   const fmt = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>').replace(/\n/g, '<br>');
 
   const root = document.createElement('div');
-  root.className = 'msbc';
+  root.className = C.ionos ? 'msbc msbc-left' : 'msbc';
   root.innerHTML = `
     <button type="button" class="msbc-fab" aria-expanded="false" aria-controls="msbc-panel">
       <span class="msbc-fab-dot"></span>

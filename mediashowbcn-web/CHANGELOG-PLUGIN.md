@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.29.4
+- Se vuelve a activar el asistente de chat propio de la web (estaba apagado en los ajustes). El widget de IONOS sigue apagado.
+- Con el widget de IONOS activo, el botón del chat pasa a la esquina inferior izquierda para no taparse.
+
 ## 7.29.3
 - Las tipografías Bebas Neue y Work Sans se muestran también en la primera visita (antes se veía la tipografía de reserva).
 - El correo de la sección de contacto ya no se parte en dos líneas.
