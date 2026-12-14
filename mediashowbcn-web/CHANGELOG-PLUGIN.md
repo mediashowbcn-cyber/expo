@@ -1,5 +1,18 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.29.2
+- El titular de la portada cabe en móvil aunque la tipografía Bebas Neue tarde en cargar.
+
+## 7.29.1
+- Los estilos de la portada nueva pasan a `msb.css`: Jetpack Boost no cargaba la hoja aparte `portada.css`.
+
+## 7.29.0
+- Portada nueva: titular grande, foto del equipo a todo el ancho, cifras clave, servicios en mosaico con fotos reales, packs como comparativa, cotizador 3D en tres pasos y contacto con cifras grandes.
+- Bandas alternas en negro y crudo; naranja solo en botones y precios.
+- Cabecera y pie con el logotipo oficial.
+- Se mantienen el cotizador 3D, el acceso de clientes, la galería, el equipo y la banda para empresas de eventos.
+- La llamada a la acción del teléfono 24/7 pasa a la sección de contacto.
+
 ## 7.28.2
 - Servicios: tarjetas más amplias, títulos más grandes y un ligero desplazamiento al pasar el ratón.
 - Packs: las tarjetas tienen el mismo radio y espaciado que la tienda; el precio «Desde» ya no se sale de la tarjeta.

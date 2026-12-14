@@ -17,6 +17,12 @@ $msb_svc   = $msb_svc ? get_term_link( $msb_svc ) : $msb_shop;
 $msb_svc   = is_wp_error( $msb_svc ) ? $msb_shop : $msb_svc;
 $msb_page  = get_queried_object();
 $msb_html  = $msb_page ? trim( apply_filters( 'the_content', $msb_page->post_content ) ) : ''; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+$msb_wa_q  = function ( $text ) use ( $msb_wa ) {
+	return $msb_wa . '?text=' . rawurlencode( $text );
+};
+$msb_img   = function ( $id, $size, $attrs = array() ) {
+	return (string) wp_get_attachment_image( $id, $size, false, $attrs );
+};
 $msb_eur   = function ( $v ) {
 	return number_format( (float) $v, 0, ',', '.' ) . ' €';
 };
@@ -45,144 +51,150 @@ $msb_ld = array(
 <?php wp_body_open(); ?>
 	<a class="skip-link" href="#main">Saltar al contenido</a>
 
-	<header class="site">
-		<div class="container nav-wrap">
-			<button type="button" class="brand-link" onclick="goHome()" aria-label="Media Show BCN, inicio">
-				<svg class="brand-wave" viewBox="0 0 40 28" fill="none" aria-hidden="true"><path d="M3 23L11 6C12.3 3.4 16 4 16.5 6.8L18.5 19.5C19 22.4 22.8 22.8 24 20.1L29 8.5C30.3 5.6 34.4 6.1 35 9.2L37 19" stroke="#E65837" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
-				<span class="brand-name">MEDIA SHOW <span>BCN</span></span>
-			</button>
-			<nav class="nav-links" aria-label="Navegación principal">
-				<button type="button" class="nav-btn active" id="nav-home" onclick="goHome()">Inicio</button>
-				<button type="button" class="nav-btn" id="nav-quoter" onclick="switchView('quoter')">Cotizador 3D</button>
-				<a class="nav-btn" href="#packs" onclick="return goHome('packs')">Packs</a>
-				<?php if ( $msb_shop ) : ?><a class="nav-btn" href="<?php echo esc_url( $msb_shop ); ?>">Tienda</a><?php endif; ?>
-				<?php if ( $msb_cat['equipos'] ) : ?><a class="nav-btn" href="#equipo" onclick="return goHome('equipo')">Equipo</a><?php endif; ?>
-				<a class="nav-btn" href="#contacto" onclick="return goHome('contacto')">Contacto</a>
+	<header class="site p-nav">
+		<div class="p-wrap p-nav-in">
+			<button type="button" class="p-logo" onclick="goHome()" aria-label="Media Show BCN, inicio"><img src="<?php echo esc_url( MSB_URL . 'assets/logo.png' ); ?>" alt="Media Show Barcelona" width="64" height="46" /></button>
+			<nav class="p-links" aria-label="Navegación principal">
+				<button type="button" class="active" id="nav-home" onclick="goHome()">Inicio</button>
+				<a href="#servicios" onclick="return goHome('servicios')">Servicios</a>
+				<a href="#packs" onclick="return goHome('packs')">Packs</a>
+				<button type="button" id="nav-quoter" onclick="switchView('quoter')">Cotizador 3D</button>
+				<?php if ( $msb_shop ) : ?><a href="<?php echo esc_url( $msb_shop ); ?>">Tienda</a><?php endif; ?>
+				<?php if ( $msb_cat['equipos'] ) : ?><a href="#equipo" onclick="return goHome('equipo')">Equipo</a><?php endif; ?>
+				<a href="#contacto" onclick="return goHome('contacto')">Contacto</a>
 			</nav>
-			<div class="head-ctas">
-				<a class="btn btn-sm" href="<?php echo esc_url( $msb_tel ); ?>">24/7 · <?php echo esc_html( msb_opt( 'phone_label' ) ); ?></a>
-				<button type="button" class="btn btn-sm" id="header-cuenta" onclick="abrirCuenta()">Entrar / Registrarse</button>
-				<button type="button" class="btn btn-pri btn-sm" onclick="switchView('quoter')">Cotizador 3D →</button>
+			<div class="p-nav-ctas">
+				<button type="button" class="p-pill p-ghost p-sm" id="header-cuenta" onclick="abrirCuenta()">Entrar / Registrarse</button>
+				<a class="p-pill p-sm" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto</a>
 			</div>
 		</div>
 	</header>
 
 	<main id="main">
 	<div id="view-home">
-		<section class="hero">
-			<div class="container">
-				<div class="eyebrow">Sonido · Luz · LED · DJ — Barcelona</div>
-				<h1>La producción no debe notarse, <em>debe sentirse.</em></h1>
-				<p class="lead">Tú imaginas el evento. Nosotros lo hacemos sonar, brillar y funcionar a la primera.</p>
-				<div class="hero-ctas">
-					<a class="btn btn-pri" href="<?php echo esc_url( $msb_wa . '?text=' . rawurlencode( 'Hola Media Show BCN, quiero un presupuesto para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto hoy</a>
-					<button type="button" class="btn" onclick="switchView('quoter')">Cotizar en 3D gratis</button>
-					<a class="btn" href="#packs" onclick="return goHome('packs')">Ver precios</a>
+		<section class="p-hero" id="inicio">
+			<div class="p-wrap p-center">
+				<h1 class="p-disp p-h1">La producción no debe notarse.<br />Debe sentirse.</h1>
+				<p class="p-lead">Sonido, iluminación, pantallas LED y DJ para eventos en Barcelona. Montamos, operamos y recogemos. Tú solo disfrutas.</p>
+				<div class="p-ctas">
+					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto</a>
+					<button type="button" class="p-more" onclick="switchView('quoter')">Diseñar mi evento en 3D ›</button>
+				</div>
+			</div>
+			<?php echo $msb_img( 248, 'full', array( 'class' => 'p-hero-img', 'alt' => 'Cabezal LED wash montado sobre truss en una nave de eventos', 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '100vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<div class="p-wrap">
+				<div class="p-facts">
+					<div><b>24 h</b><span>para recibir tu presupuesto cerrado</span></div>
+					<div><b><?php echo esc_html( $msb_hours ); ?> h</b><span>de servicio incluidas en cada pack</span></div>
+					<div><b>200+</b><span>personas con producción integral a medida</span></div>
+					<div><b>1</b><span>técnico en sala de principio a fin</span></div>
 				</div>
 			</div>
 		</section>
 
-		<section class="sec-block servicios" id="servicios" aria-labelledby="serv-t">
-			<div class="container">
-				<div class="eyebrow">Producción técnica</div>
-				<h2 class="sec-title" id="serv-t">Todo lo que tu evento necesita, en un solo equipo</h2>
-				<p class="sec-sub">Sonido, luz, pantallas, DJ, streaming y escenario. Montamos, operamos y recogemos.</p>
-				<div class="serv-grid">
-					<div class="card serv"><strong>Sonido</strong><p>Altavoces activos, consola, micros inalámbricos y técnico de sonido.</p></div>
-					<div class="card serv"><strong>Iluminación</strong><p>Cabezas móviles, PAR LED, barras de luz, láseres y efectos.</p></div>
-					<div class="card serv"><strong>Pantallas LED y tótems</strong><p>Pantallas modulares y tótems de 55" con tu logo o tu contenido.</p></div>
-					<div class="card serv"><strong>DJ y cabinas</strong><p>Cabina DJ con frontal iluminado, en cinco modelos, y DJ profesional.</p></div>
-					<div class="card serv"><strong>Streaming y realización</strong><p>Varias cámaras, emisión en directo y grabación del evento.</p></div>
-					<div class="card serv"><strong>Escenario, tarimas y truss</strong><p>Tarimas modulares a medida y estructuras de truss para colgar luces.</p></div>
+		<section class="p-band p-light" id="servicios" aria-labelledby="serv-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="serv-t">Todo lo técnico de tu evento.<br />Un solo equipo.</h2>
+				<p class="p-lead">Sonido, luz, pantallas, DJ, streaming y escenario con un solo interlocutor. Llegamos antes, probamos todo y nos vamos los últimos.</p>
+				<div class="p-bento">
+					<?php
+					$msb_tiles = array(
+						array( 'big', 'Sonido', 'Altavoces activos RCF y Alto, consola digital, micros inalámbricos y técnico de sonido.', 240, 'Altavoces, subgraves y consola digital montados en una nave' ),
+						array( 'big', 'Iluminación', 'Cabezas móviles, PAR LED, barras de luz, láser y humo, programados para tu evento.', 247, 'Cabezal LED wash sobre trípode' ),
+						array( 'sm', 'DJ y cabinas', 'Cabina con frontal iluminado, en cinco modelos, y DJ profesional.', 239, 'DJ pinchando en una cabina Pioneer' ),
+						array( 'sm', 'Pantallas LED', 'Pantallas modulares y tótems de 55" con tu logo o tu contenido.', 88, 'Pantalla LED modular con el logotipo de Media Show BCN' ),
+						array( 'sm', 'Escenario', 'Tarimas modulares a medida y truss para colgar la luz.', 249, 'Tarima modular con escalones' ),
+					);
+					foreach ( $msb_tiles as $t ) :
+						?>
+						<article class="p-tile p-t-<?php echo esc_attr( $t[0] ); ?>">
+							<div class="p-txt"><h3 class="p-disp p-h3"><?php echo esc_html( $t[1] ); ?></h3><p><?php echo esc_html( $t[2] ); ?></p></div>
+							<?php echo $msb_img( $t[3], 'large', array( 'alt' => $t[4], 'sizes' => '(max-width: 600px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</article>
+					<?php endforeach; ?>
 				</div>
-				<p class="serv-cta"><a class="btn btn-pri" href="<?php echo esc_url( $msb_wa . '?text=' . rawurlencode( 'Hola Media Show BCN, quiero un presupuesto de producción para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto de producción</a></p>
+				<div class="p-ctas p-left">
+					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto de producción para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto de producción</a>
+					<a class="p-more" href="#packs" onclick="return goHome('packs')">Ver packs con precio ›</a>
+				</div>
 			</div>
 		</section>
 
-		<section class="teaser" aria-labelledby="teaser-t">
-			<div class="container teaser-in">
-				<div class="teaser-copy">
-					<div class="eyebrow">Cotizador 3D · solo en Media Show BCN</div>
-					<h2 class="teaser-title" id="teaser-t">Monta tu evento <em>antes de que exista.</em></h2>
-					<p class="teaser-sub">Elige luces, sonido, pantallas LED y DJ en un escenario 3D. Sube una foto de tu sala y llévate la propuesta en vídeo.</p>
-					<button type="button" class="btn btn-pri btn-lg" onclick="switchView('quoter')">Entrar al cotizador 3D →</button>
+		<section class="p-band" id="packs" aria-labelledby="packs-t">
+			<div class="p-wrap">
+				<div class="p-center">
+					<h2 class="p-disp p-h2" id="packs-t">Elige tu pack.</h2>
+					<p class="p-lead"><?php echo esc_html( $msb_hours ); ?> horas de servicio, montaje y desmontaje en Barcelona ciudad. Precio cerrado, sin sorpresas.</p>
 				</div>
-				<button type="button" class="teaser-art" onclick="switchView('quoter')" aria-label="Abrir el cotizador 3D">
-					<span class="beam b1"></span><span class="beam b2"></span><span class="beam b3"></span><span class="beam b4"></span>
-					<span class="truss"></span><span class="deck"></span>
-					<span class="play">▶</span>
-				</button>
-			</div>
-		</section>
-
-		<section class="sec-block" id="packs" aria-labelledby="packs-t">
-			<div class="container">
-				<div class="eyebrow">Packs listos para reservar</div>
-				<h2 class="sec-title" id="packs-t">Elige tu pack</h2>
-				<p class="sec-sub"><?php echo esc_html( $msb_hours ); ?> horas de servicio, montaje y desmontaje en Barcelona ciudad. Precios sin IVA.</p>
 				<?php if ( $msb_cat['packs'] ) : ?>
-					<div class="grid-4">
+					<div class="p-packs">
 						<?php foreach ( $msb_cat['packs'] as $p ) : ?>
-							<div class="card">
-								<?php if ( $p['img'] ) : ?><img class="card-photo" src="<?php echo esc_url( $p['img'] ); ?>" alt="<?php echo esc_attr( 'Pack ' . $p['name'] ); ?>" loading="lazy" /><?php endif; ?>
-								<div class="pack-aforo"><?php echo esc_html( null === $p['max'] ? 'A medida' : $p['min'] . ' – ' . $p['max'] . ' personas' ); ?></div>
-								<h3 class="font-display" style="font-size:28px;font-weight:400;"><?php echo esc_html( $p['name'] ); ?></h3>
-								<div class="pack-price"><?php echo esc_html( ( $p['from'] ? 'Desde ' : '' ) . $msb_eur( $p['price'] ) ); ?></div>
-								<p class="pack-desc"><?php echo esc_html( $p['desc'] ); ?></p>
-								<div class="pack-ctas">
+							<article class="p-pack">
+								<?php if ( $p['img'] ) : ?><img src="<?php echo esc_url( $p['img'] ); ?>" alt="<?php echo esc_attr( 'Pack ' . $p['name'] ); ?>" loading="lazy" width="800" height="800" /><?php endif; ?>
+								<span class="p-aforo"><?php echo esc_html( null === $p['max'] ? 'Más de 200 personas' : $p['min'] . ' – ' . $p['max'] . ' personas' ); ?></span>
+								<h3 class="p-disp p-h3"><?php echo esc_html( $p['name'] ); ?></h3>
+								<div class="p-price"><?php if ( $p['from'] ) : ?><small>desde</small><?php endif; ?><?php echo esc_html( $msb_eur( $p['price'] ) ); ?></div>
+								<p><?php echo esc_html( $p['desc'] ); ?></p>
+								<div class="p-ctas p-left">
 									<?php if ( $p['buy'] ) : ?>
-										<a class="btn btn-pri pack-buy" href="<?php echo esc_url( $p['link'] ); ?>">Comprar ahora</a>
+										<a class="p-pill p-md" href="<?php echo esc_url( $p['link'] ); ?>">Reservar</a>
 									<?php else : ?>
-										<a class="btn btn-pri pack-buy" href="<?php echo esc_url( $msb_wa . '?text=' . rawurlencode( 'Hola Media Show BCN, quiero solicitar el pack ' . $p['name'] . ' para mi evento.' ) ); ?>" target="_blank" rel="noopener">Solicitar ahora</a>
+										<a class="p-pill p-md" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero solicitar el pack ' . $p['name'] . ' para mi evento.' ) ); ?>" target="_blank" rel="noopener">Solicitar</a>
 									<?php endif; ?>
+									<button type="button" class="p-more" onclick="switchView('quoter')">Personalizar ›</button>
 								</div>
-							</div>
+							</article>
 						<?php endforeach; ?>
 					</div>
 				<?php else : ?>
-					<p class="sec-sub">Estamos actualizando nuestros packs. Escríbenos por WhatsApp y te enviamos un presupuesto para tu evento.</p>
+					<p class="p-lead p-center-t">Estamos actualizando nuestros packs. Escríbenos por WhatsApp y te enviamos un presupuesto para tu evento.</p>
 				<?php endif; ?>
 				<?php if ( $msb_svc ) : ?>
-				<div class="svc-strip">
-					<div><strong>¿Solo necesitas algo concreto?</strong><span>Pantallas LED, tótems, DJ, luces o streaming a la carta.</span></div>
-					<a class="btn btn-sm" href="<?php echo esc_url( $msb_svc ); ?>">Ver servicios a la carta →</a>
-				</div>
+					<div class="p-strip">
+						<div><strong>¿Solo necesitas algo concreto?</strong><span>Pantallas LED, tótems, DJ, luces o streaming a la carta.</span></div>
+						<a class="p-pill p-ghost p-md" href="<?php echo esc_url( $msb_svc ); ?>">Ver servicios a la carta</a>
+					</div>
 				<?php endif; ?>
-				<p class="pack-note">¿Prefieres reservar con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %? Hazlo desde el cotizador 3D. Consulta las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</p>
+				<p class="p-note">Precios sin IVA. ¿Prefieres reservar con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %? Hazlo desde el cotizador 3D. Consulta las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</p>
 			</div>
 		</section>
 
-		<section class="gestion-cta" aria-labelledby="gest-t">
-			<div class="container gestion-in">
+		<section class="p-band p-light" id="cotizador-intro" aria-labelledby="q-t">
+			<div class="p-wrap p-split">
+				<?php echo $msb_img( 86, 'large', array( 'alt' => 'Render 3D de un montaje con truss, pantalla LED y altavoces', 'sizes' => '(max-width: 760px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<div>
-					<div class="eyebrow">Para productoras y empresas de eventos</div>
-					<h2 class="sec-title" id="gest-t">¿Organizas eventos? Llévalos desde un solo sitio.</h2>
-					<p class="sec-sub">Presupuestos, calendario, equipo, material y cobros en una plataforma que tu equipo comparte en vivo. Pide una demo y te la enseñamos con tu forma de trabajar.</p>
+					<h2 class="p-disp p-h2" id="q-t">Diseña tu evento en 3D antes de reservarlo.</h2>
+					<p class="p-lead">Solo en Media Show BCN: monta tu evento antes de que exista y recibe el precio al momento.</p>
+					<ol class="p-steps">
+						<li><b>1</b><span>Elige luces, sonido, pantallas LED y DJ en un escenario 3D.</span></li>
+						<li><b>2</b><span>Sube una foto de tu sala para verlo en tu espacio.</span></li>
+						<li><b>3</b><span>Llévate la propuesta en vídeo o reserva con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</span></li>
+					</ol>
+					<div class="p-ctas p-left"><button type="button" class="p-pill" onclick="switchView('quoter')">Abrir el cotizador 3D</button></div>
 				</div>
-				<a class="btn btn-pri btn-lg" href="<?php echo esc_url( $msb_wa . '?text=' . rawurlencode( 'Hola Media Show BCN, quiero una demo de la plataforma de gestión para mi empresa de eventos.' ) ); ?>" target="_blank" rel="noopener">Pedir una demo de gestión</a>
 			</div>
 		</section>
+
+		<?php echo $msb_img( 250, 'full', array( 'class' => 'p-wide', 'alt' => 'Proyector láser sobre truss en una nave de eventos', 'sizes' => '100vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 
 		<?php if ( $msb_cat['equipos'] ) : ?>
-		<section class="sec-block" id="equipo" aria-labelledby="equipo-t">
-			<div class="container">
-				<div class="eyebrow">Equipo propio</div>
-				<h2 class="sec-title" id="equipo-t">Nuestro equipo</h2>
-				<p class="sec-sub">El material real con el que montamos tu evento.</p>
-				<div class="grid-4">
+		<section class="p-band" id="equipo" aria-labelledby="equipo-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="equipo-t">Nuestro equipo.</h2>
+				<p class="p-lead">El material real con el que montamos tu evento.</p>
+				<div class="p-gear">
 					<?php foreach ( $msb_cat['equipos'] as $e ) : ?>
-						<div class="card equip-card">
-							<?php if ( $e['img'] ) : ?><img class="card-photo" src="<?php echo esc_url( $e['img'] ); ?>" alt="<?php echo esc_attr( $e['name'] ); ?>" loading="lazy" /><?php endif; ?>
+						<article>
+							<?php if ( $e['img'] ) : ?><img src="<?php echo esc_url( $e['img'] ); ?>" alt="<?php echo esc_attr( $e['name'] ); ?>" loading="lazy" width="600" height="600" /><?php endif; ?>
 							<strong><?php echo esc_html( $e['name'] ); ?></strong>
-							<?php if ( $e['desc'] ) : ?><p class="pack-desc"><?php echo esc_html( $e['desc'] ); ?></p><?php endif; ?>
-							<?php if ( $e['stock'] ) : ?><span class="pack-aforo"><?php echo esc_html( $e['stock'] ); ?> uds. disponibles</span><?php endif; ?>
-						</div>
+							<?php if ( $e['desc'] ) : ?><p><?php echo esc_html( $e['desc'] ); ?></p><?php endif; ?>
+							<?php if ( $e['stock'] ) : ?><span><?php echo esc_html( $e['stock'] ); ?> uds. disponibles</span><?php endif; ?>
+						</article>
 					<?php endforeach; ?>
 				</div>
 			</div>
 		</section>
 		<?php endif; ?>
-
 		<?php if ( '' !== $msb_html ) : ?>
 		<section class="sec-block msb-content" id="galeria">
 			<div class="container"><?php echo $msb_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- contenido del editor de WordPress. ?></div>
@@ -214,34 +226,28 @@ $msb_ld = array(
 		</section>
 		<?php endif; ?>
 
-		<section class="call-cta" aria-labelledby="call-t">
-			<div class="container call-in">
-				<a class="call-orb" href="<?php echo esc_url( $msb_tel ); ?>" aria-label="Llamar ahora al <?php echo esc_attr( msb_opt( 'phone_label' ) ); ?>">
-					<span class="ring r1"></span><span class="ring r2"></span><span class="ring r3"></span>
-					<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z" fill="currentColor"/></svg>
-				</a>
-				<div class="call-copy">
-					<div class="eyebrow"><span class="live-dot"></span> Línea abierta 24/7</div>
-					<h2 class="call-title" id="call-t">Pide tu presupuesto hoy. <em>Te respondemos rápido.</em></h2>
-					<p class="call-sub">Te atiende nuestra asistente de voz al instante, de día o de noche: precio, disponibilidad y siguiente paso en una llamada.</p>
-					<div class="call-btns">
-						<a class="btn btn-pri btn-lg call-btn" href="<?php echo esc_url( $msb_tel ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z" fill="currentColor"/></svg> Llamar al <?php echo esc_html( msb_opt( 'phone_label' ) ); ?></a>
-						<a class="btn btn-lg" href="<?php echo esc_url( $msb_wa . '?text=' . rawurlencode( 'Hola Media Show BCN, quiero precio y disponibilidad para un evento.' ) ); ?>" target="_blank" rel="noopener">Prefiero WhatsApp</a>
-					</div>
+		<section class="p-band p-light p-b2b" aria-labelledby="gest-t">
+			<div class="p-wrap p-b2b-in">
+				<div>
+					<h2 class="p-disp p-h3" id="gest-t">¿Organizas eventos? Llévalos desde un solo sitio.</h2>
+					<p>Presupuestos, calendario, equipo, material y cobros en una plataforma que tu equipo comparte en vivo. Pide una demo y te la enseñamos con tu forma de trabajar.</p>
 				</div>
+				<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero una demo de la plataforma de gestión para mi empresa de eventos.' ) ); ?>" target="_blank" rel="noopener">Pedir una demo</a>
 			</div>
 		</section>
 
-		<section class="sec-block" id="contacto" aria-labelledby="contacto-t">
-			<div class="container">
-				<div class="eyebrow">Contacto directo</div>
-				<h2 class="sec-title" id="contacto-t">Media Show BCN</h2>
-				<p class="sec-sub">Atención telefónica 24/7 con un asistente de inteligencia artificial de IONOS, y contacto directo con el equipo por WhatsApp.</p>
-				<div class="grid-4">
-					<div class="card"><span class="pack-aforo">Teléfono 24/7 (IA)</span><a href="<?php echo esc_url( $msb_tel ); ?>" style="font-weight:700;color:var(--white);text-decoration:none;font-size:18px;"><?php echo esc_html( msb_opt( 'phone_label' ) ); ?></a><p class="pack-desc">Te atiende un asistente de voz de IA a cualquier hora.</p></div>
-					<div class="card"><span class="pack-aforo">WhatsApp directo</span><a href="<?php echo esc_url( $msb_wa ); ?>" target="_blank" rel="noopener" style="font-weight:700;color:var(--accent);text-decoration:none;font-size:18px;"><?php echo esc_html( msb_opt( 'whatsapp_label' ) ); ?></a><p class="pack-desc">Presupuestos rápidos y coordinación de fechas.</p></div>
-					<div class="card"><span class="pack-aforo">Correo y redes</span><a href="<?php echo esc_url( 'mailto:' . msb_opt( 'email' ) ); ?>" style="font-weight:600;font-size:15px;text-decoration:none;overflow-wrap:anywhere;"><?php echo esc_html( msb_opt( 'email' ) ); ?></a><a href="<?php echo esc_url( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ); ?>" target="_blank" rel="noopener" class="pack-desc" style="text-decoration:none;">Instagram: @<?php echo esc_html( msb_opt( 'instagram' ) ); ?></a></div>
-					<div class="card"><span class="pack-aforo">Ubicación</span><strong style="font-size:15px;"><?php echo esc_html( msb_opt( 'base' ) ); ?></strong><p class="pack-desc">Servicio en Barcelona y área metropolitana.</p></div>
+		<section class="p-band" id="contacto" aria-labelledby="contacto-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="contacto-t">Hablemos de tu evento.</h2>
+				<p class="p-lead">Cuéntanos la fecha, el lugar y cuántas personas venís. Te respondemos con un presupuesto cerrado en 24 horas.</p>
+				<div class="p-contact">
+					<div><span>WhatsApp</span><a href="<?php echo esc_url( $msb_wa ); ?>" target="_blank" rel="noopener"><?php echo esc_html( msb_opt( 'whatsapp_label' ) ); ?></a><p>Presupuestos y fechas.</p></div>
+					<div><span>Teléfono 24/7</span><a href="<?php echo esc_url( $msb_tel ); ?>"><?php echo esc_html( msb_opt( 'phone_label' ) ); ?></a><p>Te atiende un asistente de voz a cualquier hora.</p></div>
+					<div><span>Correo</span><a href="<?php echo esc_url( 'mailto:' . msb_opt( 'email' ) ); ?>"><?php echo esc_html( msb_opt( 'email' ) ); ?></a><p><a class="p-ig" href="<?php echo esc_url( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ); ?>" target="_blank" rel="noopener">Instagram: @<?php echo esc_html( msb_opt( 'instagram' ) ); ?></a></p></div>
+				</div>
+				<div class="p-ctas p-left">
+					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero precio y disponibilidad para un evento.' ) ); ?>" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+					<span class="p-addr"><?php echo esc_html( msb_opt( 'base' ) ); ?> · Barcelona y área metropolitana</span>
 				</div>
 			</div>
 		</section>
@@ -571,18 +577,15 @@ $msb_ld = array(
 		<form method="dialog"><button class="btn btn-sm">Cerrar</button></form>
 	</dialog>
 
-	<footer class="site">
-		<div class="container">
-			<div class="foot-row">
-				<span>Media Show BCN · <?php echo esc_html( msb_opt( 'base' ) ); ?> · 24/7: <?php echo esc_html( msb_opt( 'phone_label' ) ); ?> · WhatsApp: <?php echo esc_html( msb_opt( 'whatsapp_label' ) ); ?></span>
-				<span>@<?php echo esc_html( msb_opt( 'instagram' ) ); ?> · <?php echo esc_html( msb_opt( 'email' ) ); ?></span>
-			</div>
+	<footer class="site p-foot">
+		<div class="p-wrap p-foot-in">
+			<img src="<?php echo esc_url( MSB_URL . 'assets/logo.png' ); ?>" alt="Media Show Barcelona" width="83" height="60" loading="lazy" />
 			<nav class="foot-legal" aria-label="Información legal">
 				<a href="<?php echo esc_url( $msb_links['aviso'] ); ?>">Aviso legal</a>
 				<a href="<?php echo esc_url( $msb_links['privacidad'] ); ?>">Política de privacidad</a>
 				<a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">Condiciones de reserva</a>
-				<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Media Show BCN</span>
 			</nav>
+			<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Media Show BCN · <?php echo esc_html( msb_opt( 'email' ) ); ?></span>
 		</div>
 	</footer>
 
