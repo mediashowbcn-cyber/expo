@@ -474,7 +474,7 @@ add_action(
 		if ( is_user_logged_in() ) {
 			return;
 		}
-		if ( function_exists( 'is_woocommerce' ) && ( is_woocommerce() || is_cart() || is_checkout() || is_account_page() ) ) {
+		if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
 			wp_safe_redirect( add_query_arg( 'acceso', 'tienda', home_url( '/#cotizador' ) ) );
 			exit;
 		}

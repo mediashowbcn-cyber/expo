@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.27.1
+- Tienda: los packs y productos se ven sin cuenta. La compra, el carrito, el pago y «Mi cuenta» siguen pidiendo registro.
+- Datos estructurados: se quita el horario de 24 horas, que no era el real.
+
 ## 7.27.0
 - Acceso: el botón «Continuar con Google» aparece dentro de cada pestaña (crear cuenta y entrar).
 - Acceso: las pestañas se pueden recorrer con las flechas del teclado.

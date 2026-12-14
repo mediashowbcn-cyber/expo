@@ -30,7 +30,6 @@ $msb_ld = array(
 	'email'        => msb_opt( 'email' ),
 	'address'      => array( '@type' => 'PostalAddress', 'addressLocality' => 'Barcelona', 'addressRegion' => 'Cataluña', 'addressCountry' => 'ES' ),
 	'areaServed'   => 'Barcelona y área metropolitana',
-	'openingHours' => 'Mo-Su 00:00-23:59',
 	'sameAs'       => array( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ),
 );
 ?><!DOCTYPE html>
