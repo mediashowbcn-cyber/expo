@@ -131,7 +131,7 @@ function msb_settings_page() {
 		'galeria_video'     => array( 'Galería: enlace de vídeo (YouTube, Vimeo o MP4)', 'text' ),
 		'galeria_imagenes' => array( 'Galería: imágenes (URL separadas por comas, máx. 12)', 'text' ),
 		'google_client_id'     => array( 'Google: ID de cliente OAuth (vacío = botón oculto)', 'text' ),
-		'google_client_secret' => array( 'Google: secreto de cliente OAuth', 'text' ),
+		'google_client_secret' => array( 'Google: secreto de cliente OAuth', 'password' ),
 		'flow_webhook'   => array( 'URL de MediaShowFlow: recibe un aviso al aprobar una propuesta (vacío = desactivado)', 'text' ),
 	);
 	$status = isset( $_GET['msb_setup'] ) ? sanitize_key( $_GET['msb_setup'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification

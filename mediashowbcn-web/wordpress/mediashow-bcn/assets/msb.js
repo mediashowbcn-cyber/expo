@@ -1173,11 +1173,20 @@ tr{break-inside:avoid}
     if (inside) return;
     const tabs = box.querySelectorAll('[data-tab]');
     const verTab = t => {
-      tabs.forEach(b => b.setAttribute('aria-selected', String(b.dataset.tab === t)));
+      tabs.forEach(b => { b.setAttribute('aria-selected', String(b.dataset.tab === t)); b.tabIndex = b.dataset.tab === t ? 0 : -1; });
       $('registro-form').hidden = t !== 'registro';
       $('entrar-form').hidden = t !== 'entrar';
     };
-    tabs.forEach(b => b.addEventListener('click', () => verTab(b.dataset.tab)));
+    tabs.forEach((b, i) => {
+      b.addEventListener('click', () => verTab(b.dataset.tab));
+      b.addEventListener('keydown', e => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+        e.preventDefault();
+        const next = tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length];
+        next.focus();
+        verTab(next.dataset.tab);
+      });
+    });
     verTab(A.estado === 'caducado' ? 'entrar' : 'registro');
     const send = (form, action) => form.addEventListener('submit', async e => {
       e.preventDefault();

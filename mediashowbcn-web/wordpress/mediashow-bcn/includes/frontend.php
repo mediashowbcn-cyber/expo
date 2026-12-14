@@ -123,6 +123,17 @@ add_filter(
 );
 
 /* Three.js r160 se carga como módulo ES: mapa de importación y cargador, solo en la plantilla de la web. */
+add_action(
+	'wp_head',
+	function () {
+		if ( ! msb_rendering() && ! msb_opt( 'brand_style' ) ) {
+			return;
+		}
+		echo '<link rel="preconnect" href="https://fonts.googleapis.com" />' . "\n" . '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />' . "\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+	},
+	1
+);
+
 define( 'MSB_THREE', 'https://cdn.jsdelivr.net/npm/three@0.160.0/' );
 add_action(
 	'wp_head',

@@ -141,7 +141,7 @@ $msb_ld = array(
 						<?php endforeach; ?>
 					</div>
 				<?php else : ?>
-					<p class="sec-sub">Pronto publicaremos nuestros packs. Escríbenos por WhatsApp para un presupuesto.</p>
+					<p class="sec-sub">Estamos actualizando nuestros packs. Escríbenos por WhatsApp y te enviamos un presupuesto para tu evento.</p>
 				<?php endif; ?>
 				<?php if ( $msb_svc ) : ?>
 				<div class="svc-strip">

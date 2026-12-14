@@ -1,0 +1,19 @@
+# Media Show BCN — Web y Cotizador 3D: registro de cambios
+
+## 7.27.0
+- Acceso: el botón «Continuar con Google» aparece dentro de cada pestaña (crear cuenta y entrar).
+- Acceso: las pestañas se pueden recorrer con las flechas del teclado.
+- Rendimiento: conexión anticipada (`preconnect`) a Google Fonts.
+- Textos: mensaje de respaldo de la sección de packs actualizado.
+- Ajustes: el secreto de cliente de Google se muestra como contraseña.
+
+## 7.26.2
+- Fuentes con `display=optional`: se elimina el salto visual al cargar (CLS de escritorio de 0,36 a 0).
+
+## 7.26.1
+- Enlaces del pie y contactos con 44 px de área táctil en móvil.
+
+## 7.26.0
+- Acceso: tarjeta compacta con pestañas «Crear cuenta» y «Ya tengo cuenta».
+- Acceso: enlace «Soy del equipo» al inicio de sesión de WordPress.
+- Acceso: botón de Google en el formulario (visible cuando hay ID y secreto configurados).
