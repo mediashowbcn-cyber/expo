@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.29.3
+- Las tipografías Bebas Neue y Work Sans se muestran también en la primera visita (antes se veía la tipografía de reserva).
+- El correo de la sección de contacto ya no se parte en dos líneas.
+
 ## 7.29.2
 - El titular de la portada cabe en móvil aunque la tipografía Bebas Neue tarde en cargar.
 

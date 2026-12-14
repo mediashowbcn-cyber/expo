@@ -43,7 +43,7 @@ add_action(
 	'wp_enqueue_scripts',
 	function () {
 		if ( msb_opt( 'brand_style' ) && ! msb_rendering() ) {
-			wp_enqueue_style( 'msb-brand-fonts', 'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=optional', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
+			wp_enqueue_style( 'msb-brand-fonts', 'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 			wp_enqueue_style( 'msb-brand', MSB_URL . 'assets/brand.css', array(), MSB_VERSION );
 		}
 		if ( msb_opt( 'ionos_widget' ) && msb_opt( 'ionos_agent' ) ) {
@@ -52,7 +52,7 @@ add_action(
 		if ( ! msb_rendering() ) {
 			return;
 		}
-		wp_enqueue_style( 'msb-fonts', 'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=optional', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
+		wp_enqueue_style( 'msb-fonts', 'https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap', array(), null ); // phpcs:ignore WordPress.WP.EnqueuedResourceParameters.MissingVersion
 		wp_enqueue_style( 'msb-app', MSB_URL . 'assets/msb.css', array(), MSB_VERSION );
 		$cat = msb_catalog();
 		wp_enqueue_script( 'msb-app', MSB_URL . 'assets/msb.js', array(), MSB_VERSION, true );

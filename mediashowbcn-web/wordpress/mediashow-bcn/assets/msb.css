@@ -675,6 +675,7 @@ header.site.p-nav { background: rgba(10, 10, 10, .78); backdrop-filter: saturate
 .p-contact span { color: var(--p-muted-d); font-size: 15px; }
 .p-contact > div > a { display: block; margin-top: 6px; font: 400 clamp(30px, 3vw, 42px)/1.05 var(--p-disp); color: var(--p-blanco); text-decoration: none; overflow-wrap: anywhere; }
 .p-contact > div > a:hover { color: var(--p-naranja-t); }
+.p-contact > div > a[href^="mailto:"] { font-size: clamp(24px, 2.2vw, 32px); }
 .p-contact p { margin: 8px 0 0; color: var(--p-muted-d); font-size: 15px; }
 .p-ig { color: var(--p-muted-d); text-decoration: none; }
 .p-ig:hover { color: var(--p-crudo); }
