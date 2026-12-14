@@ -1,5 +1,10 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.28.0
+- Tienda: las cabeceras de la tienda y de la ficha de producto usan el fondo oscuro de la marca (antes salían bandas blancas y grises de Kadence).
+- Tienda: tarjetas de producto con imagen 4:5, título más grande y botones redondeados.
+- Galería de portada: avance automático cada 5 segundos, con pausa al pasar el ratón, al enfocar con teclado o al salir de pantalla; puntos de navegación; respeta «reducir movimiento».
+
 ## 7.27.1
 - Tienda: los packs y productos se ven sin cuenta. La compra, el carrito, el pago y «Mi cuenta» siguen pidiendo registro.
 - Datos estructurados: se quita el horario de 24 horas, que no era el real.

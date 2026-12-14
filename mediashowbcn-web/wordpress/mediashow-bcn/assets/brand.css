@@ -40,3 +40,18 @@ label, .woocommerce form .form-row label { color: #F4F0E8; }
 .woocommerce div.product .product_meta a,
 .woocommerce .woocommerce-product-details__short-description { color: #F4F0E8 !important; }
 .woocommerce div.product .product_meta { color: #A6A49E !important; }
+
+/* Dirección visual: fondo oscuro continuo, cabeceras sin bandas claras y ritmo de espacios amplio. */
+html, body, .site.wp-site-blocks, .entry-hero-container-inner, .entry-hero, .product-archive-hero-section, .hero-container, .content-area, .entry-header.product-archive-title { background: #0A0A0A !important; }
+body.woocommerce .product-archive-hero-section, body.single-product .entry-hero { border: 0 !important; }
+.product-archive-hero-section { padding: 96px 0 48px !important; text-align: center; }
+.product-archive-hero-section .entry-title, .product-archive-hero-section .page-title { font-size: clamp(56px, 9vw, 120px) !important; line-height: .92 !important; letter-spacing: 1px; }
+.woocommerce ul.products { gap: 28px; }
+.woocommerce ul.products li.product { padding: 0 0 22px !important; overflow: hidden; transition: transform .5s cubic-bezier(.2,.7,.2,1), border-color .3s; }
+.woocommerce ul.products li.product:hover { transform: translateY(-4px); border-color: #333 !important; }
+.woocommerce ul.products li.product img { aspect-ratio: 4 / 3; object-fit: cover; width: 100%; border-radius: 0 !important; margin: 0 0 18px !important; background: radial-gradient(circle at 50% 30%, #1d1d1d, #0A0A0A); }
+.woocommerce ul.products li.product .woocommerce-loop-product__title { font-size: 26px; line-height: 1.05; padding: 0 22px; }
+.woocommerce ul.products li.product .price { padding: 0 22px; font-size: 18px; }
+.woocommerce ul.products li.product .button { margin: 14px 22px 0 !important; }
+.button, .woocommerce a.button, .woocommerce button.button, .single_add_to_cart_button { border-radius: 999px !important; padding: 12px 26px !important; }
+.single_add_to_cart_button, .woocommerce a.button.add_to_cart_button { display: inline-flex !important; align-items: center; justify-content: center; min-height: 48px; line-height: 1.2 !important; }
