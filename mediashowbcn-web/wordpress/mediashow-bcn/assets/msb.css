@@ -531,7 +531,14 @@ mark.pendiente { background: #fde68a; color: #0A0A0A; padding: 0 4px; border-rad
 .carrusel-pista { flex: 1; display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; }
 .carrusel-pista::-webkit-scrollbar { display: none; }
 .carrusel-pista img { flex: 0 0 min(78%, 520px); aspect-ratio: 4 / 3; object-fit: cover; scroll-snap-align: start; border-radius: 12px; border: 1px solid var(--line, #2a2a2a); }
-.carrusel-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line, #2a2a2a); background: var(--bg-card, #111); color: var(--white, #F4F0E8); font-size: 22px; cursor: pointer; }
+.carrusel-btn { flex: none; width: 42px; height: 42px; border-radius: 50%; border: 1px solid var(--line, #2a2a2a); background: var(--bg-card, #111); color: var(--white, #F4F0E8); font-size: 22px; cursor: pointer; transition: background .2s, border-color .2s; }
+.carrusel-btn:hover { background: var(--accent, #E65837); border-color: var(--accent, #E65837); color: var(--on-accent, #0A0A0A); }
+.carrusel-btn:focus-visible, .carrusel-puntos button:focus-visible { outline: 2px solid var(--accent, #E65837); outline-offset: 3px; }
+.carrusel-puntos { display: flex; justify-content: center; gap: 4px; margin-top: 14px; }
+.carrusel-puntos button { width: 44px; height: 44px; border: 0; background: none; cursor: pointer; padding: 0; position: relative; }
+.carrusel-puntos button::before { content: ""; position: absolute; top: 50%; left: 50%; width: 10px; height: 10px; margin: -5px 0 0 -5px; border-radius: 50%; background: var(--line, #2a2a2a); transition: background .2s, transform .2s; }
+.carrusel-puntos button[aria-current="true"]::before { background: var(--accent, #E65837); transform: scale(1.3); }
+@media (prefers-reduced-motion: reduce) { .carrusel-btn, .carrusel-puntos button::before { transition: none; } }
 .galeria-mas { margin: 18px 0 0; }
 
 /* v7.25: portada orientada a vender (servicios, gestión y presupuesto) */

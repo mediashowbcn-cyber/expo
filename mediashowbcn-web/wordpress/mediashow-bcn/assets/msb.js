@@ -1240,7 +1240,39 @@ tr{break-inside:avoid}
   /* Carrusel de la galería de la portada */
   document.querySelectorAll('[data-carrusel]').forEach(c => {
     const pista = c.querySelector('.carrusel-pista');
-    c.querySelectorAll('.carrusel-btn').forEach(b => b.addEventListener('click', () => pista.scrollBy({ left: Number(b.dataset.dir) * pista.clientWidth * 0.8, behavior: 'smooth' })));
+    const diapos = [...pista.children];
+    if (diapos.length < 2) return;
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const puntos = document.createElement('div');
+    puntos.className = 'carrusel-puntos';
+    diapos.forEach((_, i) => {
+      const p = document.createElement('button');
+      p.type = 'button';
+      p.setAttribute('aria-label', `Ver foto ${i + 1} de ${diapos.length}`);
+      p.addEventListener('click', () => ir(i));
+      puntos.appendChild(p);
+    });
+    c.after(puntos);
+    let idx = 0, timer = null, visible = false;
+    const marcar = () => [...puntos.children].forEach((p, i) => p.setAttribute('aria-current', i === idx ? 'true' : 'false'));
+    const ir = n => {
+      idx = (n + diapos.length) % diapos.length;
+      pista.scrollTo({ left: diapos[idx].offsetLeft - diapos[0].offsetLeft, behavior: reduce ? 'auto' : 'smooth' });
+      marcar();
+    };
+    const parar = () => { clearInterval(timer); timer = null; };
+    const arrancar = () => { if (!reduce && !timer && visible && !c.matches(':hover') && !c.contains(document.activeElement)) timer = setInterval(() => ir(idx + 1), 5000); };
+    c.querySelectorAll('.carrusel-btn').forEach(b => b.addEventListener('click', () => { ir(idx + Number(b.dataset.dir)); parar(); }));
+    pista.addEventListener('scroll', () => {
+      const cerca = Math.round(pista.scrollLeft / (diapos[1].offsetLeft - diapos[0].offsetLeft || 1));
+      if (cerca !== idx) { idx = Math.min(Math.max(cerca, 0), diapos.length - 1); marcar(); }
+    }, { passive: true });
+    c.addEventListener('pointerenter', parar);
+    c.addEventListener('pointerleave', arrancar);
+    c.addEventListener('focusin', parar);
+    c.addEventListener('focusout', arrancar);
+    new IntersectionObserver(([e]) => { visible = e.isIntersecting; visible ? arrancar() : parar(); }, { threshold: 0.5 }).observe(c);
+    marcar();
   });
   /* Barra del visor: seleccionar, mover, acercar y ajustar el tamaño del equipo. */
   function setupViewerTools() {
