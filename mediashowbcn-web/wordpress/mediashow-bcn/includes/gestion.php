@@ -83,7 +83,9 @@ function msb_lead_guardar( $datos, $canal ) {
 		update_post_meta( $id, '_msb_estado', 'Nuevo' );
 		update_post_meta( $id, '_msb_creado', current_time( 'mysql' ) );
 		update_post_meta( $id, '_msb_canal', $canal );
-		msb_lead_avisar( $id );
+		if ( empty( $GLOBALS['msb_sin_aviso'] ) ) {
+			msb_lead_avisar( $id );
+		}
 	} elseif ( ! empty( $datos['nombre'] ) ) {
 		wp_update_post( array( 'ID' => $id, 'post_title' => sanitize_text_field( $datos['nombre'] ) ) );
 	}

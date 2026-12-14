@@ -227,21 +227,21 @@ add_action(
 		$accion = sanitize_key( wp_unslash( $_GET['msb_acceso'] ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		if ( 'salir' === $accion ) {
 			wp_logout();
-			wp_safe_redirect( home_url( '/#cotizador' ) );
+			wp_safe_redirect( home_url( '/#cuenta' ) );
 			exit;
 		}
 		$uid = absint( $_GET['uid'] ?? 0 ); // phpcs:ignore WordPress.Security.NonceVerification
 		$t   = sanitize_text_field( wp_unslash( $_GET['t'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$ok  = in_array( $accion, array( 'confirmar', 'entrar' ), true ) && $uid && $t && msb_token_valido( $uid, $accion, $t );
 		if ( ! $ok ) {
-			wp_safe_redirect( add_query_arg( 'acceso', 'caducado', home_url( '/#cotizador' ) ) );
+			wp_safe_redirect( add_query_arg( 'acceso', 'caducado', home_url( '/#cuenta' ) ) );
 			exit;
 		}
 		msb_token_gastar( $uid, $accion );
 		update_user_meta( $uid, 'msb_verificado', 1 );
 		wp_set_current_user( $uid );
 		wp_set_auth_cookie( $uid, true );
-		wp_safe_redirect( add_query_arg( 'acceso', 'ok', home_url( '/#cotizador' ) ) );
+		wp_safe_redirect( add_query_arg( 'acceso', 'ok', home_url( '/#cuenta' ) ) );
 		exit;
 	}
 );
@@ -383,7 +383,7 @@ add_action(
 			return;
 		}
 		if ( ! msb_google_activo() ) {
-			wp_safe_redirect( add_query_arg( 'acceso', 'no_disponible', home_url( '/#cotizador' ) ) );
+			wp_safe_redirect( add_query_arg( 'acceso', 'no_disponible', home_url( '/#cuenta' ) ) );
 			exit;
 		}
 		if ( 'google' === $_GET['msb_acceso'] ) { // phpcs:ignore WordPress.Security.NonceVerification
@@ -407,7 +407,7 @@ add_action(
 		// Vuelta de Google.
 		$state = sanitize_text_field( wp_unslash( $_GET['state'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
 		$code  = sanitize_text_field( wp_unslash( $_GET['code'] ?? '' ) ); // phpcs:ignore WordPress.Security.NonceVerification
-		$fallo = add_query_arg( 'acceso', 'google_error', home_url( '/#cotizador' ) );
+		$fallo = add_query_arg( 'acceso', 'google_error', home_url( '/#cuenta' ) );
 		if ( ! $code || ! get_transient( 'msb_gstate_' . $state ) ) {
 			wp_safe_redirect( $fallo );
 			exit;
@@ -460,7 +460,7 @@ add_action(
 		update_user_meta( $uid, 'msb_verificado', 1 ); // el correo lo confirma Google
 		wp_set_current_user( $uid );
 		wp_set_auth_cookie( $uid, true );
-		wp_safe_redirect( add_query_arg( 'acceso', 'ok', home_url( '/#cotizador' ) ) );
+		wp_safe_redirect( add_query_arg( 'acceso', 'ok', home_url( '/#cuenta' ) ) );
 		exit;
 	},
 	5
@@ -475,7 +475,7 @@ add_action(
 			return;
 		}
 		if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {
-			wp_safe_redirect( add_query_arg( 'acceso', 'tienda', home_url( '/#cotizador' ) ) );
+			wp_safe_redirect( add_query_arg( 'acceso', 'tienda', home_url( '/#cuenta' ) ) );
 			exit;
 		}
 	}

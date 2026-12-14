@@ -1,5 +1,18 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.30.1
+- Página de presupuesto: el aviso de qué falta se ve al pulsar «Enviar», y los importes llevan punto de miles (3.140 €).
+- /#cotizador sin sesión de cliente abre la cuenta en lugar de una vista vacía.
+- Los extras van en un desplegable y el botón «Pedir presupuesto» del menú móvil recupera su color.
+
+## 7.30.0
+- Nueva página «Pedir presupuesto» (/presupuesto/): briefing del evento en 6 pasos (evento, espacio, servicios, pack y extras, render 3D y datos), con resumen y estimación orientativa al lado. Cada envío crea o actualiza la ficha en «Clientes y solicitudes», manda el briefing completo por correo a la empresa y una copia al cliente.
+- Todos los botones «Pedir presupuesto», «Solicitar» y «Personalizar» llevan a esa página (con el pack ya elegido cuando viene de un pack).
+- Menú en móvil y tablet con Servicios, Packs, Render 3D, Tienda, Equipo, Contacto, Entrar / Registrarse y Pedir presupuesto.
+- La cuenta de cliente (Google o correo) tiene su propia vista (#cuenta) y ya no abre el cotizador 3D. La tienda y el acceso redirigen ahí.
+- La portada ya no enlaza ni descarga el cotizador 3D: la sección pasa a ofrecer el render 3D como servicio. El cotizador sigue disponible para el equipo y para las propuestas compartidas en /#cotizador.
+- Barra inferior del móvil: Presupuesto, WhatsApp y Llamar.
+
 ## 7.29.4
 - Se vuelve a activar el asistente de chat propio de la web (estaba apagado en los ajustes). El widget de IONOS sigue apagado.
 - Con el widget de IONOS activo, el botón del chat pasa a la esquina inferior izquierda para no taparse.

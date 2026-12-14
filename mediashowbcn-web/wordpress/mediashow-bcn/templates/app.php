@@ -1,6 +1,6 @@
 <?php
 /**
- * Plantilla «Media Show BCN — Web completa»: inicio y cotizador 3D.
+ * Plantilla «Media Show BCN — Web completa»: portada, cuenta de cliente y cotizador 3D interno (#cotizador).
  */
 
 defined( 'ABSPATH' ) || exit;
@@ -17,6 +17,7 @@ $msb_svc   = $msb_svc ? get_term_link( $msb_svc ) : $msb_shop;
 $msb_svc   = is_wp_error( $msb_svc ) ? $msb_shop : $msb_svc;
 $msb_page  = get_queried_object();
 $msb_html  = $msb_page ? trim( apply_filters( 'the_content', $msb_page->post_content ) ) : ''; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+$msb_presu = msb_presupuesto_url();
 $msb_wa_q  = function ( $text ) use ( $msb_wa ) {
 	return $msb_wa . '?text=' . rawurlencode( $text );
 };
@@ -51,24 +52,7 @@ $msb_ld = array(
 <?php wp_body_open(); ?>
 	<a class="skip-link" href="#main">Saltar al contenido</a>
 
-	<header class="site p-nav">
-		<div class="p-wrap p-nav-in">
-			<button type="button" class="p-logo" onclick="goHome()" aria-label="Media Show BCN, inicio"><img src="<?php echo esc_url( MSB_URL . 'assets/logo.png' ); ?>" alt="Media Show Barcelona" width="64" height="46" /></button>
-			<nav class="p-links" aria-label="Navegación principal">
-				<button type="button" class="active" id="nav-home" onclick="goHome()">Inicio</button>
-				<a href="#servicios" onclick="return goHome('servicios')">Servicios</a>
-				<a href="#packs" onclick="return goHome('packs')">Packs</a>
-				<button type="button" id="nav-quoter" onclick="switchView('quoter')">Cotizador 3D</button>
-				<?php if ( $msb_shop ) : ?><a href="<?php echo esc_url( $msb_shop ); ?>">Tienda</a><?php endif; ?>
-				<?php if ( $msb_cat['equipos'] ) : ?><a href="#equipo" onclick="return goHome('equipo')">Equipo</a><?php endif; ?>
-				<a href="#contacto" onclick="return goHome('contacto')">Contacto</a>
-			</nav>
-			<div class="p-nav-ctas">
-				<button type="button" class="p-pill p-ghost p-sm" id="header-cuenta" onclick="abrirCuenta()">Entrar / Registrarse</button>
-				<a class="p-pill p-sm" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto</a>
-			</div>
-		</div>
-	</header>
+	<?php msb_p_header( true ); ?>
 
 	<main id="main">
 	<div id="view-home">
@@ -77,8 +61,8 @@ $msb_ld = array(
 				<h1 class="p-disp p-h1">La producción no debe notarse.<br />Debe sentirse.</h1>
 				<p class="p-lead">Sonido, iluminación, pantallas LED y DJ para eventos en Barcelona. Montamos, operamos y recogemos. Tú solo disfrutas.</p>
 				<div class="p-ctas">
-					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto</a>
-					<button type="button" class="p-more" onclick="switchView('quoter')">Diseñar mi evento en 3D ›</button>
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto</a>
+					<a class="p-more" href="#packs" onclick="return goHome('packs')">Ver packs con precio ›</a>
 				</div>
 			</div>
 			<?php echo $msb_img( 248, 'full', array( 'class' => 'p-hero-img', 'alt' => 'Cabezal LED wash montado sobre truss en una nave de eventos', 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '100vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
@@ -114,7 +98,7 @@ $msb_ld = array(
 					<?php endforeach; ?>
 				</div>
 				<div class="p-ctas p-left">
-					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero un presupuesto de producción para mi evento.' ) ); ?>" target="_blank" rel="noopener">Pedir presupuesto de producción</a>
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto de producción</a>
 					<a class="p-more" href="#packs" onclick="return goHome('packs')">Ver packs con precio ›</a>
 				</div>
 			</div>
@@ -139,9 +123,9 @@ $msb_ld = array(
 									<?php if ( $p['buy'] ) : ?>
 										<a class="p-pill p-md" href="<?php echo esc_url( $p['link'] ); ?>">Reservar</a>
 									<?php else : ?>
-										<a class="p-pill p-md" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero solicitar el pack ' . $p['name'] . ' para mi evento.' ) ); ?>" target="_blank" rel="noopener">Solicitar</a>
+										<a class="p-pill p-md" href="<?php echo esc_url( msb_presupuesto_url( $p['id'] ) ); ?>">Solicitar</a>
 									<?php endif; ?>
-									<button type="button" class="p-more" onclick="switchView('quoter')">Personalizar ›</button>
+									<a class="p-more" href="<?php echo esc_url( msb_presupuesto_url( $p['id'] ) ); ?>">Personalizar ›</a>
 								</div>
 							</article>
 						<?php endforeach; ?>
@@ -155,22 +139,22 @@ $msb_ld = array(
 						<a class="p-pill p-ghost p-md" href="<?php echo esc_url( $msb_svc ); ?>">Ver servicios a la carta</a>
 					</div>
 				<?php endif; ?>
-				<p class="p-note">Precios sin IVA. ¿Prefieres reservar con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %? Hazlo desde el cotizador 3D. Consulta las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</p>
+				<p class="p-note">Precios sin IVA. Reserva tu fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> % y paga el resto antes del evento. Consulta las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</p>
 			</div>
 		</section>
 
-		<section class="p-band p-light" id="cotizador-intro" aria-labelledby="q-t">
+		<section class="p-band p-light" id="render-3d" aria-labelledby="q-t">
 			<div class="p-wrap p-split">
 				<?php echo $msb_img( 86, 'large', array( 'alt' => 'Render 3D de un montaje con truss, pantalla LED y altavoces', 'sizes' => '(max-width: 760px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
 				<div>
-					<h2 class="p-disp p-h2" id="q-t">Diseña tu evento en 3D antes de reservarlo.</h2>
-					<p class="p-lead">Solo en Media Show BCN: monta tu evento antes de que exista y recibe el precio al momento.</p>
+					<h2 class="p-disp p-h2" id="q-t">Ve tu evento en 3D antes de reservarlo.</h2>
+					<p class="p-lead">Nuestro equipo monta tu evento en 3D sobre tu espacio: escenario, luces, sonido y pantallas en su sitio, con el presupuesto al lado.</p>
 					<ol class="p-steps">
-						<li><b>1</b><span>Elige luces, sonido, pantallas LED y DJ en un escenario 3D.</span></li>
-						<li><b>2</b><span>Sube una foto de tu sala para verlo en tu espacio.</span></li>
-						<li><b>3</b><span>Llévate la propuesta en vídeo o reserva con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</span></li>
+						<li><b>1</b><span>Rellenas el briefing de tu evento y nos mandas fotos o el plano de la sala.</span></li>
+						<li><b>2</b><span>Diseñamos el montaje en 3D y te enviamos el render con el presupuesto cerrado.</span></li>
+						<li><b>3</b><span>Lo ajustamos contigo y reservas la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</span></li>
 					</ol>
-					<div class="p-ctas p-left"><button type="button" class="p-pill" onclick="switchView('quoter')">Abrir el cotizador 3D</button></div>
+					<div class="p-ctas p-left"><a class="p-pill" href="<?php echo esc_url( add_query_arg( 'render', '1', $msb_presu ) ); ?>">Quiero mi render 3D</a></div>
 				</div>
 			</div>
 		</section>
@@ -246,64 +230,71 @@ $msb_ld = array(
 					<div><span>Correo</span><a href="<?php echo esc_url( 'mailto:' . msb_opt( 'email' ) ); ?>"><?php echo esc_html( msb_opt( 'email' ) ); ?></a><p><a class="p-ig" href="<?php echo esc_url( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ); ?>" target="_blank" rel="noopener">Instagram: @<?php echo esc_html( msb_opt( 'instagram' ) ); ?></a></p></div>
 				</div>
 				<div class="p-ctas p-left">
-					<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero precio y disponibilidad para un evento.' ) ); ?>" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto</a>
+					<a class="p-pill p-ghost" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero precio y disponibilidad para un evento.' ) ); ?>" target="_blank" rel="noopener">Escribir por WhatsApp</a>
 					<span class="p-addr"><?php echo esc_html( msb_opt( 'base' ) ); ?> · Barcelona y área metropolitana</span>
 				</div>
 			</div>
 		</section>
 	</div>
 
+	<div id="view-cuenta" hidden>
+		<div class="p-wrap p-cuenta">
+			<p><button type="button" class="p-more" onclick="goHome()">‹ Volver al inicio</button></p>
+			<section class="acceso-box" id="acceso-box" aria-labelledby="acceso-title" hidden>
+				<div class="acceso-head">
+					<div><h3 id="acceso-title">Tu cuenta Media Show BCN</h3>
+					<p class="msg" id="acceso-state">Con tu cuenta gratuita compras en la tienda, reservas tu pack y sigues tus presupuestos y propuestas 3D. Entra con Google o con tu correo, sin contraseñas.</p></div>
+					<p><a class="btn btn-sm btn-pri" id="propuesta-link" href="#" hidden>Propuesta técnica completa · 120 €</a></p>
+				</div>
+				<details class="acceso-como"><summary>¿Cómo funciona?</summary>
+				<ol class="acceso-pasos" aria-label="Cómo funciona">
+					<li><strong>Crea tu cuenta en un minuto.</strong> Con Google o con tu nombre, correo y teléfono. Te enviamos un enlace para confirmar el correo; no hay contraseña que recordar.</li>
+					<li><strong>Compra y reserva en la tienda.</strong> Packs, extras y servicios a la carta con precio cerrado.</li>
+					<li><strong>Recibe tu propuesta.</strong> Presupuesto en PDF y, si lo pides, el render 3D de tu evento en tu espacio.</li>
+					<li><strong>Reserva la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</strong> El resto se paga antes del evento. Las condiciones están en <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</li>
+				</ol>
+				</details>
+				<div class="acceso-tabs" role="tablist" aria-label="Crear cuenta o entrar">
+					<button type="button" role="tab" class="btn btn-sm" data-tab="registro" aria-selected="true">Crear cuenta</button>
+					<button type="button" role="tab" class="btn btn-sm" data-tab="entrar" aria-selected="false">Ya tengo cuenta</button>
+				</div>
+				<div class="acceso-grid" id="acceso-forms">
+					<form class="acceso-form" id="registro-form" novalidate>
+						<strong>Crear cuenta gratis</strong>
+						<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
+						<label>Nombre o empresa<input name="nombre" type="text" autocomplete="name" required /></label>
+						<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+						<label>Teléfono<input name="telefono" type="tel" autocomplete="tel" required /></label>
+						<label>Tipo de evento<select name="tipo" required><option value="">Elige…</option><option value="boda">Boda</option><option value="empresa">Evento de empresa</option><option value="concierto">Concierto o fiesta</option><option value="conferencia">Conferencia</option><option value="otro">Otro</option></select></label>
+						<div class="acceso-two"><label>Fecha aproximada<input name="fecha" type="date" /></label><label>Personas<input name="personas" type="number" min="1" max="5000" /></label></div>
+						<label>Ciudad o municipio<input name="ciudad" type="text" autocomplete="address-level2" /></label>
+						<label>Empresa o asociación (opcional)<input name="empresa" type="text" /></label>
+						<label>¿Cómo nos conociste?<select name="origen"><option value="">Elige…</option><option value="recomendacion">Me lo recomendaron</option><option value="redes">Redes sociales</option><option value="buscador">Buscador</option><option value="evento">Asistí a un evento vuestro</option><option value="otro">Otro</option></select></label>
+						<label class="fit-check"><input name="privacidad" type="checkbox" required /> He leído la <a href="#" data-legal="privacidad" target="_blank" rel="noopener">política de privacidad</a> y acepto que guardéis mis datos para preparar mi propuesta.</label>
+						<label class="fit-check"><input name="comunicaciones" type="checkbox" /> Quiero recibir ideas y novedades de Media Show BCN (opcional).</label>
+						<label class="acceso-web" aria-hidden="true">Web<input name="web" type="text" tabindex="-1" autocomplete="off" /></label>
+						<button type="submit" class="btn btn-sm btn-pri">Crear mi cuenta</button>
+						<p class="msg" role="status"></p>
+					</form>
+					<form class="acceso-form" id="entrar-form" novalidate>
+						<strong>Ya tengo cuenta</strong>
+						<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
+						<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+						<button type="submit" class="btn btn-sm">Enviarme un enlace para entrar</button>
+						<p class="msg" role="status"></p>
+					</form>
+				</div>
+				<div class="acceso-in" id="acceso-in" hidden>
+					<p class="msg" id="acceso-in-msg"></p>
+					<a class="btn btn-sm" id="acceso-salir" href="#">Salir de mi cuenta</a>
+				</div>
+				<p class="acceso-equipo msg" id="acceso-equipo"><a href="<?php echo esc_url( wp_login_url( home_url( '/#cotizador' ) ) ); ?>">Soy del equipo: entrar con mi cuenta de administrador</a></p>
+			</section>
+		</div>
+	</div>
+
 	<div id="view-quoter" hidden>
-	<section class="acceso-box" id="acceso-box" aria-labelledby="acceso-title" hidden>
-		<div class="acceso-head">
-			<div><h3 id="acceso-title">Tu cuenta Media Show BCN</h3>
-			<p class="msg" id="acceso-state">Gratis puedes montar tu espacio en 3D con marca de agua. Con cuenta gratuita desbloqueas el plano, la planilla, el PDF, el render final y la compra.</p></div>
-			<p><a class="btn btn-sm btn-pri" id="propuesta-link" href="#" hidden>Propuesta técnica completa · 120 €</a></p>
-		</div>
-		<details class="acceso-como"><summary>¿Cómo funciona?</summary>
-		<ol class="acceso-pasos" aria-label="Cómo funciona">
-			<li><strong>Monta tu evento en 3D, gratis.</strong> Elige pack y equipos, y sube una foto de tu sala para verlo sobre tu espacio. Sin cuenta y sin pagar nada.</li>
-			<li><strong>Crea tu cuenta en un minuto.</strong> Nombre, correo, teléfono y tipo de evento. Te enviamos un enlace para confirmar el correo; no hay contraseña que recordar.</li>
-			<li><strong>Pide la propuesta completa: 120 €.</strong> Incluye plano, planilla, render y presupuesto en PDF. Si reservas en los 30 días siguientes, se descuenta del depósito.</li>
-			<li><strong>Reserva la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</strong> El resto se paga antes del evento. Las condiciones están en <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</li>
-		</ol>
-		</details>
-		<div class="acceso-tabs" role="tablist" aria-label="Crear cuenta o entrar">
-			<button type="button" role="tab" class="btn btn-sm" data-tab="registro" aria-selected="true">Crear cuenta</button>
-			<button type="button" role="tab" class="btn btn-sm" data-tab="entrar" aria-selected="false">Ya tengo cuenta</button>
-		</div>
-		<div class="acceso-grid" id="acceso-forms">
-			<form class="acceso-form" id="registro-form" novalidate>
-				<strong>Crear cuenta gratis</strong>
-				<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
-				<label>Nombre o empresa<input name="nombre" type="text" autocomplete="name" required /></label>
-				<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
-				<label>Teléfono<input name="telefono" type="tel" autocomplete="tel" required /></label>
-				<label>Tipo de evento<select name="tipo" required><option value="">Elige…</option><option value="boda">Boda</option><option value="empresa">Evento de empresa</option><option value="concierto">Concierto o fiesta</option><option value="conferencia">Conferencia</option><option value="otro">Otro</option></select></label>
-				<div class="acceso-two"><label>Fecha aproximada<input name="fecha" type="date" /></label><label>Personas<input name="personas" type="number" min="1" max="5000" /></label></div>
-				<label>Ciudad o municipio<input name="ciudad" type="text" autocomplete="address-level2" /></label>
-				<label>Empresa o asociación (opcional)<input name="empresa" type="text" /></label>
-				<label>¿Cómo nos conociste?<select name="origen"><option value="">Elige…</option><option value="recomendacion">Me lo recomendaron</option><option value="redes">Redes sociales</option><option value="buscador">Buscador</option><option value="evento">Asistí a un evento vuestro</option><option value="otro">Otro</option></select></label>
-				<label class="fit-check"><input name="privacidad" type="checkbox" required /> He leído la <a href="#" data-legal="privacidad" target="_blank" rel="noopener">política de privacidad</a> y acepto que guardéis mis datos para preparar mi propuesta.</label>
-				<label class="fit-check"><input name="comunicaciones" type="checkbox" /> Quiero recibir ideas y novedades de Media Show BCN (opcional).</label>
-				<label class="acceso-web" aria-hidden="true">Web<input name="web" type="text" tabindex="-1" autocomplete="off" /></label>
-				<button type="submit" class="btn btn-sm btn-pri">Crear mi cuenta</button>
-				<p class="msg" role="status"></p>
-			</form>
-			<form class="acceso-form" id="entrar-form" novalidate>
-				<strong>Ya tengo cuenta</strong>
-				<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
-				<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
-				<button type="submit" class="btn btn-sm">Enviarme un enlace para entrar</button>
-				<p class="msg" role="status"></p>
-			</form>
-		</div>
-		<div class="acceso-in" id="acceso-in" hidden>
-			<p class="msg" id="acceso-in-msg"></p>
-			<a class="btn btn-sm" id="acceso-salir" href="#">Salir de mi cuenta</a>
-		</div>
-		<p class="acceso-equipo msg" id="acceso-equipo"><a href="<?php echo esc_url( wp_login_url( home_url( '/#cotizador' ) ) ); ?>">Soy del equipo: entrar con mi cuenta de administrador</a></p>
-	</section>
 		<div class="container quoter-grid">
 			<div>
 				<h2 class="sec-title" style="margin-top:4px;">Cotizador técnico 3D</h2>
@@ -577,23 +568,7 @@ $msb_ld = array(
 		<form method="dialog"><button class="btn btn-sm">Cerrar</button></form>
 	</dialog>
 
-	<footer class="site p-foot">
-		<div class="p-wrap p-foot-in">
-			<img src="<?php echo esc_url( MSB_URL . 'assets/logo.png' ); ?>" alt="Media Show Barcelona" width="83" height="60" loading="lazy" />
-			<nav class="foot-legal" aria-label="Información legal">
-				<a href="<?php echo esc_url( $msb_links['aviso'] ); ?>">Aviso legal</a>
-				<a href="<?php echo esc_url( $msb_links['privacidad'] ); ?>">Política de privacidad</a>
-				<a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">Condiciones de reserva</a>
-			</nav>
-			<span>© <?php echo esc_html( gmdate( 'Y' ) ); ?> Media Show BCN · <?php echo esc_html( msb_opt( 'email' ) ); ?></span>
-		</div>
-	</footer>
-
-	<div class="mobile-bar">
-		<button type="button" class="btn btn-pri" onclick="switchView('quoter')">Cotizar 3D</button>
-		<a class="btn" href="<?php echo esc_url( $msb_wa ); ?>" target="_blank" rel="noopener">WhatsApp</a>
-		<a class="btn mb-call" href="<?php echo esc_url( $msb_tel ); ?>"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 10.8a15.1 15.1 0 006.6 6.6l2.2-2.2a1 1 0 011-.25 11.4 11.4 0 003.6.57 1 1 0 011 1V20a1 1 0 01-1 1A17 17 0 013 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.45.57 3.57a1 1 0 01-.25 1z" fill="currentColor"/></svg> Llamar</a>
-	</div>
+	<?php msb_p_footer(); ?>
 <?php wp_footer(); ?>
 </body>
 </html>

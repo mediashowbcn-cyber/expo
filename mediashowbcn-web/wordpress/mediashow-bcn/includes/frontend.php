@@ -76,6 +76,7 @@ add_action(
 				'terms'    => $links['condiciones'],
 				'share'    => msb_share_for_request(),
 				'shareNonce' => wp_create_nonce( 'msb_share_view' ),
+				'threeLoader' => MSB_URL . 'assets/three-loader.js?ver=' . MSB_VERSION,
 				'adminNonce' => current_user_can( 'manage_woocommerce' ) ? wp_create_nonce( 'msb_share' ) : '',
 				'access'     => msb_access_level(),
 				'acceso'     => array(
@@ -148,7 +149,6 @@ add_action(
 			),
 		);
 		echo '<script type="importmap">' . wp_json_encode( $map, JSON_UNESCAPED_SLASHES ) . "</script>\n"; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
-		echo '<script type="module" src="' . esc_url( MSB_URL . 'assets/three-loader.js?ver=' . MSB_VERSION ) . '"></script>' . "\n"; // phpcs:ignore WordPress.WP.EnqueuedResources.NonEnqueuedScript
 	},
 	1
 );

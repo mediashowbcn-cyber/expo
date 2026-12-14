@@ -62,14 +62,25 @@
   };
   const eur0 = v => Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.') + ' €';
 
+  /* Three.js solo se descarga al abrir el cotizador 3D (no pesa en la portada). */
+  function loadThree() {
+    if (window.THREE || document.getElementById('msb-three') || !D.threeLoader) return;
+    const s = document.createElement('script');
+    s.type = 'module'; s.id = 'msb-three'; s.src = D.threeLoader;
+    document.head.appendChild(s);
+  }
+
   function switchView(view, push = true) {
-    const isQuoter = view === 'quoter';
-    $('view-home').hidden = isQuoter;
+    // El cotizador 3D es solo para clientes verificados y el equipo; el resto ve su cuenta.
+    if (view === 'quoter' && (D.access || 'publico') !== 'cliente') view = 'cuenta';
+    const isQuoter = view === 'quoter', isCuenta = view === 'cuenta';
+    $('view-home').hidden = isQuoter || isCuenta;
     $('view-quoter').hidden = !isQuoter;
-    $('nav-home').classList.toggle('active', !isQuoter);
-    $('nav-quoter').classList.toggle('active', isQuoter);
-    if (push) history.replaceState(null, '', isQuoter ? '#cotizador' : location.pathname);
+    if ($('view-cuenta')) $('view-cuenta').hidden = !isCuenta;
+    if ($('nav-home')) $('nav-home').classList.toggle('active', !isQuoter && !isCuenta);
+    if (push) history.replaceState(null, '', isQuoter ? '#cotizador' : isCuenta ? '#cuenta' : location.pathname + location.search);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (isQuoter) loadThree();
     Stage.setActive(isQuoter);
     if (isQuoter) { Stage.init(); render(); }
   }
@@ -1146,7 +1157,7 @@ tr{break-inside:avoid}
     if (!box) return;
     const A = D.acceso || {}, inside = (D.access || 'publico') === 'cliente';
     box.hidden = false;
-    window.abrirCuenta = () => { switchView('quoter'); setTimeout(() => box.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60); };
+    window.abrirCuenta = () => switchView('cuenta');
     const hc = $('header-cuenta'); if (hc) hc.textContent = inside ? 'Mi cuenta' : 'Entrar / Registrarse';
     box.querySelectorAll('.google-btn').forEach(gb => { gb.hidden = !A.google || inside; });
     if (A.estado === 'google_error') { $('acceso-state').textContent = 'No hemos podido entrar con Google. Prueba de nuevo o usa tu correo.'; }
@@ -4435,6 +4446,7 @@ const Stage = (() => {
   if (cfgParam) applyConfig(cfgParam);
   else if (packParam && packById(packParam)) openQuoterWithPack(packParam);
   else if (location.hash === '#cotizador') switchView('quoter', false);
+  else if (location.hash === '#cuenta') switchView('cuenta', false);
 
   /* v7: panel de trabajo dentro del visor (siempre disponible, plegable) y pantalla completa */
   function setupFS() {

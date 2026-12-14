@@ -307,8 +307,8 @@ add_action(
 		if ( ! $product || ! in_array( $product->get_meta( '_msb_tipo' ), array( 'pack', 'extra', 'equipo' ), true ) ) {
 			return;
 		}
-		$url  = add_query_arg( 'msb_pack', 'pack' === $product->get_meta( '_msb_tipo' ) ? $product->get_id() : false, msb_home_url() ) . '#cotizador';
-		$text = msb_buyable( $product ) ? '¿Quieres ajustarlo? Personalízalo en el cotizador 3D' : 'Pide tu presupuesto en el cotizador 3D';
+		$url  = msb_presupuesto_url( 'pack' === $product->get_meta( '_msb_tipo' ) ? $product->get_id() : '' );
+		$text = msb_buyable( $product ) ? '¿Quieres ajustarlo? Pide tu presupuesto a medida' : 'Pide tu presupuesto';
 		printf( '<p><a class="button" href="%s">%s</a></p>', esc_url( $url ), esc_html( $text ) );
 	},
 	31
