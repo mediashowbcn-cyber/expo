@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.28.2
+- Servicios: tarjetas más amplias, títulos más grandes y un ligero desplazamiento al pasar el ratón.
+- Packs: las tarjetas tienen el mismo radio y espaciado que la tienda; el precio «Desde» ya no se sale de la tarjeta.
+
 ## 7.28.1
 - Portada: la cabecera se queda en una línea (antes «Contacto» bajaba a otra fila).
 - Portada: más aire entre secciones y botones redondeados, en línea con la tienda.
