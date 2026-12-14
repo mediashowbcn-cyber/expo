@@ -550,3 +550,19 @@ mark.pendiente { background: #fde68a; color: #0A0A0A; padding: 0 4px; border-rad
 .gestion-cta { padding: 46px 0; border-top: 1px solid var(--line, #2a2a2a); border-bottom: 1px solid var(--line, #2a2a2a); background: var(--bg-elev, #0f0f10); }
 .gestion-in { display: grid; gap: 18px; align-items: center; }
 @media (min-width: 860px) { .gestion-in { grid-template-columns: 1fr auto; } }
+
+/* Dirección visual (7.28.1): cabecera en una línea, más aire entre secciones y botones redondeados. */
+header.site { background: rgba(10, 10, 10, 0.72); }
+.nav-links { flex-wrap: nowrap; gap: 2px; }
+.nav-btn, .head-ctas .btn { white-space: nowrap; }
+.nav-btn { padding: 9px 10px; }
+.head-ctas .btn { padding: 9px 14px; }
+.btn { border-radius: 999px; padding: 12px 22px; }
+.btn-sm { padding: 9px 16px; }
+.hero { padding: 96px 0 72px; }
+section.sec-block { padding: 112px 0; }
+@media (max-width: 760px) {
+  .hero { padding: 56px 0 48px; }
+  section.sec-block { padding: 72px 0; }
+  .nav-links { flex-wrap: wrap; }
+}

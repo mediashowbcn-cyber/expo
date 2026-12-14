@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.28.1
+- Portada: la cabecera se queda en una línea (antes «Contacto» bajaba a otra fila).
+- Portada: más aire entre secciones y botones redondeados, en línea con la tienda.
+
 ## 7.28.0
 - Tienda: las cabeceras de la tienda y de la ficha de producto usan el fondo oscuro de la marca (antes salían bandas blancas y grises de Kadence).
 - Tienda: tarjetas de producto con imagen 4:5, título más grande y botones redondeados.
