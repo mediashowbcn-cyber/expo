@@ -34,10 +34,12 @@
       <div class="pad">
         <p class="kicker"><span id="hoy"></span> · <span id="saludo"></span></p>
         <article class="hero" id="hero" tabindex="0"></article>
+        <div id="parati"></div>
         <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
         <div class="rail" id="noche-planes"></div>
         <h3 class="sh">Agenda</h3>
-        <div class="chips" id="dias" role="tablist" aria-label="Elegir día"></div>
+        <div class="chips" id="dias" role="tablist" aria-label="Cuándo"></div>
+        <div class="chips" id="tipos" aria-label="Qué tipo de plan"></div>
         <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p>
         <div id="agenda"></div>
       </div>
@@ -140,6 +142,8 @@
   <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/></symbol>
   <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5Z"/></symbol>
   <symbol id="i-loc" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></symbol>
+  <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5m0 0L8 7.5m4-4 4 4M7 11H5.5v9.5h13V11H17"/></symbol>
+  <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z"/></symbol>
 </svg>
 <script src="lib/maplibre-gl.js"></script>

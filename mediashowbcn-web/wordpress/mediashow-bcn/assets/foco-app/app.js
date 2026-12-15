@@ -81,7 +81,16 @@ const row = (l, n) => `<button class="row" type="button" data-l="${esc(l.id)}">$
 const planCard = p => `<button class="pc" type="button" data-plan="${esc(p.id)}"><img src="img/${esc(p.img)}-720.webp" alt="" loading="lazy"><div class="in"><span class="tag">${esc(p.para)} · ${esc(p.dur)} · ${esc(p.precio)}</span><h4>${esc(p.t)}</h4><p>${esc(p.d)}</p><ol>${p.paradas.map((s, i) => `<li>${i + 1}. ${esc(byId(s.l).n)}</li>`).join('')}</ol></div></button>`;
 
 /* ---------- ESTA NOCHE ---------- */
-let selDay = dayKey(today);
+let selDay = dayKey(today), selWhen = 'hoy', selTipo = '';
+const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x };
+function whenRange(w) {
+  if (w === 'hoy') return [today, today];
+  if (w === 'manana') return [addD(today, 1), addD(today, 1)];
+  if (w === 'finde') { const wd = today.getDay(), toFri = wd === 0 ? -2 : wd === 6 ? -1 : 5 - wd; return [addD(today, Math.max(0, toFri)), addD(today, wd === 0 ? 0 : 7 - wd)] }
+  return [today, addD(today, 6)];
+}
+const WHEN = [['hoy', 'Hoy'], ['manana', 'Mañana'], ['finde', 'Este finde'], ['semana', '7 días']];
+const TIPOS = [['', 'Todo'], ['salas', 'Música y clubs'], ['cocteles', 'Copas'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar']];
 function renderNoche() {
   $('#hoy').textContent = fmtLong(today);
   const h = new Date().getHours();
@@ -91,12 +100,32 @@ function renderNoche() {
   $('#hero').onclick = () => openEvent(hero);
   const wd = today.getDay();
   $('#noche-planes').innerHTML = [...PL.slice(wd % PL.length), ...PL.slice(0, wd % PL.length)].map(planCard).join('');
-  const ds = Array.from({ length: 10 }, (_, i) => { const d = new Date(today); d.setDate(d.getDate() + i); return d });
-  $('#dias').innerHTML = ds.map((d, i) => `<button class="chip day" role="tab" type="button" aria-selected="${dayKey(d) === selDay}" data-d="${dayKey(d)}">${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIAS[d.getDay()]}<small>${d.getDate()}</small></button>`).join('');
-  const evs = EV.filter(e => e.f === selDay);
-  $('#agenda').innerHTML = evs.length ? evs.map(e => { const l = byId(e.l); return `<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>` }).join('') : '<p class="empty">Todavía no hay planes para este día.</p>';
+  $('#dias').innerHTML = WHEN.map(([k, n]) => `<button class="chip" role="tab" type="button" aria-selected="${selWhen === k}" data-w="${k}">${n}</button>`).join('');
+  $('#tipos').innerHTML = TIPOS.map(([k, n]) => `<button class="chip sm" type="button" aria-pressed="${selTipo === k}" data-t="${k}">${n}</button>`).join('');
+  const [a, b] = whenRange(selWhen).map(dayKey);
+  const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
+  let lastF = '';
+  $('#agenda').innerHTML = evs.length ? evs.map(e => { const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
+  renderParaTi();
 }
-$('#dias').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (b) { selDay = b.dataset.d; renderNoche() } });
+$('#dias').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { selWhen = b.dataset.w; renderNoche() } });
+$('#tipos').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { selTipo = b.dataset.t; renderNoche() } });
+
+/* ---------- PARA TI (gustos, como Fever) ---------- */
+const GUSTOS = [['salas', 'Música en directo y clubs'], ['cocteles', 'Cócteles'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar tarde'], ['cafes', 'Cafés'], ['otros', 'Vinilos']];
+let gustos = store.get('foco.gustos', null);
+function renderParaTi() {
+  const el = $('#parati');
+  if (!gustos) { el.innerHTML = `<div class="gust"><h4>¿Qué te gusta?</h4><p>Elige y te enseñamos primero lo tuyo.</p><div class="chips wrap">${GUSTOS.map(([k, n]) => `<button class="chip" type="button" aria-pressed="false" data-g="${k}">${n}</button>`).join('')}</div><button class="btn" type="button" id="gok">Listo</button></div>`; return }
+  const pool = L.filter(l => gustos.includes(groupOf(l.c).id)), wd = today.getDay();
+  const pick = pool.slice(wd * 3 % Math.max(1, pool.length)).concat(pool).slice(0, 10);
+  el.innerHTML = pick.length ? `<h3 class="sh">Para ti<button type="button" class="lk" id="gedit">Cambiar gustos</button></h3><div class="rail">${pick.map(card).join('')}</div>` : '';
+}
+$('#parati').addEventListener('click', e => {
+  const g = e.target.closest('[data-g]'); if (g) g.setAttribute('aria-pressed', g.getAttribute('aria-pressed') !== 'true');
+  if (e.target.closest('#gok')) { gustos = $$('#parati [data-g][aria-pressed="true"]').map(b => b.dataset.g); if (!gustos.length) gustos = GUSTOS.map(x => x[0]); store.set('foco.gustos', gustos); renderParaTi(); toast('Listo: verás primero lo tuyo') }
+  if (e.target.closest('#gedit')) { gustos = null; renderParaTi() }
+});
 const openEv = el => { const ev = EV.find(x => x.id === el.dataset.e); if (ev) openEvent(ev) };
 $('#agenda').addEventListener('click', e => { const s = e.target.closest('[data-e]'); if (s) openEv(s) });
 $('#agenda').addEventListener('keydown', e => { const s = e.target.closest('[data-e]'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEv(s) } });
@@ -115,6 +144,7 @@ function openPlan(p) {
     <span class="tag">Plan FOCO</span> <span class="tag dim">${esc(p.para)} · ${esc(p.dur)} · ${esc(p.precio)}</span>
     <h2 id="s-title">${esc(p.t)}</h2><p class="meta">${esc(p.d)}</p>
     <button type="button" class="btn" data-route="${esc(p.id)}"><svg><use href="#i-route"/></svg>Ver la ruta en el mapa</button>
+    <button type="button" class="btn ghost" data-share="p:${esc(p.id)}"><svg><use href="#i-share"/></svg>Enviar el plan a alguien</button>
     <ol class="stops">${st.map((s, i) => `<li data-l="${esc(s.l)}" role="button" tabindex="0"><span class="num">${i + 1}</span><div><h4>${esc(s.h)} · ${esc(s.x.n)}</h4><p>${esc(s.q)}</p><p>${esc(s.x.c)} · ${esc(s.x.b)}</p>${i < st.length - 1 && s.x.lat && st[i + 1].x.lat ? `<span class="walk">≈ ${walk(s.x, st[i + 1].x)} min andando hasta la siguiente</span>` : ''}</div></li>`).join('')}</ol>
     <a class="btn ghost" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/${st.map(s => s.x.lat + ',' + s.x.lon).join('/')}">Abrir la ruta en Google Maps</a>
     <p class="src">Horarios orientativos: confirma con cada local. Los minutos andando son aproximados. Fotos ilustrativas.</p></div></div>`);
@@ -135,13 +165,53 @@ function renderExplorar() {
   $('#res').innerHTML = '';
   const shelf = (t, arr, sub) => arr.length ? `<h3 class="sh">${esc(t)}<small>${esc(sub || arr.length + ' sitios')}</small></h3><div class="rail">${arr.slice(0, 12).map(card).join('')}</div>` : '';
   const top = L.filter(l => groupOf(l.c).id === 'salas').slice(0, 10);
-  $('#shelves').innerHTML = shelf('Salen en FOCO Nº 01', L.filter(l => l.foco), 'Los de la revista') +
+  const bars = Object.entries(L.reduce((o, l) => (o[l.b] = (o[l.b] || 0) + 1, o), {})).filter(([b, n]) => n >= 5 && b !== 'Barcelona').sort((a, b) => b[1] - a[1]);
+  $('#shelves').innerHTML = `<h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="rail lists">${LISTAS.map(x => `<button class="lc" type="button" data-list="${x.id}"><img src="img/${x.img}-720.webp" alt="" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.f().length} sitios</small></span></button>`).join('')}</div>` +
+    `<h3 class="sh">Guías de barrio<small>${bars.length} barrios</small></h3><div class="chips wrap">${bars.map(([b, n]) => `<button class="chip" type="button" data-barrio="${esc(b)}">${esc(b)} <small>${n}</small></button>`).join('')}</div>` +
+    shelf('Salen en FOCO Nº 01', L.filter(l => l.foco), 'Los de la revista') +
     `<h3 class="sh">Top 10 salas<small>Selección FOCO</small></h3><div>${top.map((l, i) => row(l, i + 1)).join('')}</div>` +
     GROUPS.slice(1, 6).map(g => shelf(g.n, L.filter(l => groupOf(l.c).id === g.id))).join('');
 }
+const G = id => L.filter(l => groupOf(l.c).id === id);
+const LISTAS = [
+  { id: 'cerrar', t: 'Para cerrar la noche', d: 'Salas y clubs donde acabar cuando todo lo demás cierra.', img: 'backstage', f: () => G('salas').filter(l => l.c === 'Sala / club') },
+  { id: 'jazz', t: 'Jazz y directo en el centro', d: 'Música en vivo a un paseo de la Rambla.', img: 'cronica-amanecer', f: () => G('salas').filter(l => ['Gòtic', 'Raval', 'Born', 'Rambla'].includes(l.b)) },
+  { id: 'cocteles', t: 'Las coctelerías de FOCO', d: 'Barras con nombre propio para la primera o la última.', img: 'planes-para-dos', f: () => G('cocteles') },
+  { id: 'cenar', t: 'Cenar cerca del concierto', d: 'Restaurantes junto a las salas, para llegar a tiempo.', img: 'gastronomia', f: () => G('cenar').filter(l => l.lat && G('salas').some(s => s.lat && km(l, s) < .5)) },
+  { id: 'vinilo', t: 'Vinilos, cafés y tardes', d: 'Para antes de que empiece la noche.', img: 'moda', f: () => [...G('otros'), ...G('cafes')] },
+  { id: 'escenarios', t: 'Teatros y espacios', d: 'Escenarios y salas de eventos para noches distintas.', img: 'arquitectura', f: () => L.filter(l => ['Teatro / espacio', 'Espacio de eventos', 'Cine / cultura'].includes(l.c)) }];
+function openList(x, title, sub) {
+  const arr = x ? x.f() : L.filter(l => l.b === title);
+  openSheet(`<div class="sp"><div class="bd"><span class="tag">${x ? 'Lista FOCO' : 'Guía de barrio'}</span><h2 id="s-title">${esc(x ? x.t : title)}</h2><p class="meta">${esc(x ? x.d : sub)}</p>
+    <div>${arr.map((l, i) => row(l, i + 1)).join('')}</div>
+    ${x ? '' : `<button type="button" class="btn ghost" data-mapb="${esc(title)}"><svg><use href="#i-map"/></svg>Ver el barrio en el mapa</button>`}
+    <p class="src">Selección de la redacción de FOCO. Confirma horarios con cada local.</p></div></div>`);
+}
+$('#shelves').addEventListener('click', e => {
+  const x = e.target.closest('[data-list]'); if (x) { openList(LISTAS.find(y => y.id === x.dataset.list)); return }
+  const b = e.target.closest('[data-barrio]'); if (b) { const n = L.filter(l => l.b === b.dataset.barrio), c = [...new Set(n.map(l => groupOf(l.c).n))].slice(0, 3).join(', '); openList(null, b.dataset.barrio, `${n.length} sitios: ${c}.`) }
+});
 $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-c]'); if (b) { selCat = b.dataset.c; renderExplorar() } });
 $('#q').addEventListener('input', renderExplorar);
+async function share(title, text, hash) {
+  const u = location.href.split('#')[0] + (hash || '');
+  try { if (navigator.share && !EMBED) { await navigator.share({ title, text, url: u }); return } } catch (err) { if (err.name === 'AbortError') return }
+  const t = `${title}: ${text} ${u}`;
+  try { await navigator.clipboard.writeText(t); toast('Copiado: pégalo donde quieras'); return } catch {}
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+  let ok = false; try { ok = document.execCommand('copy') } catch {} ta.remove();
+  if (ok) toast('Copiado: pégalo donde quieras'); else location.href = 'https://wa.me/?text=' + encodeURIComponent(t);
+}
+function ics(ev) {
+  const [H, M] = ev.h.split(':').map(Number), d = fromKey(ev.f); d.setHours(H, M);
+  const e = new Date(d.getTime() + 3 * 36e5), f = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}T${String(x.getHours()).padStart(2, '0')}${String(x.getMinutes()).padStart(2, '0')}00`;
+  const l = byId(ev.l), txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FOCO//App//ES', 'BEGIN:VEVENT', `UID:${ev.id}@foco`, `DTSTART;TZID=Europe/Madrid:${f(d)}`, `DTEND;TZID=Europe/Madrid:${f(e)}`, `SUMMARY:${ev.t}`, `LOCATION:${l ? l.n + (l.a ? ', ' + l.a : '') : 'Barcelona'}`, `DESCRIPTION:${(ev.d || 'Plan de la app FOCO').replace(/\n/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = ev.id + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
 document.addEventListener('click', e => {
+  const sh = e.target.closest('[data-share]'); if (sh) { const [k, id] = sh.dataset.share.split(':'); const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : EV.find(x => x.id === id); share(o.n || o.t, k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'Plan en la app FOCO'), k === 'p' ? '#planes' : ''); return }
+  const ca = e.target.closest('[data-ics]'); if (ca) { ics(EV.find(x => x.id === ca.dataset.ics)); return }
+  const mb = e.target.closest('[data-mapb]'); if (mb) { closeSheet(); location.hash = 'mapa'; const n = L.filter(l => l.b === mb.dataset.mapb && l.lat); let tries = 0; const go = () => { if (map && map.getSource('v') && n.length) map.fitBounds(n.reduce((b, l) => b.extend([l.lon, l.lat]), new maplibregl.LngLatBounds([n[0].lon, n[0].lat], [n[0].lon, n[0].lat])), { padding: { top: 120, bottom: 200, left: 40, right: 40 }, maxZoom: 16 }); else if (tries++ < 60) setTimeout(go, 400) }; setTimeout(go, 300); return }
   const r = e.target.closest('[data-route]'); if (r) { closeSheet(); location.hash = 'mapa'; showRoute(PL.find(p => p.id === r.dataset.route)); return }
   const p = e.target.closest('[data-plan]'); if (p) { openPlan(PL.find(x => x.id === p.dataset.plan)); return }
   const b = e.target.closest('[data-l]'); if (b) openLocal(byId(b.dataset.l));
@@ -182,7 +252,7 @@ function openLocal(l) {
     <span class="tag dim">${esc(groupOf(l.c).n)}</span> ${l.foco ? '<span class="tag">En FOCO Nº 01</span>' : ''}
     <h2 id="s-title">${esc(l.n)}</h2><p class="meta">${esc(l.c)} · ${esc(l.b)}</p>
     <div class="avg" id="avg"></div>
-    <button type="button" class="btn ghost fav" aria-pressed="${favs.has(l.id)}" data-fav="${esc(l.id)}"><svg><use href="#i-heart"/></svg><span>${favs.has(l.id) ? 'Guardado' : 'Guardar'}</span></button>
+    <button type="button" class="btn ghost fav" aria-pressed="${favs.has(l.id)}" data-fav="${esc(l.id)}"><svg><use href="#i-heart"/></svg><span>${favs.has(l.id) ? 'Guardado' : 'Guardar'}</span></button><button type="button" class="btn ghost fav" data-share="l:${esc(l.id)}"><svg><use href="#i-share"/></svg><span>Compartir</span></button>
     <div class="acts">${act(maps, 'go', 'Cómo llegar')}${act(tel ? 'tel:' + tel : '', 'chat', 'Llamar', !!tel)}${act(ig ? 'https://instagram.com/' + ig : '', 'ig', 'Instagram', !!ig)}${act(l.w || '', 'web', 'Web', /^https?:\/\//.test(l.w || ''))}</div>
     <dl class="info">${l.a ? `<div><dt>Dirección</dt><dd>${esc(l.a)}</dd></div>` : ''}${l.t ? `<div><dt>Teléfono</dt><dd>${esc(l.t)}</dd></div>` : ''}${l.ig ? `<div><dt>Instagram</dt><dd>${esc(l.ig)}</dd></div>` : ''}${l.w ? `<div><dt>Web</dt><dd>${esc(l.w.replace(/^https?:\/\//, ''))}</dd></div>` : ''}</dl>
     ${inPlans.length ? `<h3 class="sh">Está en estos planes</h3><div class="rail">${inPlans.map(planCard).join('')}</div>` : ''}
@@ -198,6 +268,7 @@ function openEvent(ev) {
   openSheet(`<div class="sp"><div class="ph"><img src="${esc(ev.img || 'img/agenda-1280.webp')}" alt=""></div><div class="bd"><span class="tag">FOCO</span>
     <h2 id="s-title">${esc(ev.t)}</h2><p class="meta">${esc(fmtLong(fromKey(ev.f)))} · ${esc(ev.h)} h</p><p>${esc(ev.d || '')}</p>
     <a class="btn" target="_blank" rel="noopener" href="https://wa.me/${WA}?text=${encodeURIComponent('Hola, quiero información sobre ' + ev.t)}">Pedir invitación por WhatsApp</a>
+    <div class="acts two"><button type="button" class="act" data-ics="${esc(ev.id)}"><svg><use href="#i-cal"/></svg>Al calendario</button><button type="button" class="act" data-share="e:${esc(ev.id)}"><svg><use href="#i-share"/></svg>Compartir</button></div>
     <p class="src">WhatsApp ${WA_TXT}</p></div></div>`);
 }
 $('#sbody').addEventListener('click', e => {

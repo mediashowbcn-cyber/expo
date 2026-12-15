@@ -2,6 +2,7 @@
 
 ## 7.34.1
 - Corrige las reglas de la app FOCO en .htaccess: el «$1» de la última regla se sustituía por la línea RewriteBase y Apache daba error 500 en toda la web.
+- App FOCO v3: filtros Hoy, Mañana, Este finde y 7 días, «Para ti», Listas FOCO y Guías de barrio en Explorar, compartir y añadir al calendario; 3 ubicaciones de locales corregidas.
 
 ## 7.34.0
 - App FOCO Barcelona (v2) en /revista/app/: agenda, planes, mapa de Barcelona, explorar, revista y guardados. Se sirve desde assets/foco-app/ con sus datos propios (data/*.json), sin API de WordPress por ahora.
