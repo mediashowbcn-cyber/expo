@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.36.1
+- Google AdSense: código de editor ca-pub-7055909360042939 por defecto. La web sirve /ads.txt y la etiqueta google-adsense-account para que Google verifique el sitio. No se carga ningún anuncio hasta poner el ID del bloque.
+
 ## 7.36.0
 - App FOCO v7: inicio con «Ahora», «Volver a casa» y «Hoy», accesos tipo historias, destacados, noticias (data/noticias.json) y artículos de la revista con lector (data/articulos.json).
 - Mapa vivo: líneas y estaciones de metro (data/metro.json, data/metro-lineas.json), buscador, modo «La noche en vivo» con reloj, capas, «Sorpréndeme» y «Cómo vuelvo a casa».

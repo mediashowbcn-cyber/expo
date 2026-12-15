@@ -32,7 +32,7 @@ function msb_defaults() {
 		'galeria_imagenes'    => '',
 		'google_client_id'     => '',
 		'google_client_secret' => '',
-		'adsense_client'       => '',
+		'adsense_client'       => 'ca-pub-7055909360042939',
 		'adsense_slot'         => '',
 	);
 }

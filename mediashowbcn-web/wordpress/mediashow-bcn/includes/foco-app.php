@@ -149,3 +149,12 @@ function msb_foco_ads_txt() {
 	echo 'google.com, ' . esc_html( $pub ) . ", DIRECT, f08c47fec0942fa0\n";
 	exit;
 }
+
+/* Etiqueta con la que Google AdSense verifica que la web es tuya. No carga ningún script. */
+function msb_adsense_meta() {
+	$c = (string) msb_opt( 'adsense_client' );
+	if ( $c ) {
+		echo '<meta name="google-adsense-account" content="' . esc_attr( $c ) . '">' . "\n";
+	}
+}
+add_action( 'wp_head', 'msb_adsense_meta', 1 );

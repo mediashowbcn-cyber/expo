@@ -33,6 +33,7 @@ $hueco = function ( $id ) use ( $adc, $ads, $wa ) {
 <meta name="description" content="FOCO es la revista trimestral y gratuita de la noche de Barcelona: 48 páginas, 5.000 ejemplares en hoteles, salas y bares. Hojea el Nº 01 y calcula tu anuncio.">
 <link rel="canonical" href="<?php echo esc_url( $u ); ?>">
 <meta name="theme-color" content="#0A0A0A">
+<?php msb_adsense_meta(); ?>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
