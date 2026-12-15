@@ -78,7 +78,14 @@ add_filter(
 		$extra = "RewriteRule ^revista/app$ revista/app/ [R=301,L]\n"
 			. "RewriteRule ^revista/app/$ {$base}index.html [L]\n"
 			. "RewriteRule ^revista/app/(.+)$ {$base}\$1 [L]\n";
-		return preg_replace( '/^(RewriteBase [^\n]*\n)/m', '$1' . $extra, $rules, 1 );
+		return preg_replace_callback(
+			'/^RewriteBase [^\n]*\n/m',
+			function ( $m ) use ( $extra ) {
+				return $m[0] . $extra;
+			},
+			$rules,
+			1
+		);
 	}
 );
 
