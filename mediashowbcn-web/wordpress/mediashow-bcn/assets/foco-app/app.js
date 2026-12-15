@@ -18,7 +18,7 @@ const GROUPS = [
 const groupOf = c => GROUPS.find(g => g.cats.includes(c)) || GROUPS[0];
 const imgOf = (l, w = 720) => l.img || `img/${groupOf(l.c).img}-${w}.webp`;
 
-let L = [], EV = [], PL = [];
+let L = [], EV = [], PL = [], ADS = [];
 let favs = new Set(store.get('foco.favs', []));
 const byId = id => L.find(l => l.id === id);
 
@@ -59,7 +59,8 @@ async function load() {
   const [l, e, p] = await Promise.all([
     fetch(url('locales')).then(r => r.json()),
     fetch(url('eventos')).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch(url('planes')).then(r => r.ok ? r.json() : []).catch(() => [])]);
+    fetch(url('planes')).then(r => r.ok ? r.json() : []).catch(() => []),
+    fetch(url('anuncios')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { ADS = Array.isArray(a) ? a : [] })]);
   L = l; PL = p.filter(x => x.paradas.every(s => byId(s.l)));
   EV = [...REAL, ...(e.length ? e : sampleEvents())].sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
 }
@@ -80,6 +81,45 @@ const card = l => `<button class="vc" type="button" data-l="${esc(l.id)}"><div c
 const row = (l, n) => `<button class="row" type="button" data-l="${esc(l.id)}">${n ? `<span class="n">${n}</span>` : `<img src="${esc(imgOf(l))}" alt="" loading="lazy">`}<div><h4>${esc(l.n)}</h4><p>${esc(l.c)} · ${esc(l.b)}</p></div></button>`;
 const planCard = p => `<button class="pc" type="button" data-plan="${esc(p.id)}"><img src="img/${esc(p.img)}-720.webp" alt="" loading="lazy"><div class="in"><span class="tag">${esc(p.para)} · ${esc(p.dur)} · ${esc(p.precio)}</span><h4>${esc(p.t)}</h4><p>${esc(p.d)}</p><ol>${p.paradas.map((s, i) => `<li>${i + 1}. ${esc(byId(s.l).n)}</li>`).join('')}</ol></div></button>`;
 
+/* ---------- PUBLICIDAD: marcas (data/anuncios.json o WordPress) y Google AdSense ---------- */
+// Formato de cada anuncio de marca: { id, marca, tipo: 'nativo'|'banner'|'video'|'lista', t, d, img, video, url, cta, donde: ['noche','agenda','planes','explorar','local'], lista, desde, hasta }
+const GADS = window.FOCO_ADSENSE || null; // { client: 'ca-pub-…', slot: '…' } se pone en index.html cuando haya cuenta de AdSense
+const adOn = a => { const k = dayKey(today); return (!a.desde || a.desde <= k) && (!a.hasta || a.hasta >= k) };
+const adsFor = place => ADS.filter(a => adOn(a) && (a.donde || []).includes(place) && a.tipo !== 'lista');
+const utm = (u, a, place) => { try { const x = new URL(u); x.searchParams.set('utm_source', 'foco_app'); x.searchParams.set('utm_medium', place); x.searchParams.set('utm_campaign', a.id); return x.href } catch { return u } };
+let gadsLoaded = false;
+function loadGads() {
+  if (!GADS || EMBED || gadsLoaded) return; gadsLoaded = true;
+  const sc = document.createElement('script'); sc.async = true; sc.crossOrigin = 'anonymous';
+  sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(GADS.client); document.head.append(sc);
+}
+let adTurn = 0;
+function adSlot(place, wide) {
+  const list = adsFor(place), a = list.length ? list[(adTurn++ + today.getDate()) % list.length] : null;
+  if (a) {
+    const href = esc(utm(a.url || '#', a, place)), media = a.tipo === 'video' && a.video
+      ? `<video src="${esc(a.video)}" ${a.img ? `poster="${esc(a.img)}"` : ''} muted playsinline loop preload="none" data-autoplay></video>` : a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy">` : '';
+    return `<a class="ad ad-${esc(a.tipo || 'nativo')}${wide ? ' wide' : ''}" href="${href}" target="_blank" rel="noopener sponsored" data-ad="${esc(a.id)}"><span class="adl">Publicidad · ${esc(a.marca)}</span>${media ? `<div class="am">${media}</div>` : ''}<div class="at"><b>${esc(a.t)}</b>${a.d ? `<p>${esc(a.d)}</p>` : ''}<span class="acta">${esc(a.cta || 'Ver más')}</span></div></a>`;
+  }
+  if (GADS && !EMBED) { loadGads(); return `<div class="ad ad-google"><span class="adl">Publicidad</span><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(GADS.client)}" data-ad-slot="${esc(GADS.slot || '')}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>` }
+  return `<button type="button" class="ad ad-casa" data-open="anunciate"><span class="adl">Espacio publicitario</span><div class="at"><b>Tu marca, aquí</b><p>Llega a la gente que sale esta noche en Barcelona. Nativo, banner o vídeo.</p><span class="acta">Anúnciate en FOCO</span></div></button>`;
+}
+function fillAds(root = document) {
+  $$('.ad-google ins.adsbygoogle:not([data-done])', root).forEach(i => { i.dataset.done = 1; try { (window.adsbygoogle = window.adsbygoogle || []).push({}) } catch {} });
+  $$('video[data-autoplay]', root).forEach(v => vio.observe(v));
+}
+const vio = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting && !RM) v.play().catch(() => {}); else v.pause() }), { threshold: .4 }) : { observe() {} };
+document.addEventListener('click', e => { if (e.target.closest('.ad-casa')) openForm() });
+const listSponsor = id => ADS.find(a => adOn(a) && a.tipo === 'lista' && a.lista === id);
+
+/* ---------- ANIMACIÓN ---------- */
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const rio = 'IntersectionObserver' in window && !RM ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); rio.unobserve(e.target) } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+function reveal(root = document) {
+  if (!rio) return;
+  $$('.vc,.pc,.lc,.slot,.row,.ad,.sh,.gust,.chips.wrap', root).forEach((el, i) => { if (el.dataset.rv) return; el.dataset.rv = 1; el.classList.add('rvl'); el.style.setProperty('--d', (i % 6) * 55 + 'ms'); rio.observe(el) });
+}
+
 /* ---------- ESTA NOCHE ---------- */
 let selDay = dayKey(today), selWhen = 'hoy', selTipo = '';
 const addD = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x };
@@ -96,17 +136,24 @@ function renderNoche() {
   const h = new Date().getHours();
   $('#saludo').textContent = h < 6 ? 'todavía es de noche' : h < 14 ? 'esto es lo de esta noche' : h < 20 ? 'la noche se prepara' : 'la ciudad ya se ha apagado';
   const hero = REAL.find(e => fromKey(e.f) >= today) || REAL[REAL.length - 1], hd = fromKey(hero.f), days = Math.round((hd - today) / 864e5);
-  $('#hero').innerHTML = `<img src="${hero.img}" alt=""><div class="in"><span class="tag">${days > 0 ? `Faltan ${days} días` : days === 0 ? 'Hoy' : 'FOCO'}</span><h2>${esc(hero.t)}</h2><p>${esc(fmtLong(hd))} · ${esc(hero.d)}</p></div>`;
+  const vid = !RM && !(navigator.connection && navigator.connection.saveData);
+  $('#hero').innerHTML = `<img src="${hero.img}" alt="">${vid ? '<video class="hv" src="vid/noche.mp4" poster="vid/noche.jpg" muted playsinline loop autoplay preload="metadata" aria-hidden="true"></video>' : ''}<div class="in"><span class="tag">${days > 0 ? `Faltan ${days} días` : days === 0 ? 'Hoy' : 'FOCO'}</span><h2>${esc(hero.t)}</h2><p>${esc(fmtLong(hd))} · ${esc(hero.d)}</p></div>`;
   $('#hero').onclick = () => openEvent(hero);
+  const hv = $('#hero .hv'); if (hv) { hv.addEventListener('playing', () => hv.classList.add('ok'), { once: true }); hv.play().catch(() => {}) }
   const wd = today.getDay();
   $('#noche-planes').innerHTML = [...PL.slice(wd % PL.length), ...PL.slice(0, wd % PL.length)].map(planCard).join('');
+  $('#ad-noche').innerHTML = adSlot('noche', true);
+  const up = EV.filter(e => e.f >= dayKey(today)).slice(0, 8);
+  const tk = up.map(e => { const l = byId(e.l); return `<span>${esc(e.f === dayKey(today) ? 'Hoy' : DIAS[fromKey(e.f).getDay()])} ${esc(e.h)} · ${esc(e.t)}${l ? ' · ' + esc(l.n) : ''}</span>` }).join('<i>✦</i>');
+  $('#ticker').innerHTML = up.length ? `<div class="tk">${tk}<i>✦</i>${tk}<i>✦</i></div>` : '';
   $('#dias').innerHTML = WHEN.map(([k, n]) => `<button class="chip" role="tab" type="button" aria-selected="${selWhen === k}" data-w="${k}">${n}</button>`).join('');
   $('#tipos').innerHTML = TIPOS.map(([k, n]) => `<button class="chip sm" type="button" aria-pressed="${selTipo === k}" data-t="${k}">${n}</button>`).join('');
   const [a, b] = whenRange(selWhen).map(dayKey);
   const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
   let lastF = '';
-  $('#agenda').innerHTML = evs.length ? evs.map(e => { const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
-  renderParaTi();
+  let nI = 0;
+  $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda') : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
+  renderParaTi(); fillAds($('#v-noche')); reveal($('#v-noche'));
 }
 $('#dias').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { selWhen = b.dataset.w; renderNoche() } });
 $('#tipos').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { selTipo = b.dataset.t; renderNoche() } });
@@ -135,7 +182,8 @@ let selPara = '';
 function renderPlanes() {
   const paras = [...new Set(PL.map(p => p.para))];
   $('#para').innerHTML = ['', ...paras].map(p => `<button class="chip" type="button" aria-pressed="${selPara === p}" data-para="${esc(p)}">${esc(p || 'Todos')}</button>`).join('');
-  $('#planes').innerHTML = PL.filter(p => !selPara || p.para === selPara).map(planCard).join('');
+  $('#planes').innerHTML = PL.filter(p => !selPara || p.para === selPara).map((p, i) => planCard(p) + (i === 1 ? adSlot('planes', true) : '')).join('');
+  fillAds($('#planes')); reveal($('#planes'));
 }
 $('#para').addEventListener('click', e => { const b = e.target.closest('[data-para]'); if (b) { selPara = b.dataset.para; renderPlanes() } });
 function openPlan(p) {
@@ -167,10 +215,12 @@ function renderExplorar() {
   const top = L.filter(l => groupOf(l.c).id === 'salas').slice(0, 10);
   const bars = Object.entries(L.reduce((o, l) => (o[l.b] = (o[l.b] || 0) + 1, o), {})).filter(([b, n]) => n >= 5 && b !== 'Barcelona').sort((a, b) => b[1] - a[1]);
   $('#shelves').innerHTML = `<h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="rail lists">${LISTAS.map(x => `<button class="lc" type="button" data-list="${x.id}"><img src="img/${x.img}-720.webp" alt="" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.f().length} sitios</small></span></button>`).join('')}</div>` +
+    adSlot('explorar', true) +
     `<h3 class="sh">Guías de barrio<small>${bars.length} barrios</small></h3><div class="chips wrap">${bars.map(([b, n]) => `<button class="chip" type="button" data-barrio="${esc(b)}">${esc(b)} <small>${n}</small></button>`).join('')}</div>` +
     shelf('Salen en FOCO Nº 01', L.filter(l => l.foco), 'Los de la revista') +
     `<h3 class="sh">Top 10 salas<small>Selección FOCO</small></h3><div>${top.map((l, i) => row(l, i + 1)).join('')}</div>` +
     GROUPS.slice(1, 6).map(g => shelf(g.n, L.filter(l => groupOf(l.c).id === g.id))).join('');
+  fillAds($('#shelves')); reveal($('#shelves'));
 }
 const G = id => L.filter(l => groupOf(l.c).id === id);
 const LISTAS = [
@@ -182,7 +232,9 @@ const LISTAS = [
   { id: 'escenarios', t: 'Teatros y espacios', d: 'Escenarios y salas de eventos para noches distintas.', img: 'arquitectura', f: () => L.filter(l => ['Teatro / espacio', 'Espacio de eventos', 'Cine / cultura'].includes(l.c)) }];
 function openList(x, title, sub) {
   const arr = x ? x.f() : L.filter(l => l.b === title);
+  const sp = x && listSponsor(x.id);
   openSheet(`<div class="sp"><div class="bd"><span class="tag">${x ? 'Lista FOCO' : 'Guía de barrio'}</span><h2 id="s-title">${esc(x ? x.t : title)}</h2><p class="meta">${esc(x ? x.d : sub)}</p>
+    ${sp ? `<a class="presenta" href="${esc(utm(sp.url || '#', sp, 'lista'))}" target="_blank" rel="noopener sponsored">${sp.img ? `<img src="${esc(sp.img)}" alt="">` : ''}<span>Lista presentada por <b>${esc(sp.marca)}</b></span></a>` : ''}
     <div>${arr.map((l, i) => row(l, i + 1)).join('')}</div>
     ${x ? '' : `<button type="button" class="btn ghost" data-mapb="${esc(title)}"><svg><use href="#i-map"/></svg>Ver el barrio en el mapa</button>`}
     <p class="src">Selección de la redacción de FOCO. Confirma horarios con cada local.</p></div></div>`);
@@ -259,8 +311,9 @@ function openLocal(l) {
     ${evs.length ? `<h3 class="sh">Próximos planes</h3>${evs.map(e => `<div class="slot" data-e="${esc(e.id)}" role="button" tabindex="0"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${esc(fmtLong(fromKey(e.f)))}</p>${e.ex ? '<div class="tags"><span class="tag ex">Ejemplo</span></div>' : ''}</div></div>`).join('')}` : ''}
     <h3 class="sh">Reseñas</h3><div id="rvs" data-local="${esc(l.id)}"><p class="note">Cargando reseñas…</p></div>
     ${rel.length ? `<h3 class="sh">Cerca, en ${esc(l.b)}</h3><div class="rail">${rel.map(card).join('')}</div>` : ''}
+    ${adSlot('local')}
     <p class="src">${l.img ? '' : 'Foto ilustrativa. '}Datos: ${esc(l.f || 'FOCO')}.</p></div></div>`);
-  Reviews.render(l.id);
+  fillAds($('#sbody')); Reviews.render(l.id);
 }
 function openEvent(ev) {
   const l = byId(ev.l);
@@ -370,7 +423,7 @@ function openForm() {
     <label for="fa-n">Tu nombre<input id="fa-n" required autocomplete="name"></label>
     <label for="fa-l">Local o marca<input id="fa-l" required autocomplete="organization"></label>
     <label for="fa-c">WhatsApp o email<input id="fa-c" required autocomplete="tel"></label>
-    <label for="fa-i">Me interesa<select id="fa-i"><option>Salir en la guía (gratis)</option><option>Ser punto FOCO y repartir la revista</option><option>Ficha destacada en la app</option><option>Patrocinar un plan FOCO</option><option>Anuncio en la revista</option><option>Pantallas FOCO</option><option>Pack FOCO 360</option></select></label>
+    <label for="fa-i">Me interesa<select id="fa-i"><option>Salir en la guía (gratis)</option><option>Ser punto FOCO y repartir la revista</option><option>Ficha destacada en la app</option><option>Patrocinar un plan FOCO</option><option>Anuncio en la revista</option><option>Publicidad en la app (nativo, banner o vídeo)</option><option>Presentar una Lista FOCO</option><option>Pantallas FOCO</option><option>Pack FOCO 360</option></select></label>
     <button class="btn" type="submit">Enviar</button><p class="src">O escríbenos por WhatsApp al ${WA_TXT}.</p><div id="fa-out"></div></form>`);
 }
 $$('[data-open=anunciate]').forEach(b => b.onclick = openForm);

@@ -32,6 +32,8 @@ function msb_defaults() {
 		'galeria_imagenes'    => '',
 		'google_client_id'     => '',
 		'google_client_secret' => '',
+		'adsense_client'       => '',
+		'adsense_slot'         => '',
 	);
 }
 
@@ -73,6 +75,8 @@ function msb_sanitize_settings( $in ) {
 	$out['galeria_imagenes'] = isset( $in['galeria_imagenes'] ) ? implode( ',', array_slice( array_filter( array_map( 'esc_url_raw', array_map( 'trim', explode( ',', $in['galeria_imagenes'] ) ) ) ), 0, 12 ) ) : $d['galeria_imagenes'];
 	$out['google_client_id']     = isset( $in['google_client_id'] ) ? sanitize_text_field( $in['google_client_id'] ) : $d['google_client_id'];
 	$out['google_client_secret'] = isset( $in['google_client_secret'] ) ? sanitize_text_field( $in['google_client_secret'] ) : $d['google_client_secret'];
+	$out['adsense_client']       = isset( $in['adsense_client'] ) && preg_match( '/^ca-pub-\d{10,20}$/', trim( $in['adsense_client'] ) ) ? trim( $in['adsense_client'] ) : '';
+	$out['adsense_slot']         = isset( $in['adsense_slot'] ) && preg_match( '/^\d{6,20}$/', trim( $in['adsense_slot'] ) ) ? trim( $in['adsense_slot'] ) : '';
 	return $out;
 }
 
@@ -154,6 +158,8 @@ function msb_settings_page() {
 		'galeria_imagenes' => array( 'Galería: imágenes (URL separadas por comas, máx. 12)', 'text' ),
 		'google_client_id'     => array( 'Google: ID de cliente OAuth (vacío = botón oculto)', 'text' ),
 		'google_client_secret' => array( 'Google: secreto de cliente OAuth', 'password' ),
+		'adsense_client'       => array( 'FOCO · Google AdSense: código ca-pub-… (vacío = no se carga nada de Google). Antes, activa en AdSense → Privacidad y mensajes el mensaje de consentimiento RGPD', 'text' ),
+		'adsense_slot'         => array( 'FOCO · Google AdSense: ID del bloque «display adaptable» (solo números)', 'text' ),
 		'flow_webhook'   => array( 'URL de MediaShowFlow: recibe un aviso al aprobar una propuesta (vacío = desactivado)', 'text' ),
 	);
 	$status = isset( $_GET['msb_setup'] ) ? sanitize_key( $_GET['msb_setup'] ) : ''; // phpcs:ignore WordPress.Security.NonceVerification

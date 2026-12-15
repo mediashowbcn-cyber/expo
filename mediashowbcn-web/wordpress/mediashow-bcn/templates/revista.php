@@ -7,6 +7,21 @@ $b    = MSB_URL . 'assets/foco/';
 $u    = get_permalink();
 $priv = add_query_arg( 'privacidad', '1', $u );
 $app  = home_url( '/revista/app/' );
+$vid  = MSB_URL . 'assets/foco-app/vid/';
+$adc  = msb_opt( 'adsense_client' );
+$ads  = msb_opt( 'adsense_slot' );
+$wa   = 'https://wa.me/34615782087?text=' . rawurlencode( 'Hola, quiero anunciar mi marca en la web de FOCO' );
+/* Hueco publicitario: Google AdSense si hay códigos; si no, «Tu marca, aquí». */
+$hueco = function ( $id ) use ( $adc, $ads, $wa ) {
+	echo '<aside class="adslot" aria-label="Publicidad"><div class="wrap"><span class="adtag">Publicidad</span>';
+	if ( $adc && $ads ) {
+		echo '<ins class="adsbygoogle" style="display:block" data-ad-client="' . esc_attr( $adc ) . '" data-ad-slot="' . esc_attr( $ads ) . '" data-ad-format="auto" data-full-width-responsive="true"></ins>';
+	} else {
+		echo '<div class="adph" id="' . esc_attr( $id ) . '"><div><strong>Tu marca, aquí</strong><p>Este espacio está libre. Lo ven quienes buscan dónde salir en Barcelona.</p></div>'
+			. '<div class="adbtns"><a class="btn p" href="#contacto" data-interes="Otra cosa">Reservar este espacio</a><a class="btn" href="' . esc_url( $wa ) . '" rel="noopener">WhatsApp 615 78 20 87</a></div></div>';
+	}
+	echo '</div></aside>';
+};
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -65,7 +80,12 @@ header .btn{min-height:38px;padding:0 16px;font-size:13px}
 @media (max-width:820px){header nav{display:none}}
 /* hero */
 .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;padding:120px 0 56px;overflow:hidden}
-.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.hero picture,.hero picture img,.hero .hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 60%}
+.hero .hv{opacity:0;transition:opacity 1.2s}.hero .hv.on{opacity:1}
+.hero .wrap>div>*{animation:up .9s cubic-bezier(.2,.7,.2,1) both}.hero .wrap>div>:nth-child(2){animation-delay:.12s}.hero .wrap>div>:nth-child(3){animation-delay:.24s}.hero .wrap>div>:nth-child(4){animation-delay:.36s}
+.hero .cover{animation:cov 1.1s .3s cubic-bezier(.2,.7,.2,1) both}
+@keyframes up{from{opacity:0;transform:translateY(28px)}}
+@keyframes cov{from{opacity:0;transform:rotate(9deg) translateY(40px)}}
 .hero:after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,10,10,.55) 0%,rgba(10,10,10,.15) 35%,rgba(10,10,10,.85) 75%,var(--n) 100%)}
 .hero .wrap{position:relative;z-index:2;display:grid;gap:36px;align-items:end}
 .hero h1{font-size:clamp(64px,15vw,150px);line-height:.84}
@@ -156,8 +176,19 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:20px;justify-content:space-between;
 .mbar{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;gap:10px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:rgba(10,10,10,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--l)}
 .mbar .btn{flex:1;min-height:46px}
 @media (min-width:821px){.mbar{display:none} footer{padding-bottom:48px}}
-.reveal{opacity:0;transform:translateY(24px);transition:opacity .7s,transform .7s} .reveal.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}}
+.reveal{opacity:0;transform:translateY(28px);transition:opacity .8s cubic-bezier(.2,.7,.2,1),transform .8s cubic-bezier(.2,.7,.2,1);transition-delay:var(--dl,0s)} .reveal.in{opacity:1;transform:none}
+/* publicidad */
+.adslot{padding:28px 0;background:#0F0E0D;border-block:1px solid var(--l)}
+.adtag{display:block;font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--g);margin-bottom:8px}
+.adph{display:flex;flex-wrap:wrap;gap:16px 24px;align-items:center;justify-content:space-between;border:1.5px dashed #4A4843;border-radius:var(--r);padding:22px;background:repeating-linear-gradient(135deg,#141312 0 14px,#171615 14px 28px)}
+.adph strong{font-family:"Bebas Neue";font-weight:400;font-size:clamp(34px,6vw,48px);line-height:1;color:var(--o)}
+.adph p{color:#CFCAC0;font-size:14px;margin-top:4px;max-width:440px}
+.adbtns{display:flex;flex-wrap:wrap;gap:10px}
+@media (max-width:560px){.adbtns .btn{flex:1 1 100%}}
+.consent{position:fixed;left:12px;right:12px;bottom:calc(76px + env(safe-area-inset-bottom));z-index:40;max-width:520px;margin-inline:auto;background:var(--c);color:var(--n);border-radius:var(--r);padding:18px;box-shadow:0 20px 50px rgba(0,0,0,.5);font-size:14px}
+.consent .adbtns{margin-top:12px}.consent .btn{min-height:42px;border-color:var(--n);color:var(--n)}.consent .btn.p{color:var(--n)}
+@media (min-width:821px){.consent{bottom:20px}}
+@media (prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important;scroll-behavior:auto!important}.reveal{opacity:1;transform:none}.hero .hv{display:none}}
 dialog{border:0;padding:0;background:#000;max-width:100vw;max-height:100svh;width:100vw;height:100svh}
 dialog::backdrop{background:rgba(0,0,0,.9)}
 dialog .z{overflow:auto;width:100%;height:100%;-webkit-overflow-scrolling:touch} dialog img{width:min(1400px,200vw);max-width:none;margin:auto}
@@ -172,6 +203,7 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
 <main>
 <section class="hero" id="inicio">
   <picture><source media="(max-width:720px)" srcset="<?php echo esc_url( $b ); ?>img/portada-720.webp"><img src="<?php echo esc_url( $b ); ?>img/portada-1280.webp" alt="" width="1280" height="1908" fetchpriority="high"></picture>
+  <video class="hv" id="hv" muted loop playsinline preload="none" poster="<?php echo esc_url( $vid ); ?>noche.jpg" aria-hidden="true" tabindex="-1"><source src="<?php echo esc_url( $vid ); ?>noche.mp4" type="video/mp4"></video>
   <div class="wrap">
     <div><div class="lab o">Nº 01 · Invierno 2027 · Gratis</div>
       <h1>La noche de<br>Barcelona,<br><span class="o">bajo el foco.</span></h1>
@@ -193,6 +225,8 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
     <div class="thumbs" id="thumbs"><button class="th" data-go="1" aria-label="Ir a la página 1"><img src="<?php echo esc_url( $b ); ?>p/t01.webp" width="150" height="232" alt="" loading="lazy"><span>1</span></button><button class="th hasad" data-go="2" aria-label="Ir a la página 2"><img src="<?php echo esc_url( $b ); ?>p/t02.webp" width="150" height="232" alt="" loading="lazy"><span>2</span></button><button class="th" data-go="3" aria-label="Ir a la página 3"><img src="<?php echo esc_url( $b ); ?>p/t03.webp" width="150" height="232" alt="" loading="lazy"><span>3</span></button><button class="th" data-go="4" aria-label="Ir a la página 4"><img src="<?php echo esc_url( $b ); ?>p/t04.webp" width="150" height="232" alt="" loading="lazy"><span>4</span></button><button class="th hasad" data-go="5" aria-label="Ir a la página 5"><img src="<?php echo esc_url( $b ); ?>p/t05.webp" width="150" height="232" alt="" loading="lazy"><span>5</span></button><button class="th" data-go="6" aria-label="Ir a la página 6"><img src="<?php echo esc_url( $b ); ?>p/t06.webp" width="150" height="232" alt="" loading="lazy"><span>6</span></button><button class="th" data-go="7" aria-label="Ir a la página 7"><img src="<?php echo esc_url( $b ); ?>p/t07.webp" width="150" height="232" alt="" loading="lazy"><span>7</span></button><button class="th hasad" data-go="8" aria-label="Ir a la página 8"><img src="<?php echo esc_url( $b ); ?>p/t08.webp" width="150" height="232" alt="" loading="lazy"><span>8</span></button><button class="th" data-go="9" aria-label="Ir a la página 9"><img src="<?php echo esc_url( $b ); ?>p/t09.webp" width="150" height="232" alt="" loading="lazy"><span>9</span></button><button class="th hasad" data-go="10" aria-label="Ir a la página 10"><img src="<?php echo esc_url( $b ); ?>p/t10.webp" width="150" height="232" alt="" loading="lazy"><span>10</span></button><button class="th" data-go="11" aria-label="Ir a la página 11"><img src="<?php echo esc_url( $b ); ?>p/t11.webp" width="150" height="232" alt="" loading="lazy"><span>11</span></button><button class="th" data-go="12" aria-label="Ir a la página 12"><img src="<?php echo esc_url( $b ); ?>p/t12.webp" width="150" height="232" alt="" loading="lazy"><span>12</span></button><button class="th" data-go="13" aria-label="Ir a la página 13"><img src="<?php echo esc_url( $b ); ?>p/t13.webp" width="150" height="232" alt="" loading="lazy"><span>13</span></button><button class="th" data-go="14" aria-label="Ir a la página 14"><img src="<?php echo esc_url( $b ); ?>p/t14.webp" width="150" height="232" alt="" loading="lazy"><span>14</span></button><button class="th hasad" data-go="15" aria-label="Ir a la página 15"><img src="<?php echo esc_url( $b ); ?>p/t15.webp" width="150" height="232" alt="" loading="lazy"><span>15</span></button><button class="th hasad" data-go="16" aria-label="Ir a la página 16"><img src="<?php echo esc_url( $b ); ?>p/t16.webp" width="150" height="232" alt="" loading="lazy"><span>16</span></button><button class="th hasad" data-go="17" aria-label="Ir a la página 17"><img src="<?php echo esc_url( $b ); ?>p/t17.webp" width="150" height="232" alt="" loading="lazy"><span>17</span></button><button class="th" data-go="18" aria-label="Ir a la página 18"><img src="<?php echo esc_url( $b ); ?>p/t18.webp" width="150" height="232" alt="" loading="lazy"><span>18</span></button><button class="th hasad" data-go="19" aria-label="Ir a la página 19"><img src="<?php echo esc_url( $b ); ?>p/t19.webp" width="150" height="232" alt="" loading="lazy"><span>19</span></button><button class="th hasad" data-go="20" aria-label="Ir a la página 20"><img src="<?php echo esc_url( $b ); ?>p/t20.webp" width="150" height="232" alt="" loading="lazy"><span>20</span></button><button class="th hasad" data-go="21" aria-label="Ir a la página 21"><img src="<?php echo esc_url( $b ); ?>p/t21.webp" width="150" height="232" alt="" loading="lazy"><span>21</span></button><button class="th" data-go="22" aria-label="Ir a la página 22"><img src="<?php echo esc_url( $b ); ?>p/t22.webp" width="150" height="232" alt="" loading="lazy"><span>22</span></button><button class="th" data-go="23" aria-label="Ir a la página 23"><img src="<?php echo esc_url( $b ); ?>p/t23.webp" width="150" height="232" alt="" loading="lazy"><span>23</span></button><button class="th hasad" data-go="24" aria-label="Ir a la página 24"><img src="<?php echo esc_url( $b ); ?>p/t24.webp" width="150" height="232" alt="" loading="lazy"><span>24</span></button><button class="th hasad" data-go="25" aria-label="Ir a la página 25"><img src="<?php echo esc_url( $b ); ?>p/t25.webp" width="150" height="232" alt="" loading="lazy"><span>25</span></button><button class="th" data-go="26" aria-label="Ir a la página 26"><img src="<?php echo esc_url( $b ); ?>p/t26.webp" width="150" height="232" alt="" loading="lazy"><span>26</span></button><button class="th hasad" data-go="27" aria-label="Ir a la página 27"><img src="<?php echo esc_url( $b ); ?>p/t27.webp" width="150" height="232" alt="" loading="lazy"><span>27</span></button><button class="th" data-go="28" aria-label="Ir a la página 28"><img src="<?php echo esc_url( $b ); ?>p/t28.webp" width="150" height="232" alt="" loading="lazy"><span>28</span></button><button class="th hasad" data-go="29" aria-label="Ir a la página 29"><img src="<?php echo esc_url( $b ); ?>p/t29.webp" width="150" height="232" alt="" loading="lazy"><span>29</span></button><button class="th" data-go="30" aria-label="Ir a la página 30"><img src="<?php echo esc_url( $b ); ?>p/t30.webp" width="150" height="232" alt="" loading="lazy"><span>30</span></button><button class="th hasad" data-go="31" aria-label="Ir a la página 31"><img src="<?php echo esc_url( $b ); ?>p/t31.webp" width="150" height="232" alt="" loading="lazy"><span>31</span></button><button class="th hasad" data-go="32" aria-label="Ir a la página 32"><img src="<?php echo esc_url( $b ); ?>p/t32.webp" width="150" height="232" alt="" loading="lazy"><span>32</span></button><button class="th hasad" data-go="33" aria-label="Ir a la página 33"><img src="<?php echo esc_url( $b ); ?>p/t33.webp" width="150" height="232" alt="" loading="lazy"><span>33</span></button><button class="th hasad" data-go="34" aria-label="Ir a la página 34"><img src="<?php echo esc_url( $b ); ?>p/t34.webp" width="150" height="232" alt="" loading="lazy"><span>34</span></button><button class="th hasad" data-go="35" aria-label="Ir a la página 35"><img src="<?php echo esc_url( $b ); ?>p/t35.webp" width="150" height="232" alt="" loading="lazy"><span>35</span></button><button class="th hasad" data-go="36" aria-label="Ir a la página 36"><img src="<?php echo esc_url( $b ); ?>p/t36.webp" width="150" height="232" alt="" loading="lazy"><span>36</span></button><button class="th" data-go="37" aria-label="Ir a la página 37"><img src="<?php echo esc_url( $b ); ?>p/t37.webp" width="150" height="232" alt="" loading="lazy"><span>37</span></button><button class="th" data-go="38" aria-label="Ir a la página 38"><img src="<?php echo esc_url( $b ); ?>p/t38.webp" width="150" height="232" alt="" loading="lazy"><span>38</span></button><button class="th" data-go="39" aria-label="Ir a la página 39"><img src="<?php echo esc_url( $b ); ?>p/t39.webp" width="150" height="232" alt="" loading="lazy"><span>39</span></button><button class="th hasad" data-go="40" aria-label="Ir a la página 40"><img src="<?php echo esc_url( $b ); ?>p/t40.webp" width="150" height="232" alt="" loading="lazy"><span>40</span></button><button class="th hasad" data-go="41" aria-label="Ir a la página 41"><img src="<?php echo esc_url( $b ); ?>p/t41.webp" width="150" height="232" alt="" loading="lazy"><span>41</span></button><button class="th" data-go="42" aria-label="Ir a la página 42"><img src="<?php echo esc_url( $b ); ?>p/t42.webp" width="150" height="232" alt="" loading="lazy"><span>42</span></button><button class="th" data-go="43" aria-label="Ir a la página 43"><img src="<?php echo esc_url( $b ); ?>p/t43.webp" width="150" height="232" alt="" loading="lazy"><span>43</span></button><button class="th hasad" data-go="44" aria-label="Ir a la página 44"><img src="<?php echo esc_url( $b ); ?>p/t44.webp" width="150" height="232" alt="" loading="lazy"><span>44</span></button><button class="th" data-go="45" aria-label="Ir a la página 45"><img src="<?php echo esc_url( $b ); ?>p/t45.webp" width="150" height="232" alt="" loading="lazy"><span>45</span></button><button class="th" data-go="46" aria-label="Ir a la página 46"><img src="<?php echo esc_url( $b ); ?>p/t46.webp" width="150" height="232" alt="" loading="lazy"><span>46</span></button><button class="th hasad" data-go="47" aria-label="Ir a la página 47"><img src="<?php echo esc_url( $b ); ?>p/t47.webp" width="150" height="232" alt="" loading="lazy"><span>47</span></button><button class="th hasad" data-go="48" aria-label="Ir a la página 48"><img src="<?php echo esc_url( $b ); ?>p/t48.webp" width="150" height="232" alt="" loading="lazy"><span>48</span></button></div>
   </div>
 </div></section>
+
+<?php $hueco( 'pub-1' ); ?>
 
 <section id="datos" class="light"><div class="wrap">
   <div class="lab o" style="color:#B9401F">Los datos</div><h2>Papel que se <span class="o">lee entero</span></h2>
@@ -247,6 +281,8 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
     <div class="card"><h3>Sangrado</h3><p class="m">3 mm por lado en página completa, doble, contraportada e interiores. Textos a 5 mm del corte.</p></div>
     <div class="card"><h3>¿Sin anuncio?</h3><p class="m">Lo diseñamos por ti: 90 € la página, 50 € los formatos pequeños.</p></div></div>
 </div></section>
+
+<?php $hueco( 'pub-2' ); ?>
 
 <section id="calendario" class="light"><div class="wrap">
   <div class="lab o" style="color:#B9401F">Calendario 2027</div><h2>Fechas de <span class="o">cierre</span></h2>
@@ -318,7 +354,15 @@ calc();
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(!e.isIntersecting)return;const el=e.target;io.unobserve(el);
   if(el.dataset.count){const to=+el.dataset.count,t0=performance.now();const step=t=>{const k=Math.min(1,(t-t0)/1200);el.textContent=fmt(to*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)}
   else el.classList.add('in')}),{threshold:.2});
-$$('[data-count]').forEach(e=>io.observe(e));$$('.card,.step,.stat').forEach(e=>{e.classList.add('reveal');io.observe(e)});
+$$('[data-count]').forEach(e=>io.observe(e));
+$$('main section:not(.hero) .wrap>.lab,main section:not(.hero) .wrap>h2,main section:not(.hero) .wrap>.lead,.vbar,.viewer,.calc,.scroll,form,.card,.step,.stat,.adslot').forEach(e=>{
+  const sib=[...e.parentElement.children].filter(x=>x.matches('.card,.step,.stat')),i=sib.indexOf(e);
+  if(i>0)e.style.setProperty('--dl',(Math.min(i,5)*.08)+'s');e.classList.add('reveal');io.observe(e)});
+/* vídeo de portada: no se carga si el visitante pide menos movimiento o ahorro de datos */
+{const v=$('#hv'),c=navigator.connection;
+ if(v&&!matchMedia('(prefers-reduced-motion:reduce)').matches&&!(c&&c.saveData)){v.preload='auto';v.addEventListener('playing',()=>v.classList.add('on'),{once:true});
+  new IntersectionObserver(es=>es.forEach(e=>e.isIntersecting?v.play().catch(()=>{}):v.pause())).observe(v)}}
+$$('.adph [data-interes]').forEach(a=>a.addEventListener('click',()=>{$('#interes').value=a.dataset.interes;$('#mensaje').value='Me interesa anunciar mi marca en la web de FOCO (revista y app).'}));
 
 </script>
 <script>window.MSB_FOCO=<?php echo wp_json_encode( array( 'ajax' => admin_url( 'admin-ajax.php' ) ) ); ?>;
@@ -336,5 +380,15 @@ f.addEventListener('submit',async e=>{e.preventDefault();msg.textContent='';
   msg.textContent=(j&&j.data&&j.data.message)||'No hemos podido enviar tu solicitud. Escríbenos por WhatsApp.'}
  catch(err){msg.textContent='No hemos podido enviar tu solicitud. Escríbenos por WhatsApp.'}
  btn.disabled=false;btn.textContent='Enviar solicitud'})}</script>
+<?php if ( $adc && $ads ) : ?>
+<div class="consent" id="consent" role="dialog" aria-labelledby="c-t" hidden><p id="c-t"><b>Publicidad y cookies.</b> Esta página muestra anuncios de Google. Si aceptas, Google puede usar cookies para elegirlos. Si no, no cargamos nada de Google. <a href="<?php echo esc_url( $priv ); ?>">Más información</a>.</p>
+<div class="adbtns"><button class="btn p" type="button" id="c-ok">Aceptar</button><button class="btn" type="button" id="c-no">Rechazar</button></div></div>
+<script>{const K='foco_ads_ok',c=document.getElementById('consent');let v=null;try{v=localStorage.getItem(K)}catch(e){}
+function load(){const s=document.createElement('script');s.async=true;s.crossOrigin='anonymous';s.src='https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=<?php echo esc_js( $adc ); ?>';document.head.appendChild(s);
+ document.querySelectorAll('ins.adsbygoogle').forEach(()=>{(window.adsbygoogle=window.adsbygoogle||[]).push({})})}
+function hide(){document.querySelectorAll('.adslot').forEach(a=>a.hidden=true)}
+function set(x){try{localStorage.setItem(K,x)}catch(e){}c.hidden=true;x==='1'?load():hide()}
+if(v==='1')load();else if(v==='0')hide();else{c.hidden=false;document.getElementById('c-ok').onclick=()=>set('1');document.getElementById('c-no').onclick=()=>set('0')}}</script>
+<?php endif; ?>
 </body>
 </html>

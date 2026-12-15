@@ -1,5 +1,13 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.35.0
+- App FOCO v4: huecos de publicidad («Publicidad · marca», o «Tu marca, aquí» si no están vendidos), data/anuncios.json y vídeo de noche (vid/noche.mp4).
+- La app sirve mp4 y jpg con su tipo correcto y responde a peticiones por rangos, necesarias para el vídeo en iPhone.
+- /revista/: vídeo de fondo en la portada (sin sonido, en bucle; no se carga con «reducir movimiento» ni con ahorro de datos).
+- /revista/: dos huecos «Publicidad» con «Tu marca, aquí», que llevan al formulario o a WhatsApp.
+- /revista/: Google AdSense opcional. Sin código ca-pub en los ajustes no se carga nada de Google. Con código, pide consentimiento antes de cargar y sirve /ads.txt.
+- /revista/: más animación al hacer scroll (títulos, visor, calculadora, tarjetas escalonadas) y entrada animada de la portada; todo se desactiva con «reducir movimiento».
+
 ## 7.34.1
 - Corrige las reglas de la app FOCO en .htaccess: el «$1» de la última regla se sustituía por la línea RewriteBase y Apache daba error 500 en toda la web.
 - App FOCO v3: filtros Hoy, Mañana, Este finde y 7 días, «Para ti», Listas FOCO y Guías de barrio en Explorar, compartir y añadir al calendario; 3 ubicaciones de locales corregidas.

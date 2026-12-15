@@ -34,6 +34,7 @@ add_action(
 	function () {
 		$rel = msb_foco_app_ruta();
 		if ( null === $rel ) {
+			msb_foco_ads_txt();
 			return;
 		}
 		if ( '' === $rel ) {
@@ -55,16 +56,48 @@ add_action(
 			'webmanifest' => 'application/manifest+json',
 			'txt'         => 'text/plain; charset=utf-8',
 			'png'         => 'image/png',
+			'jpg'         => 'image/jpeg',
+			'mp4'         => 'video/mp4',
 			'webp'        => 'image/webp',
 			'woff2'       => 'font/woff2',
 		);
-		$ext = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
-		status_header( 200 );
+		$ext   = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
+		$size  = filesize( $file );
+		$ini   = 0;
+		$fin   = $size - 1;
+		$rango = isset( $_SERVER['HTTP_RANGE'] ) ? (string) wp_unslash( $_SERVER['HTTP_RANGE'] ) : ''; // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
 		header( 'Content-Type: ' . ( $tipos[ $ext ] ?? 'application/octet-stream' ) );
-		header( 'Content-Length: ' . filesize( $file ) );
+		header( 'Accept-Ranges: bytes' );
 		header( 'X-Content-Type-Options: nosniff' );
 		header( in_array( $ext, array( 'html', 'js', 'json', 'webmanifest' ), true ) ? 'Cache-Control: no-cache' : 'Cache-Control: public, max-age=604800' );
-		readfile( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		/* Safari en iPhone solo reproduce vídeo si el servidor responde a peticiones por rangos. */
+		if ( preg_match( '/^bytes=(\d*)-(\d*)$/', $rango, $m ) && ( '' !== $m[1] || '' !== $m[2] ) ) {
+			if ( '' === $m[1] ) {
+				$ini = max( 0, $size - (int) $m[2] );
+			} else {
+				$ini = (int) $m[1];
+				$fin = '' === $m[2] ? $fin : min( $fin, (int) $m[2] );
+			}
+			if ( $ini > $fin || $ini >= $size ) {
+				status_header( 416 );
+				header( 'Content-Range: bytes */' . $size );
+				exit;
+			}
+			status_header( 206 );
+			header( 'Content-Range: bytes ' . $ini . '-' . $fin . '/' . $size );
+		} else {
+			status_header( 200 );
+		}
+		header( 'Content-Length: ' . ( $fin - $ini + 1 ) );
+		$fh = fopen( $file, 'rb' ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		fseek( $fh, $ini );
+		$quedan = $fin - $ini + 1;
+		while ( $quedan > 0 && ! feof( $fh ) ) {
+			$trozo   = fread( $fh, min( 65536, $quedan ) ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+			$quedan -= strlen( $trozo );
+			echo $trozo; // phpcs:ignore WordPress.Security.EscapeOutput
+		}
+		fclose( $fh ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 		exit;
 	},
 	0
@@ -100,3 +133,19 @@ add_action(
 	},
 	99
 );
+
+/* ads.txt para Google AdSense, solo cuando hay un código ca-pub en los ajustes y no existe un ads.txt real. */
+function msb_foco_ads_txt() {
+	$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	if ( '/ads.txt' !== $path ) {
+		return;
+	}
+	$pub = substr( (string) msb_opt( 'adsense_client' ), 3 );
+	if ( 0 !== strpos( $pub, 'pub-' ) ) {
+		return;
+	}
+	status_header( 200 );
+	header( 'Content-Type: text/plain; charset=utf-8' );
+	echo 'google.com, ' . esc_html( $pub ) . ", DIRECT, f08c47fec0942fa0\n";
+	exit;
+}

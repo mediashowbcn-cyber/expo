@@ -261,3 +261,36 @@ textarea{width:100%;min-height:88px;border-radius:12px;border:1px solid var(--li
 .acts.two{grid-template-columns:1fr 1fr}
 button.act{font:inherit;border:0;cursor:pointer}
 .chip small{display:inline}
+
+/* v4: publicidad */
+.ad{display:block;position:relative;margin:18px 0;border-radius:20px;overflow:hidden;background:var(--bg2);border:1px solid var(--line);color:var(--ink);text-decoration:none;text-align:left;width:100%;font:inherit;cursor:pointer;padding:0}
+.adl{position:absolute;top:10px;left:12px;z-index:2;font-size:11px;letter-spacing:.06em;text-transform:uppercase;background:rgba(20,19,23,.72);color:#e9e4db;padding:3px 8px;border-radius:99px;backdrop-filter:blur(6px)}
+.ad .am{aspect-ratio:16/9;background:#111}.ad-video .am{aspect-ratio:4/5;max-height:62vh}
+.ad .am img,.ad .am video{width:100%;height:100%;object-fit:cover;display:block}
+.ad .at{padding:14px 16px 16px}.ad .at b{font-size:18px;display:block;line-height:1.2}.ad .at p{margin:4px 0 10px;color:var(--mute);font-size:14px}
+.ad:not(:has(.am)) .at{padding-top:40px}
+.acta{display:inline-block;background:var(--o);color:#fff;border-radius:99px;padding:8px 14px;font-size:14px;font-weight:600}
+.ad-banner .am{aspect-ratio:32/10}
+.ad-casa{border-style:dashed;background:linear-gradient(135deg,rgba(230,88,55,.14),transparent 60%),var(--bg2)}
+.ad-casa .acta{background:transparent;border:1px solid var(--o);color:var(--o)}
+.ad-google{min-height:120px;padding:34px 8px 8px}
+.grid.planes .ad{grid-column:1/-1;margin:0}
+.presenta{display:flex;align-items:center;gap:10px;margin:4px 0 14px;padding:10px 12px;border-radius:14px;background:var(--bg3);color:var(--ink);text-decoration:none;font-size:14px}
+.presenta img{width:36px;height:36px;border-radius:8px;object-fit:cover}
+/* v4: vídeo y animación */
+.hero .hv{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;opacity:0;transition:opacity .8s}
+.hero .hv.ok{opacity:1}
+.hero .in>*{animation:up .7s var(--ease,cubic-bezier(.2,.8,.2,1)) both}.hero .in>*:nth-child(2){animation-delay:.08s}.hero .in>*:nth-child(3){animation-delay:.16s}
+.ticker{overflow:hidden;margin:0 -20px 14px;padding:10px 0;border-block:1px solid var(--line);mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent)}
+.ticker:empty{display:none}
+.tk{display:inline-flex;gap:18px;white-space:nowrap;animation:tk 38s linear infinite;font-size:14px;color:var(--mute)}
+.tk span:first-child{color:var(--ink)}.tk i{color:var(--o);font-style:normal}
+@keyframes tk{to{transform:translateX(-50%)}}
+@keyframes up{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rvl{opacity:0;transform:translateY(18px);transition:opacity .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms),transform .6s cubic-bezier(.2,.8,.2,1) var(--d,0ms)}
+.rvl.in{opacity:1;transform:none}
+.chip,.btn,.vc,.pc,.lc,.act{transition:transform .18s cubic-bezier(.2,.8,.2,1)}
+.chip:active,.btn:active,.vc:active,.pc:active,.lc:active,.act:active,.ad:active{transform:scale(.96)}
+.chip[aria-selected=true],.chip[aria-pressed=true]{animation:pop .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes pop{50%{transform:scale(1.07)}}
+@media (prefers-reduced-motion:reduce){.tk{animation:none;flex-wrap:wrap;white-space:normal}.rvl{opacity:1;transform:none;transition:none}.hero .in>*,.chip{animation:none!important}}
