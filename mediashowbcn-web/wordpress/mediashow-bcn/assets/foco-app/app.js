@@ -794,7 +794,7 @@ function openVolver() {
   $('#vform').onsubmit = e => { e.preventDefault(); const q = $('#vdest').value.trim(); window.open(`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}${q ? '&destination=' + encodeURIComponent(q + ', Barcelona') : ''}&travelmode=transit`, '_blank', 'noopener') };
   $$('#sbody [data-mst]').forEach(b => b.onclick = () => { const [a, o] = b.dataset.mst.split(',').map(Number); closeSheet(); location.hash = 'mapa'; setLayer('metro', true); map?.flyTo({ center: [o, a], zoom: 16.3, pitch: 50, duration: RM ? 0 : 1800 }) });
 }
-$('#bhome').onclick = openVolver;
+$('#bhome').onclick = () => openVolver();
 // Brújula (cámara + orientación): los sitios flotan en la dirección real
 let arOn = false, arStream = null, arHead = 0;
 const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360 };
@@ -860,6 +860,33 @@ if ('Notification' in window && !EMBED) {
 }
 
 let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2400) }
+
+/* ---------- estadísticas sin cookies (solo en la web: WordPress cuenta, no guarda IP ni identifica a nadie) ---------- */
+const STATS = window.FOCO_API && !EMBED ? window.FOCO_API + 'hit' : null;
+function track(e, k = '') {
+  if (!STATS) return;
+  const q = new URLSearchParams(location.search), body = JSON.stringify({ e, k: String(k).slice(0, 60), s: (q.get('utm_source') || '').slice(0, 30) });
+  try { if (!(navigator.sendBeacon && navigator.sendBeacon(STATS, new Blob([body], { type: 'application/json' })))) fetch(STATS, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body, keepalive: true }).catch(() => {}) } catch {}
+}
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('utm_medium') === 'qr' && !sessionStorage.getItem('foco.qr')) { try { sessionStorage.setItem('foco.qr', '1') } catch {} track('qr', q.get('utm_content') || 'revista') }
+  const vista = () => track('vista', TABS.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'noche');
+  vista(); addEventListener('hashchange', vista);
+  for (const [n, f] of [['local', l => l?.id], ['plan', p => p?.id], ['articulo', a => a?.id], ['noticia', n => n?.id]]) {
+    const name = 'open' + { local: 'Local', plan: 'Plan', articulo: 'Article', noticia: 'News' }[n];
+    const orig = { openLocal, openPlan, openArticle, openNews }[name];
+    const wrapped = (...a) => { track(n, f(a[0])); return orig(...a) };
+    if (name === 'openLocal') openLocal = wrapped; else if (name === 'openPlan') openPlan = wrapped; else if (name === 'openArticle') openArticle = wrapped; else openNews = wrapped;
+  }
+  const _ov = openVolver; openVolver = (...a) => { track('volver'); return _ov(...a) };
+  document.addEventListener('click', e => {
+    const ad = e.target.closest('a[data-ad]'); if (ad) track('anuncio', ad.dataset.ad);
+    if (e.target.closest('[data-open="anunciate"]')) track('anunciate');
+    if (e.target.closest('[data-share]')) track('compartir', e.target.closest('[data-share]').dataset.share);
+    const mm = e.target.closest('[data-mm="noche"]'); if (mm) track('noche-en-vivo');
+  }, true);
+}
 
 load().then(() => { renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);

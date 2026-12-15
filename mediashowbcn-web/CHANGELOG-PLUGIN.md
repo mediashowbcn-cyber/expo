@@ -1,5 +1,10 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.37.0
+- App FOCO v8 con estadísticas sin cookies: la app cuenta pantallas, entradas desde los QR de la revista, fichas, planes, artículos y clics en anuncios. No guarda IP ni usa cookies.
+- Nueva API /wp-json/foco/v1/: locales, eventos, planes, artículos, noticias, metro y anuncios salen de los mismos archivos de la app; /hit suma los contadores; /resenas guarda las reseñas que envían los usuarios.
+- Página Herramientas › FOCO · Estadísticas (7, 30, 90 y 365 días, CSV) con la lista de reseñas recibidas.
+
 ## 7.36.1
 - Google AdSense: código de editor ca-pub-7055909360042939 por defecto. La web sirve /ads.txt y la etiqueta google-adsense-account para que Google verifique el sitio. No se carga ningún anuncio hasta poner el ID del bloque.
 
