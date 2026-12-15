@@ -55,6 +55,7 @@ function msb_menu() {
 			array( 'Quiénes somos', msb_pagina_url( 'quienes' ) ),
 			array( 'Cómo trabajamos', msb_pagina_url( 'como' ) ),
 			array( 'Galería', msb_url_slug( 'galeria' ) ),
+			array( 'Revista FOCO', msb_url_slug( 'revista' ) ),
 		),
 		function ( $r ) {
 			return '' !== $r[1];

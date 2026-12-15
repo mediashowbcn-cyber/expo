@@ -1,5 +1,11 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.32.0
+- Nueva página /revista/ con FOCO, la revista de Media Show BCN: visor de las 48 páginas con los espacios publicitarios, calculadora de anuncios, patrocinios, calendario y formulario de anunciantes.
+- El formulario de FOCO crea la ficha en «Clientes y solicitudes» (canal «Revista FOCO») y avisa por correo con Reply-To del anunciante.
+- Privacidad del formulario en /revista/?privacidad=1.
+- Enlace «Revista FOCO» en el menú Nosotros y en el pie.
+
 ## 7.31.0
 - Una sola cabecera y un solo pie en toda la web, también en la tienda, las páginas de servicios y las legales. El menú tiene desplegables (Servicios, Eventos, Nosotros) y ya no incluye «Precios» ni «Cotizador 3D».
 - Pie nuevo con servicios, eventos, empresa y contacto, y «© Media Show BCN. Todos los derechos reservados.» en lugar del crédito del tema.
