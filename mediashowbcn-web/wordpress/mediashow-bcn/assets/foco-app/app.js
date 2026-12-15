@@ -138,6 +138,7 @@ const WHEN = [['hoy', 'Hoy'], ['manana', 'Mañana'], ['finde', 'Este finde'], ['
 const TIPOS = [['', 'Todo'], ['salas', 'Música y clubs'], ['cocteles', 'Copas'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar']];
 function renderNoche() {
   $('#hoy').textContent = fmtLong(today);
+  hClock();
   const h = new Date().getHours();
   $('#saludo').textContent = h < 6 ? 'todavía es de noche' : h < 14 ? 'esto es lo de esta noche' : h < 20 ? 'la noche se prepara' : 'la ciudad ya se enciende';
   const hero = REAL.find(e => fromKey(e.f) >= today) || REAL[REAL.length - 1], hd = fromKey(hero.f), days = Math.round((hd - today) / 864e5);
@@ -172,6 +173,8 @@ function renderNoche() {
   $('#agn').textContent = evs.length ? `${evs.length} planes` : '';
   renderAhora(); renderParaTi(); fillAds($('#v-noche')); reveal($('#v-noche'));
 }
+function hClock() { const d = new Date(); $('#hclock').textContent = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` }
+setInterval(hClock, 30000);
 let agOpen = false;
 $('#agmore').onclick = () => { agOpen = true; renderNoche() };
 function renderAhora() { // lo útil de un vistazo: hora, metro, planes de hoy
@@ -201,11 +204,16 @@ ft.addEventListener('click', e => {
   const s = e.target.closest('[data-fe]'); if (s) { openEvent(REAL.find(x => x.id === s.dataset.fe)); return }
   const a = e.target.closest('[data-art]'); if (a) openArticle(AR.find(x => x.id === a.dataset.art));
 });
-const STORIES = [['#planes', 'Planes', 'planes-para-dos'], ['#mapa', 'Mapa', 'arquitectura'], ['news', 'Noticias', 'agenda'], ['arts', 'Artículos', 'reportaje-calle'], ['lists', 'Listas', 'backstage'], ['barrios', 'Barrios', 'cronica-amanecer'], ['#revista', 'Revista', 'portada'], ['form', 'Anúnciate', 'gastronomia']];
-function renderStories() { $('#stories').innerHTML = STORIES.map(([k, n, img]) => `<button type="button" class="st" data-go="${k}"><span class="ring"><img src="img/${img}-720.webp" alt="" loading="lazy"></span><small>${n}</small></button>`).join('') }
+const STORIES = [['conc', 'Conciertos', '', 'i-music', 'c1'], ['volver', 'Volver', '', 'i-metro', 'c2'], ['#planes', 'Planes', 'planes-para-dos'], ['#mapa', 'Mapa', 'arquitectura'], ['dado', 'Sorpréndeme', '', 'i-dice', 'c3'], ['cat:cocteles', 'Cócteles', '', 'i-glass', 'c4'], ['cat:cenar', 'Cenar', '', 'i-fork', 'c5'], ['news', 'Noticias', 'agenda'], ['arts', 'Artículos', 'reportaje-calle'], ['lists', 'Listas', 'backstage'], ['barrios', 'Barrios', 'cronica-amanecer'], ['#revista', 'Revista', 'portada'], ['form', 'Anúnciate', 'gastronomia']];
+function renderStories() { $('#stories').innerHTML = STORIES.map(([k, n, img, ic, cl]) => `<button type="button" class="st" data-go="${k}"><span class="ring">${ic ? `<i class="sti ${cl}"><svg><use href="#${ic}"/></svg></i>` : `<img src="img/${img}-720.webp" alt="" loading="lazy">`}</span><small>${n}</small></button>`).join('') }
+const onMap = fn => { location.hash = 'mapa'; const go = () => { if (map && map.getSource('amb')) fn(); else setTimeout(go, 400) }; setTimeout(go, 200) };
 $('#stories').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return; const k = b.dataset.go;
   if (k[0] === '#') location.hash = k.slice(1); else if (k === 'form') openForm();
+  else if (k === 'conc') { selWhen = 'hoy'; selTipo = 'salas'; agOpen = false; renderNoche(); $('#h-agenda').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
+  else if (k === 'volver') onMap(openVolver);
+  else if (k === 'dado') onMap(surprise);
+  else if (k.startsWith('cat:')) { selCat = k.slice(4); $('#q').value = ''; renderExplorar(); location.hash = 'explorar' }
   else { const t = { news: '#h-news', arts: '#h-arts', lists: '#h-desc', barrios: '#h-desc' }[k]; if (k === 'lists' || k === 'barrios') descSeg(k); $(t)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
 });
 const newsCard = n => `<button type="button" class="nc" data-news="${esc(n.id)}"><img src="${esc(n.img)}" alt="" loading="lazy"><span class="tag">Noticia FOCO</span><b>${esc(n.t)}</b><small>${esc(n.cta)}</small></button>`;

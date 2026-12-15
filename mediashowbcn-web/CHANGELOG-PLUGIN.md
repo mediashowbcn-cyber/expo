@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.38.2
+- App FOCO: cabecera compacta con logo FOCO, buscar y guardados, y debajo la fecha y la hora. Se pliega al bajar.
+- Historias nuevas con icono: Conciertos (agenda de hoy filtrada por música), Volver (metro y Nitbus), Sorpréndeme, Cócteles y Cenar.
+
 ## 7.38.1
 - App FOCO: la cinta de próximos planes va pegada al menú de abajo y solo se ve en «Esta noche».
 - «Listas FOCO» y «Guías de barrio» se juntan en un bloque «Descubre» con dos pestañas; listas en filas sin fotos y barrios en botones. Explorar usa las mismas filas, sin repetir fotos.

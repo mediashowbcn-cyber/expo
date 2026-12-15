@@ -457,3 +457,27 @@ button.act{font:inherit;border:0;cursor:pointer}
 .drow em{font-style:normal;font:400 22px/1 "Bebas Neue",Impact,sans-serif;color:var(--o);min-width:34px;text-align:right}
 .drow em::after{content:" ›";color:var(--mute)}
 #hbarrios{padding-top:2px}
+
+/* v9.2: cabecera compacta con logo */
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.bar.home{flex-wrap:wrap;align-items:center;row-gap:4px;padding-bottom:10px}
+.bar.home .hl{display:flex;align-items:baseline;gap:9px}
+.bar.home .logo{font-size:36px;color:var(--ink)}
+.bar.home h1,.view.scrolled .bar.home h1{font:500 15px/1 "Work Sans",system-ui,sans-serif;color:var(--mute);letter-spacing:.02em}
+.bar.home .hr{display:flex;gap:8px}
+.hsub{flex-basis:100%;margin:0;font-size:13px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-height:20px;transition:max-height .25s var(--ease),opacity .2s}
+.hsub b{color:var(--ink);font-weight:600}
+.hsub #saludo{color:var(--o)}
+.view.scrolled .bar.home .hsub{max-height:0;opacity:0}
+.bar h1{font-size:38px}
+#v-noche .pad>.ahora:first-child{margin-top:12px}
+@media (min-width:900px){.bar.home .hl{display:none}.bar.home .hsub{flex-basis:auto;font-size:15px}}
+/* v9.2: historias con icono */
+.sti{width:100%;height:100%;border-radius:50%;border:2.5px solid var(--bg);display:grid;place-items:center;color:#fff}
+.sti svg{width:26px;height:26px}
+.sti.c1{background:linear-gradient(135deg,#E65837,#8E2A14)}
+.sti.c2{background:linear-gradient(135deg,#2E8C6A,#12402F)}
+.sti.c3{background:linear-gradient(135deg,#8E5BD8,#3B2366)}
+.sti.c4{background:linear-gradient(135deg,#D9A53B,#7A5512)}
+.sti.c5{background:linear-gradient(135deg,#C2475E,#5E1B29)}
+@media (max-width:480px){.hsub .sal{display:none}}

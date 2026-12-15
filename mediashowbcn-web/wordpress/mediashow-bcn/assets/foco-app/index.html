@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css?v=9.1">
+<link rel="stylesheet" href="app.css?v=9.2">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
@@ -42,9 +42,8 @@
 
   <main>
     <section id="v-noche" class="view" aria-labelledby="t-noche">
-      <header class="bar"><h1 id="t-noche">Esta noche</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
+      <header class="bar home"><div class="hl"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><h1 id="t-noche"><span class="vh">Esta noche en </span>Barcelona</h1></div><div class="hr"><a class="hb" href="#explorar" aria-label="Buscar"><svg><use href="#i-search"/></svg></a><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></div><p class="hsub"><span id="hoy"></span> · <b id="hclock"></b><span class="sal"> · <span id="saludo"></span></span></p></header>
       <div class="pad">
-        <p class="kicker"><span id="hoy"></span> · <span id="saludo"></span></p>
         <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
         <div class="getapp" id="getapp" hidden><img src="icons/icon-192.png" alt=""><a href="descargar/" data-dl="banner"><b>FOCO en tu pantalla de inicio</b><span id="getapp-t">Descarga gratis la app</span></a><button type="button" aria-label="Cerrar">×</button></div>
         <div class="stories" id="stories" aria-label="Accesos rápidos"></div>
@@ -178,6 +177,10 @@
   <symbol id="i-loc" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></symbol>
   <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 15V3.5m0 0L8 7.5m4-4 4 4M7 11H5.5v9.5h13V11H17"/></symbol>
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4m8-4v4"/></symbol>
+  <symbol id="i-music" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></symbol>
+  <symbol id="i-glass" viewBox="0 0 24 24"><path d="M5 4h14l-7 8-7-8Z"/><path d="M12 12v8M8 20h8"/></symbol>
+  <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 3c-2 2-2.5 5-2.5 8h3V21"/></symbol>
+  <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="15" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/><circle cx="9" cy="15" r=".8" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z"/></symbol>
 </svg>
 <!-- Google AdSense: cuando tengas la cuenta aprobada, quita los comentarios y pon tus códigos.
@@ -186,6 +189,6 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="app.js?v=9.1"></script>
+<script src="app.js?v=9.2"></script>
 </body>
 </html>
