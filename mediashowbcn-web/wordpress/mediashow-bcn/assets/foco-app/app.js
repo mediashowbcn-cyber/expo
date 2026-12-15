@@ -888,6 +888,17 @@ function track(e, k = '') {
   }, true);
 }
 
+/* ---------- v9 · aviso «descarga la app» (solo en navegador, no en la app instalada) ---------- */
+(() => {
+  const g = document.getElementById('getapp'); if (!g || EMBED) return;
+  const inst = matchMedia('(display-mode: standalone)').matches || navigator.standalone || document.referrer.startsWith('android-app://');
+  const ua = navigator.userAgent, and = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+  if (inst || !(and || ios) || store.get('foco.getapp', 0) > Date.now()) return;
+  if (ios) document.getElementById('getapp-t').textContent = 'Añádela a tu iPhone en 3 toques';
+  g.hidden = false;
+  g.querySelector('a').addEventListener('click', () => typeof track === 'function' && track('descarga', 'banner'));
+  g.querySelector('button').addEventListener('click', () => { g.hidden = true; store.set('foco.getapp', Date.now() + 14 * 864e5); });
+})();
 load().then(() => { renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

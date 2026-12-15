@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 const MSB_FOCO_DATOS  = array( 'locales', 'eventos', 'planes', 'articulos', 'noticias', 'metro', 'anuncios' );
-const MSB_FOCO_EVENTS = array( 'vista', 'qr', 'local', 'plan', 'articulo', 'noticia', 'volver', 'anuncio', 'anunciate', 'compartir', 'noche-en-vivo' );
+const MSB_FOCO_EVENTS = array( 'vista', 'qr', 'local', 'plan', 'articulo', 'noticia', 'volver', 'anuncio', 'anunciate', 'compartir', 'noche-en-vivo', 'descarga' );
 
 /* Freno por visitante sin guardar su IP: solo un resumen con sal que caduca en una hora. */
 function msb_foco_freno( $tipo, $max ) {
@@ -170,6 +170,7 @@ function msb_foco_stats_page() {
 		'anunciate'     => 'Clics en «Anúnciate»',
 		'compartir'     => 'Veces compartido',
 		'noche-en-vivo' => '«La noche en vivo» abierta',
+		'descarga'      => 'Clics en descargar la app',
 		'origen'        => 'Visitas por origen (utm_source)',
 	);
 	echo '<div class="wrap"><h1>FOCO · Estadísticas</h1><p>Contadores anónimos de la app FOCO: sin cookies, sin IP y sin datos personales. ';

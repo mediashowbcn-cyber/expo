@@ -2,7 +2,18 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<title>FOCO Barcelona</title>
+<title>FOCO Barcelona · Qué hacer esta noche: agenda, mapa y planes</title>
+<meta name="description" content="La app gratuita de la revista FOCO: agenda de esta noche en Barcelona, mapa de salas, bares y restaurantes, planes de tres paradas y cómo volver a casa en metro o Nitbus.">
+<link rel="canonical" href="https://mediashowbcn.com/revista/app/">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_ES">
+<meta property="og:site_name" content="FOCO Barcelona">
+<meta property="og:title" content="FOCO · La noche de Barcelona en tu móvil">
+<meta property="og:description" content="Agenda de esta noche, mapa vivo, planes y cómo volver a casa. Gratis y sin descargas.">
+<meta property="og:url" content="https://mediashowbcn.com/revista/app/">
+<meta property="og:image" content="https://mediashowbcn.com/wp-content/plugins/mediashow-bcn/assets/foco/img/og.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"FOCO Barcelona","url":"https://mediashowbcn.com/revista/app/","applicationCategory":"TravelApplication","operatingSystem":"Web, iOS, Android","inLanguage":"es","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Media Show BCN","url":"https://mediashowbcn.com/"}}</script>
 <meta name="claude:search" content="FOCO Barcelona es una guía de la noche en forma de app: agenda de esta noche, planes recomendados de tres paradas, mapa vectorial en 3D con los locales, buscador, fichas con reseñas de los usuarios y la revista para hojear. Diseño gris carbón estilo iPhone con barra de pestañas, hojas deslizantes y naranja FOCO. Parecida a una guía de ocio como Time Out.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#1B1A1F">
@@ -13,9 +24,10 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css?v=9">
 </head>
 <body>
+<noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
 <div id="app">
   <nav id="tabs" aria-label="Secciones">
     <div class="brand"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><span>Barcelona</span></div>
@@ -34,6 +46,7 @@
       <div class="pad">
         <p class="kicker"><span id="hoy"></span> · <span id="saludo"></span></p>
         <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
+        <div class="getapp" id="getapp" hidden><img src="icons/icon-192.png" alt=""><a href="descargar/" data-dl="banner"><b>FOCO en tu pantalla de inicio</b><span id="getapp-t">Descarga gratis la app</span></a><button type="button" aria-label="Cerrar">×</button></div>
         <div class="stories" id="stories" aria-label="Accesos rápidos"></div>
         <div class="feat"><div class="ftrack" id="ftrack" aria-label="Destacados"></div><div class="fdots" id="fdots"></div></div>
         <section id="h-agenda"><h3 class="sh">Agenda<small id="agn"></small></h3>
@@ -171,6 +184,6 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

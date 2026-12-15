@@ -1,5 +1,11 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.38.0
+- App FOCO v9: los estilos ya no se quedan en caché (app.css?v=9, sw.js foco-app-v9) y aviso «Descarga la app» en el navegador.
+- Nueva página /revista/app/descargar/ con el APK de Android FOCO-Barcelona-v9.apk.
+- /.well-known/assetlinks.json para que la app Android abra mediashowbcn.com a pantalla completa.
+- Nuevo evento de estadísticas «Clics en descargar la app».
+
 ## 7.37.0
 - App FOCO v8 con estadísticas sin cookies: la app cuenta pantallas, entradas desde los QR de la revista, fichas, planes, artículos y clics en anuncios. No guarda IP ni usa cookies.
 - Nueva API /wp-json/foco/v1/: locales, eventos, planes, artículos, noticias, metro y anuncios salen de los mismos archivos de la app; /hit suma los contadores; /resenas guarda las reseñas que envían los usuarios.

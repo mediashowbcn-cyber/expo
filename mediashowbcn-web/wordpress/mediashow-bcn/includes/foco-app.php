@@ -26,7 +26,14 @@ function msb_foco_app_ruta() {
 		return null;
 	}
 	$rel = substr( $rel, strlen( 'revista/app/' ) );
-	return '' === $rel ? 'index.html' : $rel;
+	if ( '' === $rel || '/' === substr( $rel, -1 ) ) {
+		return $rel . 'index.html';
+	}
+	/* Carpeta pedida sin barra final: '/' delante para que init redirija a la URL con barra. */
+	if ( false === strpos( $rel, '..' ) && is_dir( msb_foco_app_dir() . $rel ) ) {
+		return '/' . $rel;
+	}
+	return $rel;
 }
 
 add_action(
@@ -35,10 +42,11 @@ add_action(
 		$rel = msb_foco_app_ruta();
 		if ( null === $rel ) {
 			msb_foco_ads_txt();
+			msb_foco_assetlinks();
 			return;
 		}
-		if ( '' === $rel ) {
-			wp_safe_redirect( home_url( '/revista/app/' ), 301 );
+		if ( '' === $rel || '/' === $rel[0] ) {
+			wp_safe_redirect( home_url( '/revista/app' . $rel . '/' ), 301 );
 			exit;
 		}
 		$file = msb_foco_app_dir() . $rel;
@@ -60,6 +68,7 @@ add_action(
 			'mp4'         => 'video/mp4',
 			'webp'        => 'image/webp',
 			'woff2'       => 'font/woff2',
+			'apk'         => 'application/vnd.android.package-archive',
 		);
 		$ext   = strtolower( pathinfo( $file, PATHINFO_EXTENSION ) );
 		$size  = filesize( $file );
@@ -69,7 +78,7 @@ add_action(
 		header( 'Content-Type: ' . ( $tipos[ $ext ] ?? 'application/octet-stream' ) );
 		header( 'Accept-Ranges: bytes' );
 		header( 'X-Content-Type-Options: nosniff' );
-		header( in_array( $ext, array( 'html', 'js', 'json', 'webmanifest' ), true ) ? 'Cache-Control: no-cache' : 'Cache-Control: public, max-age=604800' );
+		header( in_array( $ext, array( 'html', 'css', 'js', 'json', 'webmanifest' ), true ) ? 'Cache-Control: no-cache' : 'Cache-Control: public, max-age=604800' );
 		/* Safari en iPhone solo reproduce vídeo si el servidor responde a peticiones por rangos. */
 		if ( preg_match( '/^bytes=(\d*)-(\d*)$/', $rango, $m ) && ( '' !== $m[1] || '' !== $m[2] ) ) {
 			if ( '' === $m[1] ) {
@@ -158,3 +167,17 @@ function msb_adsense_meta() {
 	}
 }
 add_action( 'wp_head', 'msb_adsense_meta', 1 );
+
+/* Digital Asset Links: deja que la app Android de FOCO abra mediashowbcn.com sin barra de navegador. */
+function msb_foco_assetlinks() {
+	$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+	$file = MSB_DIR . 'includes/assetlinks.json';
+	if ( '/.well-known/assetlinks.json' !== $path || ! is_file( $file ) ) {
+		return;
+	}
+	status_header( 200 );
+	header( 'Content-Type: application/json' );
+	header( 'Cache-Control: public, max-age=3600' );
+	readfile( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+	exit;
+}
