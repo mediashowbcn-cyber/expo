@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>FOCO Barcelona</title>
+<meta name="claude:search" content="FOCO Barcelona es una guía de la noche en forma de app: agenda de esta noche, planes recomendados de tres paradas, mapa vectorial en 3D con los locales, buscador, fichas con reseñas de los usuarios y la revista para hojear. Diseño gris carbón estilo iPhone con barra de pestañas, hojas deslizantes y naranja FOCO. Parecida a una guía de ocio como Time Out.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1B1A1F">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="FOCO">
+<link rel="icon" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="lib/maplibre-gl.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <nav id="tabs" aria-label="Secciones">
+    <div class="brand"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><span>Barcelona</span></div>
+    <a href="#noche" data-tab="noche"><svg><use href="#i-moon"/></svg><span>Esta noche</span></a>
+    <a href="#planes" data-tab="planes"><svg><use href="#i-route"/></svg><span>Planes</span></a>
+    <a href="#mapa" data-tab="mapa"><svg><use href="#i-map"/></svg><span>Mapa</span></a>
+    <a href="#explorar" data-tab="explorar"><svg><use href="#i-search"/></svg><span>Explorar</span></a>
+    <a href="#revista" data-tab="revista"><svg><use href="#i-book"/></svg><span>Revista</span></a>
+    <a href="#guardados" data-tab="guardados" class="side-only"><svg><use href="#i-heart"/></svg><span>Guardados</span></a>
+    <button class="side-cta" data-open="anunciate" type="button">Anúnciate en FOCO</button>
+  </nav>
+
+  <main>
+    <section id="v-noche" class="view" aria-labelledby="t-noche">
+      <header class="bar"><h1 id="t-noche">Esta noche</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
+      <div class="pad">
+        <p class="kicker"><span id="hoy"></span> · <span id="saludo"></span></p>
+        <article class="hero" id="hero" tabindex="0"></article>
+        <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
+        <div class="rail" id="noche-planes"></div>
+        <h3 class="sh">Agenda</h3>
+        <div class="chips" id="dias" role="tablist" aria-label="Elegir día"></div>
+        <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p>
+        <div id="agenda"></div>
+      </div>
+    </section>
+
+    <section id="v-planes" class="view" aria-labelledby="t-planes">
+      <header class="bar"><h1 id="t-planes">Planes</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
+      <div class="pad">
+        <p class="lead">Rutas de tres paradas pensadas por la redacción de FOCO: cena, copa y música, andando.</p>
+        <div class="chips" id="para"></div>
+        <div class="grid planes" id="planes"></div>
+        <p class="note">Horarios orientativos: confirma con cada local antes de ir.</p>
+      </div>
+    </section>
+
+    <section id="v-mapa" class="view" aria-labelledby="t-mapa">
+      <header class="bar"><h1 id="t-mapa">Mapa</h1><span class="date" id="nmapa"></span></header>
+      <div class="mapwrap">
+        <div id="map" aria-label="Mapa de locales de Barcelona"></div>
+        <div class="chips float" id="mapcats"></div>
+        <div class="mapctl"><button type="button" id="b3d" aria-pressed="false">3D</button><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button></div>
+        <div id="mapload" class="mapload"><div class="pbar"><i id="mapbar"></i></div><span id="maptxt">Cargando el mapa de Barcelona…</span></div>
+        <div id="routebar" class="routebar" hidden></div>
+        <div id="maplist" class="maplist"></div>
+      </div>
+    </section>
+
+    <section id="v-explorar" class="view" aria-labelledby="t-explorar">
+      <header class="bar"><h1 id="t-explorar">Explorar</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
+      <div class="pad">
+        <label class="search"><svg><use href="#i-search"/></svg><input id="q" type="search" placeholder="Salas, cócteles, barrios…" autocomplete="off" aria-label="Buscar"></label>
+        <div class="chips" id="cats"></div>
+        <div id="res"></div>
+        <div id="shelves"></div>
+      </div>
+    </section>
+
+    <section id="v-revista" class="view" aria-labelledby="t-revista">
+      <header class="bar"><h1 id="t-revista">Revista</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
+      <div class="pad">
+        <div class="issue">
+          <img src="p/01.webp" alt="Portada de FOCO Nº 01" class="cover">
+          <div>
+            <p class="kicker">Nº 01 · Febrero 2027</p>
+            <h2 class="big">La ciudad se apaga. Empieza el show.</h2>
+            <p>48 páginas de noche: reportaje, mapa central, agenda, 12 salas y 12 restaurantes. Gratis en hoteles, salas, bares y restaurantes.</p>
+            <button type="button" class="btn" id="leer">Hojear la revista</button>
+          </div>
+        </div>
+        <h3 class="sh">Todas las páginas</h3>
+        <div class="thumbs" id="thumbs"></div>
+      </div>
+    </section>
+
+    <section id="v-guardados" class="view" aria-labelledby="t-guardados">
+      <header class="bar"><h1 id="t-guardados">Guardados</h1></header>
+      <div class="pad">
+        <div id="favs"></div>
+        <div class="card promo">
+          <h3>¿Tienes un local?</h3>
+          <p>Sal en la guía, reparte la revista o anúnciate en la app, la revista y las pantallas FOCO.</p>
+          <button type="button" class="btn" data-open="anunciate">Quiero salir en FOCO</button>
+        </div>
+        <div class="card" id="pushcard" hidden>
+          <h3>Avisos de la noche</h3>
+          <p>Te avisamos los jueves y sábados con los mejores planes. Máximo 2 por semana.</p>
+          <button type="button" class="btn ghost" id="push">Activar avisos</button>
+        </div>
+        <p class="foot">FOCO es una publicación de Media Show BCN · <a href="https://mediashowbcn.com/revista/">mediashowbcn.com/revista</a></p>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="scrim" hidden></div>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-title" hidden>
+  <div class="grab" aria-hidden="true"></div>
+  <button type="button" class="x" id="sx" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button>
+  <div id="sbody"></div>
+</div>
+
+<div id="reader" role="dialog" aria-modal="true" aria-label="Revista FOCO Nº 01" hidden>
+  <div class="rbar"><span id="rpage">1 / 48</span><button type="button" class="x" id="rx" aria-label="Cerrar"><svg><use href="#i-x"/></svg></button></div>
+  <div class="rtrack" id="rtrack" tabindex="0"></div>
+  <div class="rnav"><button type="button" id="rprev" aria-label="Página anterior">‹</button><button type="button" id="rnext" aria-label="Página siguiente">›</button></div>
+</div>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
+  <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11v13.5"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M12 6.5C10 5 7 4.5 3.5 5v13.5C7 18 10 18.5 12 20c2-1.5 5-2 8.5-1.5V5C17 4.5 14 5 12 6.5Zm0 0V20"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.3a4.3 4.3 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20Z"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="i-route" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.2"/><circle cx="18" cy="6" r="2.2"/><path d="M8.2 18H15a3 3 0 0 0 0-6H9a3 3 0 0 1 0-6h6.8"/></symbol>
+  <symbol id="i-go" viewBox="0 0 24 24"><path d="M12 21s-6.5-6-6.5-11a6.5 6.5 0 0 1 13 0c0 5-6.5 11-6.5 11Z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4.5 19.5 6 15.8A7.5 7.5 0 1 1 9 18.6l-4.5.9Z"/></symbol>
+  <symbol id="i-ig" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4.5"/><circle cx="12" cy="12" r="3.6"/><circle cx="16.8" cy="7.2" r=".6"/></symbol>
+  <symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.5 2.6 3.5 5.4 3.5 8.5s-1 5.9-3.5 8.5c-2.5-2.6-3.5-5.4-3.5-8.5s1-5.9 3.5-8.5Z"/></symbol>
+  <symbol id="i-loc" viewBox="0 0 24 24"><path d="M20 4 4 11l7 2 2 7 7-16Z"/></symbol>
+  <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z"/></symbol>
+</svg>
+<script src="lib/maplibre-gl.js"></script>
+<script src="lib/pmtiles.js"></script>
+<script src="lib/basemaps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

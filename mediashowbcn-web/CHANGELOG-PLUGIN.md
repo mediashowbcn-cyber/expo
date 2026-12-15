@@ -1,5 +1,10 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.34.0
+- App FOCO Barcelona (v2) en /revista/app/: agenda, planes, mapa de Barcelona, explorar, revista y guardados. Se sirve desde assets/foco-app/ con sus datos propios (data/*.json), sin API de WordPress por ahora.
+- Reglas en .htaccess para que Apache entregue la app directamente; si no están, la sirve PHP con su tipo de archivo correcto.
+- Botón «Abrir la app FOCO» en la portada de /revista/ y enlace «App FOCO» en su menú.
+
 ## 7.33.0
 - Nuevo ajuste «Correo para avisos» (por defecto mediashowbcn@gmail.com). Los avisos de contacto, briefings, solicitudes del cotizador, FOCO y propuestas aprobadas van a ese correo. La web sigue mostrando el correo público de «Correo».
 

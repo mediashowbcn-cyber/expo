@@ -6,6 +6,7 @@ defined( 'ABSPATH' ) || exit;
 $b    = MSB_URL . 'assets/foco/';
 $u    = get_permalink();
 $priv = add_query_arg( 'privacidad', '1', $u );
+$app  = home_url( '/revista/app/' );
 ?>
 <!DOCTYPE html>
 <html lang="es">
@@ -69,6 +70,8 @@ header .btn{min-height:38px;padding:0 16px;font-size:13px}
 .hero .wrap{position:relative;z-index:2;display:grid;gap:36px;align-items:end}
 .hero h1{font-size:clamp(64px,15vw,150px);line-height:.84}
 .hero .cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:26px}
+.hero .cta .app{border-color:var(--o);color:var(--o);background:rgba(10,10,10,.72)}
+@media (max-width:560px){.hero .cta .btn{flex:1 1 100%}}
 .cover{width:min(260px,60vw);transform:rotate(4deg);border-radius:4px;box-shadow:0 30px 60px rgba(0,0,0,.6),0 0 0 1px rgba(255,255,255,.08);justify-self:center}
 @media (min-width:900px){.hero .wrap{grid-template-columns:1.3fr .7fr}.cover{width:320px}}
 /* datos */
@@ -163,7 +166,7 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
 </head>
 <body>
 <header><div class="wrap"><a href="#inicio" style="text-decoration:none"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span></a>
-<nav aria-label="Secciones"><a href="#revista">La revista</a><a href="#datos">Datos</a><a href="#formatos">Formatos y precios</a><a href="#como">Cómo publicar</a><a href="#calendario">Calendario</a><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Media Show BCN</a></nav>
+<nav aria-label="Secciones"><a href="#revista">La revista</a><a href="#datos">Datos</a><a href="#formatos">Formatos y precios</a><a href="#como">Cómo publicar</a><a href="#calendario">Calendario</a><a href="<?php echo esc_url( $app ); ?>">App FOCO</a><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Media Show BCN</a></nav>
 <a class="btn p" href="#contacto">Anúnciate</a></div></header>
 
 <main>
@@ -173,7 +176,7 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
     <div><div class="lab o">Nº 01 · Invierno 2027 · Gratis</div>
       <h1>La noche de<br>Barcelona,<br><span class="o">bajo el foco.</span></h1>
       <p class="lead" style="margin-top:18px">La revista trimestral y gratuita de la gente que sale. 48 páginas en papel, 5.000 ejemplares en hoteles, salas y bares. Hecha por la productora que monta el sonido de esa noche.</p>
-      <div class="cta"><a class="btn p" href="#revista">Hojear el Nº 01</a><a class="btn" href="#formatos">Quiero anunciarme</a></div></div>
+      <div class="cta"><a class="btn p" href="#revista">Hojear el Nº 01</a><a class="btn app" href="<?php echo esc_url( $app ); ?>">Abrir la app FOCO</a><a class="btn" href="#formatos">Quiero anunciarme</a></div></div>
     <img class="cover" src="<?php echo esc_url( $b ); ?>p/01.webp" width="780" height="1205" alt="Portada de FOCO Nº 01: La ciudad se apaga. Empieza el show.">
   </div>
 </section>
