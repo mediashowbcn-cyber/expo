@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.32.1
+- Imágenes del email para marcas de FOCO en assets/foco/img/ (email-logo.png, email-hero.jpg, email-spread.jpg, email-mediashow.png).
+
 ## 7.32.0
 - Nueva página /revista/ con FOCO, la revista de Media Show BCN: visor de las 48 páginas con los espacios publicitarios, calculadora de anuncios, patrocinios, calendario y formulario de anunciantes.
 - El formulario de FOCO crea la ficha en «Clientes y solicitudes» (canal «Revista FOCO») y avisa por correo con Reply-To del anunciante.
