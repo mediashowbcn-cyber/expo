@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.36.0
+- App FOCO v7: inicio con «Ahora», «Volver a casa» y «Hoy», accesos tipo historias, destacados, noticias (data/noticias.json) y artículos de la revista con lector (data/articulos.json).
+- Mapa vivo: líneas y estaciones de metro (data/metro.json, data/metro-lineas.json), buscador, modo «La noche en vivo» con reloj, capas, «Sorpréndeme» y «Cómo vuelvo a casa».
+
 ## 7.35.0
 - App FOCO v4: huecos de publicidad («Publicidad · marca», o «Tu marca, aquí» si no están vendidos), data/anuncios.json y vídeo de noche (vid/noche.mp4).
 - La app sirve mp4 y jpg con su tipo correcto y responde a peticiones por rangos, necesarias para el vídeo en iPhone.

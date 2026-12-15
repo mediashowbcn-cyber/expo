@@ -33,17 +33,25 @@
       <header class="bar"><h1 id="t-noche">Esta noche</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
       <div class="pad">
         <p class="kicker"><span id="hoy"></span> · <span id="saludo"></span></p>
-        <article class="hero" id="hero" tabindex="0"></article>
-        <div class="ticker" id="ticker" aria-label="Próximos planes"></div>
-        <div id="parati"></div>
-        <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
-        <div class="rail" id="noche-planes"></div>
-        <div id="ad-noche"></div>
-        <h3 class="sh">Agenda</h3>
+        <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
+        <div class="stories" id="stories" aria-label="Accesos rápidos"></div>
+        <div class="feat"><div class="ftrack" id="ftrack" aria-label="Destacados"></div><div class="fdots" id="fdots"></div></div>
+        <section id="h-agenda"><h3 class="sh">Agenda<small id="agn"></small></h3>
         <div class="chips" id="dias" role="tablist" aria-label="Cuándo"></div>
         <div class="chips" id="tipos" aria-label="Qué tipo de plan"></div>
-        <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p>
-        <div id="agenda"></div>
+        <div id="agenda" class="agenda-short"></div>
+        <button type="button" class="btn ghost more" id="agmore" hidden>Ver toda la agenda</button>
+        <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p></section>
+        <div class="ticker" id="ticker" aria-label="Próximos planes"></div>
+        <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
+        <div class="rail" id="noche-planes"></div>
+        <div id="parati"></div>
+        <div id="ad-noche"></div>
+        <section id="h-news"><h3 class="sh">Lo último en FOCO<small>Noticias</small></h3><div class="rail news" id="news"></div></section>
+        <section id="h-arts"><h3 class="sh">De la revista<a href="#revista">Ver todo</a></h3><div class="rail arts" id="arts"></div></section>
+        <div id="ad-noche2"></div>
+        <section id="h-lists"><h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="rail lists" id="hlists"></div></section>
+        <section id="h-barrios"><h3 class="sh">Guías de barrio<a href="#explorar">Explorar</a></h3><div class="rail lists" id="hbarrios"></div></section>
       </div>
     </section>
 
@@ -61,11 +69,14 @@
       <header class="bar"><h1 id="t-mapa">Mapa</h1><span class="date" id="nmapa"></span></header>
       <div class="mapwrap">
         <div id="map" aria-label="Mapa de locales de Barcelona"></div>
-        <div class="chips float" id="mapcats"></div>
-        <div class="mapctl"><button type="button" id="b3d" aria-pressed="false">3D</button><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button></div>
+        <div class="mtop"><label class="msearch"><svg><use href="#i-search"/></svg><input id="mq" type="search" placeholder="Busca un sitio o un barrio" autocomplete="off" aria-label="Buscar en el mapa"></label><div class="chips" id="mapcats"></div></div>
+        <div class="mapctl"><button type="button" id="b3d" aria-pressed="false">3D</button><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button><button type="button" id="blay" aria-expanded="false" aria-controls="mlayers" aria-label="Capas del mapa"><svg><use href="#i-layers"/></svg></button><button type="button" id="bdice" aria-label="Sorpréndeme">🎲</button><button type="button" id="bhome" aria-label="Cómo vuelvo a casa: metro y Nitbus"><svg><use href="#i-metro"/></svg></button></div>
+        <div id="mlayers" class="mlayers" hidden></div>
         <div id="mapload" class="mapload"><div class="pbar"><i id="mapbar"></i></div><span id="maptxt">Cargando el mapa de Barcelona…</span></div>
         <div id="routebar" class="routebar" hidden></div>
-        <div id="maplist" class="maplist"></div>
+        <div class="mbottom" id="mbottom"><div class="mseg" role="tablist" aria-label="Modo del mapa"><button type="button" role="tab" data-mm="sitios" aria-selected="true">Sitios</button><button type="button" role="tab" data-mm="noche" aria-selected="false">La noche en vivo</button></div>
+        <div class="mclock" id="mclock" hidden><button type="button" id="mclk-p" aria-pressed="false" aria-label="Reproducir la noche">▶</button><div class="mclk-in"><div class="mclk-top"><b id="mclk-t">23:00</b><span class="est">ambiente estimado</span></div><small id="mclk-s"></small><input id="mclk-r" type="range" min="19" max="30" step=".5" value="23" aria-label="Hora de la noche"><div class="mclk-sc"><span>19h</span><span>22h</span><span>01h</span><span>04h</span><span>06h</span></div></div></div>
+        <div id="maplist" class="maplist"></div></div>
       </div>
     </section>
 
@@ -91,6 +102,8 @@
             <button type="button" class="btn" id="leer">Hojear la revista</button>
           </div>
         </div>
+        <h3 class="sh">Artículos<small>Para leer en el móvil</small></h3>
+        <div class="grid arts" id="rarts"></div>
         <h3 class="sh">Todas las páginas</h3>
         <div class="thumbs" id="thumbs"></div>
       </div>
@@ -129,9 +142,13 @@
   <div class="rnav"><button type="button" id="rprev" aria-label="Página anterior">‹</button><button type="button" id="rnext" aria-label="Página siguiente">›</button></div>
 </div>
 
+<div id="ar" class="ar" hidden><video id="arv" autoplay playsinline muted></video><div id="arl" class="arl"></div><div class="arbar"><span id="arh">Buscando dónde estás…</span><button type="button" id="arx" aria-label="Cerrar la brújula"><svg><use href="#i-x"/></svg></button></div></div>
 <div id="toast" role="status" aria-live="polite"></div>
 
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-metro" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M8 16V8.5l4 5 4-5V16"/></symbol>
+  <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3.5 8.5 4.5-8.5 4.5L3.5 8 12 3.5Zm-8.5 8.5 8.5 4.5 8.5-4.5M3.5 16l8.5 4.5 8.5-4.5"/></symbol>
+  <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/></symbol>
   <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a8.5 8.5 0 1 0 10.5 10.5Z"/></symbol>
   <symbol id="i-map" viewBox="0 0 24 24"><path d="M9 4 3 6.5v13.5l6-2.5 6 2.5 6-2.5V4l-6 2.5L9 4Zm0 0v13.5m6-11v13.5"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></symbol>

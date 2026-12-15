@@ -18,7 +18,7 @@ const GROUPS = [
 const groupOf = c => GROUPS.find(g => g.cats.includes(c)) || GROUPS[0];
 const imgOf = (l, w = 720) => l.img || `img/${groupOf(l.c).img}-${w}.webp`;
 
-let L = [], EV = [], PL = [], ADS = [];
+let L = [], EV = [], PL = [], ADS = [], AR = [], NW = [];
 let favs = new Set(store.get('foco.favs', []));
 const byId = id => L.find(l => l.id === id);
 
@@ -60,7 +60,10 @@ async function load() {
     fetch(url('locales')).then(r => r.json()),
     fetch(url('eventos')).then(r => r.ok ? r.json() : []).catch(() => []),
     fetch(url('planes')).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch(url('anuncios')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { ADS = Array.isArray(a) ? a : [] })]);
+    fetch(url('metro')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { MT = Array.isArray(a) ? a : [] }),
+    fetch(url('anuncios')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { ADS = Array.isArray(a) ? a : [] }),
+    fetch(url('articulos')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { AR = Array.isArray(a) ? a : [] }),
+    fetch(url('noticias')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { NW = Array.isArray(a) ? a : [] })]);
   L = l; PL = p.filter(x => x.paradas.every(s => byId(s.l)));
   EV = [...REAL, ...(e.length ? e : sampleEvents())].sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
 }
@@ -94,13 +97,14 @@ function loadGads() {
   sc.src = 'https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=' + encodeURIComponent(GADS.client); document.head.append(sc);
 }
 let adTurn = 0;
-function adSlot(place, wide) {
+function adSlot(place, wide, brandOnly) {
   const list = adsFor(place), a = list.length ? list[(adTurn++ + today.getDate()) % list.length] : null;
   if (a) {
     const href = esc(utm(a.url || '#', a, place)), media = a.tipo === 'video' && a.video
       ? `<video src="${esc(a.video)}" ${a.img ? `poster="${esc(a.img)}"` : ''} muted playsinline loop preload="none" data-autoplay></video>` : a.img ? `<img src="${esc(a.img)}" alt="" loading="lazy">` : '';
     return `<a class="ad ad-${esc(a.tipo || 'nativo')}${wide ? ' wide' : ''}" href="${href}" target="_blank" rel="noopener sponsored" data-ad="${esc(a.id)}"><span class="adl">Publicidad · ${esc(a.marca)}</span>${media ? `<div class="am">${media}</div>` : ''}<div class="at"><b>${esc(a.t)}</b>${a.d ? `<p>${esc(a.d)}</p>` : ''}<span class="acta">${esc(a.cta || 'Ver más')}</span></div></a>`;
   }
+  if (brandOnly) return '';
   if (GADS && !EMBED) { loadGads(); return `<div class="ad ad-google"><span class="adl">Publicidad</span><ins class="adsbygoogle" style="display:block" data-ad-client="${esc(GADS.client)}" data-ad-slot="${esc(GADS.slot || '')}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>` }
   return `<button type="button" class="ad ad-casa" data-open="anunciate"><span class="adl">Espacio publicitario</span><div class="at"><b>Tu marca, aquí</b><p>Llega a la gente que sale esta noche en Barcelona. Nativo, banner o vídeo.</p><span class="acta">Anúnciate en FOCO</span></div></button>`;
 }
@@ -134,15 +138,23 @@ const TIPOS = [['', 'Todo'], ['salas', 'Música y clubs'], ['cocteles', 'Copas']
 function renderNoche() {
   $('#hoy').textContent = fmtLong(today);
   const h = new Date().getHours();
-  $('#saludo').textContent = h < 6 ? 'todavía es de noche' : h < 14 ? 'esto es lo de esta noche' : h < 20 ? 'la noche se prepara' : 'la ciudad ya se ha apagado';
+  $('#saludo').textContent = h < 6 ? 'todavía es de noche' : h < 14 ? 'esto es lo de esta noche' : h < 20 ? 'la noche se prepara' : 'la ciudad ya se enciende';
   const hero = REAL.find(e => fromKey(e.f) >= today) || REAL[REAL.length - 1], hd = fromKey(hero.f), days = Math.round((hd - today) / 864e5);
   const vid = !RM && !(navigator.connection && navigator.connection.saveData);
-  $('#hero').innerHTML = `<img src="${hero.img}" alt="">${vid ? '<video class="hv" src="vid/noche.mp4" poster="vid/noche.jpg" muted playsinline loop autoplay preload="metadata" aria-hidden="true"></video>' : ''}<div class="in"><span class="tag">${days > 0 ? `Faltan ${days} días` : days === 0 ? 'Hoy' : 'FOCO'}</span><h2>${esc(hero.t)}</h2><p>${esc(fmtLong(hd))} · ${esc(hero.d)}</p></div>`;
-  $('#hero').onclick = () => openEvent(hero);
-  const hv = $('#hero .hv'); if (hv) { hv.addEventListener('playing', () => hv.classList.add('ok'), { once: true }); hv.play().catch(() => {}) }
+  const other = REAL.filter(e => e !== hero && fromKey(e.f) >= today), rep = AR.find(a => a.id === 'reportaje-barrios'), bAd = adsFor('destacado')[0];
+  const slides = [`<article class="hero slide" data-fe="${esc(hero.id)}" tabindex="0"><img src="${hero.img}" alt="">${vid ? '<video class="hv" src="vid/noche.mp4" poster="vid/noche.jpg" muted playsinline loop autoplay preload="metadata" aria-hidden="true"></video>' : ''}<div class="in"><span class="tag">${days > 0 ? `Faltan ${days} días` : days === 0 ? 'Hoy' : 'FOCO'}</span><h2>${esc(hero.t)}</h2><p>${esc(fmtLong(hd))} · ${esc(hero.d)}</p></div></article>`,
+    ...other.map(e => `<article class="hero slide" data-fe="${esc(e.id)}" tabindex="0"><img src="${esc(e.img)}" alt="" loading="lazy"><div class="in"><span class="tag">${esc(fmtLong(fromKey(e.f)))}</span><h2>${esc(e.t)}</h2><p>${esc(e.d)}</p></div></article>`),
+    ...(rep ? [`<article class="hero slide" data-art="${esc(rep.id)}" tabindex="0"><img src="img/${esc(rep.img)}-1280.webp" alt="" loading="lazy"><div class="in"><span class="tag">${esc(rep.tipo)} · ${rep.min} min</span><h2>${esc(rep.t)}</h2><p>${esc(rep.d)}</p></div></article>`] : []),
+    bAd ? `<a class="hero slide" href="${esc(utm(bAd.url || '#', bAd, 'destacado'))}" target="_blank" rel="noopener sponsored"><img src="${esc(bAd.img || '')}" alt="" loading="lazy"><span class="adl">Publicidad · ${esc(bAd.marca)}</span><div class="in"><h2>${esc(bAd.t)}</h2>${bAd.d ? `<p>${esc(bAd.d)}</p>` : ''}</div></a>`
+      : `<article class="hero slide casa" data-open="anunciate" tabindex="0"><img src="img/gastronomia-1280.webp" alt="" loading="lazy"><span class="adl">Espacio publicitario</span><div class="in"><span class="tag">Portada de la app</span><h2>Tu marca, en la portada</h2><p>El sitio más visto de FOCO. Imagen o vídeo a pantalla completa.</p></div></article>`];
+  $('#ftrack').innerHTML = slides.join('');
+  $('#fdots').innerHTML = slides.map((_, i) => `<button type="button" aria-label="Destacado ${i + 1}" ${i ? '' : 'aria-current="true"'} data-fd="${i}"></button>`).join('');
+  const hv = $('#ftrack .hv'); if (hv) { hv.addEventListener('playing', () => hv.classList.add('ok'), { once: true }); hv.play().catch(() => {}) }
+  renderStories(); renderHomeExtras();
   const wd = today.getDay();
   $('#noche-planes').innerHTML = [...PL.slice(wd % PL.length), ...PL.slice(0, wd % PL.length)].map(planCard).join('');
   $('#ad-noche').innerHTML = adSlot('noche', true);
+  $('#ad-noche2').innerHTML = adsFor('noche').length > 1 ? `<h3 class="sh">Destacados<small>Publicidad</small></h3><div class="rail ads">${adsFor('noche').map(() => adSlot('noche', false, true)).join('')}</div>` : '';
   const up = EV.filter(e => e.f >= dayKey(today)).slice(0, 8);
   const tk = up.map(e => { const l = byId(e.l); return `<span>${esc(e.f === dayKey(today) ? 'Hoy' : DIAS[fromKey(e.f).getDay()])} ${esc(e.h)} · ${esc(e.t)}${l ? ' · ' + esc(l.n) : ''}</span>` }).join('<i>✦</i>');
   $('#ticker').innerHTML = up.length ? `<div class="tk">${tk}<i>✦</i>${tk}<i>✦</i></div>` : '';
@@ -152,18 +164,110 @@ function renderNoche() {
   const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
   let lastF = '';
   let nI = 0;
-  $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda') : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
-  renderParaTi(); fillAds($('#v-noche')); reveal($('#v-noche'));
+  $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda', false, true) : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
+  const sl = $$('#agenda .slot'); sl.forEach((x, i) => x.classList.toggle('xtra', i >= 5 && !agOpen));
+  $$('#agenda .dayh').forEach(hd => { let n = hd.nextElementSibling; while (n && !n.classList.contains('slot')) n = n.nextElementSibling; hd.classList.toggle('xtra', !!n && n.classList.contains('xtra')) });
+  $('#agmore').hidden = agOpen || sl.length <= 5; $('#agmore').textContent = `Ver toda la agenda (${sl.length})`;
+  $('#agn').textContent = evs.length ? `${evs.length} planes` : '';
+  renderAhora(); renderParaTi(); fillAds($('#v-noche')); reveal($('#v-noche'));
 }
+let agOpen = false;
+$('#agmore').onclick = () => { agOpen = true; renderNoche() };
+function renderAhora() { // lo útil de un vistazo: hora, metro, planes de hoy
+  const d = new Date(), H = d.getHours() + d.getMinutes() / 60, day = H >= 6 && H < 19, h = H < 6 ? H + 24 : Math.max(22, H);
+  const hot = L.filter(l => l.lat && actOf(l, h) > .6).length, m = metroAt(nowHH(d)), k = dayKey(d), nHoy = EV.filter(e => e.f === k).length;
+  const hm = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  $('#ahora').innerHTML = `<button type="button" class="ah1 hot" data-ah="noche"><small>Ahora · ${hm}</small><b>${day ? 'Esta noche' : 'En vivo'}</b><span>${hot} sitios con ambiente${day ? ' hacia las 22h' : ''}</span></button>
+    <button type="button" class="ah1 ${m.open ? 'ok' : 'no'}" data-ah="metro"><small>Volver a casa</small><b>${m.open ? (m.end ? `Metro hasta las ${hh(m.end)}` : 'Metro toda la noche') : 'Sin metro: Nitbus'}</b><span>Estaciones y rutas</span></button>
+    <button type="button" class="ah1" data-ah="agenda"><small>Hoy</small><b>${nHoy ? `${nHoy} ${nHoy === 1 ? 'plan' : 'planes'}` : 'Planes FOCO'}</b><span>${nHoy ? 'Ver la agenda' : 'Próximos días'}</span></button>`;
+}
+$('#ahora').addEventListener('click', e => {
+  const b = e.target.closest('[data-ah]'); if (!b) return; const k = b.dataset.ah;
+  if (k === 'agenda') { $('#h-agenda').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }); return }
+  location.hash = 'mapa'; const go = () => { if (map && map.getSource('amb')) { if (k === 'noche') setMode('noche'); else openVolver() } else setTimeout(go, 400) }; setTimeout(go, 200);
+});
 $('#dias').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) { selWhen = b.dataset.w; renderNoche() } });
 $('#tipos').addEventListener('click', e => { const b = e.target.closest('[data-t]'); if (b) { selTipo = b.dataset.t; renderNoche() } });
+
+/* ---------- PORTADA: destacados, accesos, noticias, artículos ---------- */
+const ft = $('#ftrack'); let fTimer = null, fUser = false;
+const fStep = () => (ft.children[1] ? ft.children[1].offsetLeft - ft.children[0].offsetLeft : ft.clientWidth) || 1, fIdx = () => Math.round(ft.scrollLeft / fStep());
+ft.addEventListener('scroll', () => { const i = fIdx(); $$('#fdots button').forEach((b, j) => j === i ? b.setAttribute('aria-current', 'true') : b.removeAttribute('aria-current')) }, { passive: true });
+['pointerdown', 'touchstart', 'focusin'].forEach(ev => ft.addEventListener(ev, () => { fUser = true }, { passive: true }));
+$('#fdots').addEventListener('click', e => { const b = e.target.closest('[data-fd]'); if (b) { fUser = true; ft.scrollTo({ left: +b.dataset.fd * fStep(), behavior: RM ? 'auto' : 'smooth' }) } });
+if (!RM) fTimer = setInterval(() => { if (fUser || document.hidden || !$('#v-noche').classList.contains('on')) return; const n = ft.children.length, i = (fIdx() + 1) % n; ft.scrollTo({ left: i * fStep(), behavior: 'smooth' }) }, 6500);
+ft.addEventListener('click', e => {
+  const s = e.target.closest('[data-fe]'); if (s) { openEvent(REAL.find(x => x.id === s.dataset.fe)); return }
+  const a = e.target.closest('[data-art]'); if (a) openArticle(AR.find(x => x.id === a.dataset.art));
+});
+const STORIES = [['#planes', 'Planes', 'planes-para-dos'], ['#mapa', 'Mapa', 'arquitectura'], ['news', 'Noticias', 'agenda'], ['arts', 'Artículos', 'reportaje-calle'], ['lists', 'Listas', 'backstage'], ['barrios', 'Barrios', 'cronica-amanecer'], ['#revista', 'Revista', 'portada'], ['form', 'Anúnciate', 'gastronomia']];
+function renderStories() { $('#stories').innerHTML = STORIES.map(([k, n, img]) => `<button type="button" class="st" data-go="${k}"><span class="ring"><img src="img/${img}-720.webp" alt="" loading="lazy"></span><small>${n}</small></button>`).join('') }
+$('#stories').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return; const k = b.dataset.go;
+  if (k[0] === '#') location.hash = k.slice(1); else if (k === 'form') openForm();
+  else { const t = { news: '#h-news', arts: '#h-arts', lists: '#h-lists', barrios: '#h-barrios' }[k]; $(t)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
+});
+const newsCard = n => `<button type="button" class="nc" data-news="${esc(n.id)}"><img src="${esc(n.img)}" alt="" loading="lazy"><span class="tag">Noticia FOCO</span><b>${esc(n.t)}</b><small>${esc(n.cta)}</small></button>`;
+const artCard = a => `<button type="button" class="ac" data-art="${esc(a.id)}"><img src="img/${esc(a.img)}-720.webp" alt="" loading="lazy"><div><span class="tag dim">${esc(a.tipo)} · ${a.min} min</span><h4>${esc(a.t)}</h4><p>${esc(a.d)}</p></div></button>`;
+const BIMG = ['reportaje-calle', 'cronica-amanecer', 'arquitectura', 'backstage', 'planes-para-dos', 'agenda', 'gastronomia', 'moda', 'entrevista-tecnico'];
+const barrioCard = (b, n, i) => { const img = BIMG[i % BIMG.length]; return `<button class="lc sm" type="button" data-barrio="${esc(b)}"><img src="img/${img}-720.webp" alt="" loading="lazy"><span><b>${esc(b)}</b><small>${n} sitios</small></span></button>` };
+function renderHomeExtras() {
+  $('#news').innerHTML = NW.map(newsCard).join('');
+  $('#arts').innerHTML = AR.map(artCard).join('');
+  $('#hlists').innerHTML = LISTAS.map(x => `<button class="lc" type="button" data-list="${x.id}"><img src="img/${x.img}-720.webp" alt="" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.f().length} sitios</small></span></button>`).join('');
+  const bars = Object.entries(L.reduce((o, l) => (o[l.b] = (o[l.b] || 0) + 1, o), {})).filter(([b, n]) => n >= 5 && b !== 'Barcelona').sort((a, b) => b[1] - a[1]);
+  $('#hbarrios').innerHTML = bars.map(([b, n], i) => barrioCard(b, n, i)).join('');
+  $('#h-news').hidden = !NW.length; $('#h-arts').hidden = !AR.length;
+}
+function openNews(n) {
+  openSheet(`<div class="sp"><div class="ph"><img src="${esc(n.img.replace('-720', '-1280'))}" alt=""></div><div class="bd"><span class="tag">Noticia FOCO</span>
+    <h2 id="s-title">${esc(n.t)}</h2><p class="meta">${esc(fmtLong(fromKey(n.f)))}</p><p>${esc(n.d)}</p>
+    <button type="button" class="btn" data-nact="${esc(n.id)}">${esc(n.cta)}</button>
+    <button type="button" class="btn ghost" data-share="n:${esc(n.id)}"><svg><use href="#i-share"/></svg>Compartir</button></div></div>`);
+}
+function newsAction(n) {
+  const a = n.accion || '';
+  if (a === 'leer') { closeSheet(); location.hash = 'revista'; openReader(0) }
+  else if (a === 'form') openForm();
+  else if (a.startsWith('wa:')) open(`https://wa.me/${WA}?text=${encodeURIComponent(a.slice(3))}`, '_blank', 'noopener');
+  else if (a[0] === '#') { closeSheet(); location.hash = a.slice(1) }
+}
+/* ---------- ARTÍCULOS (de la revista) ---------- */
+function artBody(a) {
+  const blocks = (a.b || []).map(x => x.p ? `<p>${esc(x.p)}</p>` : x.h ? `<h3 class="ah">${esc(x.h)}</h3>` : x.q ? `<p class="aq">${esc(x.q)}</p>` : x.quote ? `<blockquote>«${esc(x.quote)}»</blockquote>` : x.li ? `<ul class="al">${x.li.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : x.li2 ? `<div class="tline"><time>${esc(x.li2[0])}</time><div><b>${esc(x.li2[1])}</b><p>${esc(x.li2[2])}</p></div></div>` : '');
+  if (blocks.length > 4) blocks.splice(Math.ceil(blocks.length / 2), 0, adSlot('articulo'));
+  const top = a.top ? `<ol class="top">${a.top.map((t, i) => `<li ${t.l ? `data-l="${esc(t.l)}" role="button" tabindex="0"` : ''}><span class="num">${i + 1}</span><div><h4>${esc(t.n)}${t.b ? ` <small>${esc(t.b)}</small>` : ''}</h4><p>${esc(t.t)}</p>${t.l ? '<span class="walk">Ver en FOCO →</span>' : ''}</div></li>`).join('')}</ol>${adSlot('articulo')}` : '';
+  const horo = a.horo ? `<div class="horo">${a.horo.map(h => `<div><b>${esc(h.n)}</b><small>${esc(h.b)}</small><p>${esc(h.t)}</p>${h.l ? `<button type="button" class="lk2" data-l="${esc(h.l)}">${esc(h.x)} →</button>` : `<span class="lk2">${esc(h.x)}</span>`}</div>`).join('')}</div>${adSlot('articulo')}` : '';
+  return blocks.join('') + top + horo + (a.nota ? `<p class="note">${esc(a.nota)}</p>` : '');
+}
+function openArticle(a) {
+  if (!a) return;
+  const rel = AR.filter(x => x.id !== a.id).slice(0, 6);
+  openSheet(`<div class="sp art"><div class="prog"><i id="aprog"></i></div><div class="ph"><img src="img/${esc(a.img)}-1280.webp" alt=""></div><div class="bd">
+    <span class="tag">${esc(a.tipo)}</span> <span class="tag dim">${a.min} min de lectura</span>
+    <h2 id="s-title">${esc(a.t)}</h2><p class="meta lead2">${esc(a.d)}</p><p class="by">FOCO Nº 01 · Invierno 2027 · página ${a.pag}</p>
+    <div class="abody">${artBody(a)}</div>
+    <div class="acts two"><button type="button" class="act" data-page="${a.pag}"><svg><use href="#i-book"/></svg>Ver en la revista</button><button type="button" class="act" data-share="a:${esc(a.id)}"><svg><use href="#i-share"/></svg>Compartir</button></div>
+    <h3 class="sh">Sigue leyendo</h3><div class="rail">${rel.map(artCard).join('')}</div>
+    <p class="src">Texto publicado en FOCO Nº 01. Imágenes ilustrativas.</p></div></div>`);
+  fillAds($('#sbody')); reveal($('#sbody'));
+}
+$('#sheet').addEventListener('scroll', () => { const p = $('#aprog'); if (!p) return; const sh = $('#sheet'); p.style.transform = `scaleX(${Math.min(1, sh.scrollTop / Math.max(1, sh.scrollHeight - sh.clientHeight))})` }, { passive: true });
+document.addEventListener('click', e => {
+  const n = e.target.closest('[data-news]'); if (n) { openNews(NW.find(x => x.id === n.dataset.news)); return }
+  const na = e.target.closest('[data-nact]'); if (na) { newsAction(NW.find(x => x.id === na.dataset.nact)); return }
+  const ar = e.target.closest('.ac[data-art]'); if (ar) { openArticle(AR.find(x => x.id === ar.dataset.art)); return }
+  const pg = e.target.closest('[data-page]'); if (pg) { closeSheet(); location.hash = 'revista'; setTimeout(() => openReader(+pg.dataset.page - 1), 60); return }
+  const hl = e.target.closest('#hlists [data-list]'); if (hl) { openList(LISTAS.find(y => y.id === hl.dataset.list)); return }
+  const hb = e.target.closest('#hbarrios [data-barrio]'); if (hb) { const n2 = L.filter(l => l.b === hb.dataset.barrio), c = [...new Set(n2.map(l => groupOf(l.c).n))].slice(0, 3).join(', '); openList(null, hb.dataset.barrio, `${n2.length} sitios: ${c}.`) }
+});
 
 /* ---------- PARA TI (gustos, como Fever) ---------- */
 const GUSTOS = [['salas', 'Música en directo y clubs'], ['cocteles', 'Cócteles'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar tarde'], ['cafes', 'Cafés'], ['otros', 'Vinilos']];
 let gustos = store.get('foco.gustos', null);
 function renderParaTi() {
   const el = $('#parati');
-  if (!gustos) { el.innerHTML = `<div class="gust"><h4>¿Qué te gusta?</h4><p>Elige y te enseñamos primero lo tuyo.</p><div class="chips wrap">${GUSTOS.map(([k, n]) => `<button class="chip" type="button" aria-pressed="false" data-g="${k}">${n}</button>`).join('')}</div><button class="btn" type="button" id="gok">Listo</button></div>`; return }
+  if (!gustos) { el.innerHTML = `<div class="gust sm"><h4>¿Qué te gusta? <small>Elige y te enseñamos primero lo tuyo</small></h4><div class="chips">${GUSTOS.map(([k, n]) => `<button class="chip" type="button" aria-pressed="false" data-g="${k}">${n}</button>`).join('')}<button class="chip go" type="button" id="gok">Listo ✓</button></div></div>`; return }
   const pool = L.filter(l => gustos.includes(groupOf(l.c).id)), wd = today.getDay();
   const pick = pool.slice(wd * 3 % Math.max(1, pool.length)).concat(pool).slice(0, 10);
   el.innerHTML = pick.length ? `<h3 class="sh">Para ti<button type="button" class="lk" id="gedit">Cambiar gustos</button></h3><div class="rail">${pick.map(card).join('')}</div>` : '';
@@ -261,7 +365,7 @@ function ics(ev) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = ev.id + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 document.addEventListener('click', e => {
-  const sh = e.target.closest('[data-share]'); if (sh) { const [k, id] = sh.dataset.share.split(':'); const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : EV.find(x => x.id === id); share(o.n || o.t, k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'Plan en la app FOCO'), k === 'p' ? '#planes' : ''); return }
+  const sh = e.target.closest('[data-share]'); if (sh) { const [k, id] = sh.dataset.share.split(':'); const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : k === 'a' ? AR.find(x => x.id === id) : k === 'n' ? NW.find(x => x.id === id) : EV.find(x => x.id === id); share(o.n || o.t, k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'Plan en la app FOCO'), k === 'p' ? '#planes' : k === 'a' ? '#revista' : ''); return }
   const ca = e.target.closest('[data-ics]'); if (ca) { ics(EV.find(x => x.id === ca.dataset.ics)); return }
   const mb = e.target.closest('[data-mapb]'); if (mb) { closeSheet(); location.hash = 'mapa'; const n = L.filter(l => l.b === mb.dataset.mapb && l.lat); let tries = 0; const go = () => { if (map && map.getSource('v') && n.length) map.fitBounds(n.reduce((b, l) => b.extend([l.lon, l.lat]), new maplibregl.LngLatBounds([n[0].lon, n[0].lat], [n[0].lon, n[0].lat])), { padding: { top: 120, bottom: 200, left: 40, right: 40 }, maxZoom: 16 }); else if (tries++ < 60) setTimeout(go, 400) }; setTimeout(go, 300); return }
   const r = e.target.closest('[data-route]'); if (r) { closeSheet(); location.hash = 'mapa'; showRoute(PL.find(p => p.id === r.dataset.route)); return }
@@ -439,7 +543,9 @@ $('#sbody').addEventListener('submit', async e => {
 });
 
 /* ---------- MAPA: MapLibre + Protomaps (OpenStreetMap), recorte de Barcelona servido con la app ---------- */
-let map = null, mapCat = '', mapStarted = false, sel = null;
+let map = null, mapCat = '', mapStarted = false, sel = null, mapQ = '', pulse = null, fromScroll = false;
+const COL = { salas: '#E65837', cocteles: '#C88BFF', bares: '#F2B84B', cenar: '#4FD1A1', cafes: '#7FB2FF', hoteles: '#C9C2B8', otros: '#FF7BAC' };
+let mapPts = () => L.filter(l => l.lat && (!mapCat || groupOf(l.c).id === mapCat) && (!mapQ || norm(l.n + ' ' + l.b + ' ' + l.c).includes(mapQ)));
 const BASE = new URL('.', location.href).href;
 function flavor() {
   const f = { ...basemaps.namedFlavor('dark') };
@@ -450,7 +556,7 @@ function flavor() {
   return f;
 }
 function venuesGeo() {
-  return { type: 'FeatureCollection', features: L.filter(l => l.lat && (!mapCat || groupOf(l.c).id === mapCat)).map(l => ({ type: 'Feature', id: L.indexOf(l), properties: { id: l.id, n: l.n, foco: l.foco ? 1 : 0 }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) };
+  return { type: 'FeatureCollection', features: mapPts().map(l => ({ type: 'Feature', id: L.indexOf(l), properties: { id: l.id, n: l.n, foco: l.foco ? 1 : 0, col: COL[groupOf(l.c).id] }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) };
 }
 async function fetchProgress(u, onp) {
   const r = await fetch(u); if (!r.ok) throw new Error('mapa ' + r.status);
@@ -476,7 +582,7 @@ async function initMap() {
       sources: { protomaps: { type: 'vector', url: 'pmtiles://bcn', attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
       layers: basemaps.layers('protomaps', flavor(), { lang: 'es' })
     };
-    map = new maplibregl.Map({ container: 'map', style, center: [2.172, 41.389], zoom: 13.6, minZoom: 11.5, maxZoom: 18.5, maxBounds: [[2.03, 41.30], [2.28, 41.48]], attributionControl: { compact: true }});
+    map = new maplibregl.Map({ container: 'map', style, center: [2.172, 41.389], zoom: RM ? 13.6 : 12.6, minZoom: 11.5, maxZoom: 18.5, maxBounds: [[2.03, 41.30], [2.28, 41.48]], attributionControl: { compact: true }});
     map.on('load', () => {
       $('#mapload').hidden = true;
       const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
@@ -485,16 +591,18 @@ async function initMap() {
       map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterRadius: 38, clusterMaxZoom: 14 });
       map.addLayer({ id: 'cl', type: 'circle', source: 'v', filter: ['has', 'point_count'], paint: { 'circle-color': '#E65837', 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 26], 'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(230,88,55,.35)' } });
       map.addLayer({ id: 'cl-n', type: 'symbol', source: 'v', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 13 }, paint: { 'text-color': '#fff' } });
-      map.addLayer({ id: 'pt', type: 'circle', source: 'v', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ffffff', ['==', ['get', 'foco'], 1], '#E65837', '#F6F2EA'], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 9], 'circle-stroke-width': 2, 'circle-stroke-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#E65837', '#1B1A1F'] } });
+      map.addLayer({ id: 'pt', type: 'circle', source: 'v', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ffffff', ['get', 'col']], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 9], 'circle-stroke-width': 2, 'circle-stroke-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#E65837', '#1B1A1F'] } });
       map.addLayer({ id: 'pt-n', type: 'symbol', source: 'v', filter: ['!', ['has', 'point_count']], minzoom: 14.8, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.6 } });
       map.addSource('ruta', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'ruta-l', type: 'line', source: 'ruta', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#E65837', 'line-width': 4, 'line-dasharray': [1, 1.6] } });
       map.addLayer({ id: 'ruta-p', type: 'circle', source: 'ruta', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 13, 'circle-color': '#E65837', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
       map.addLayer({ id: 'ruta-n', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Medium'], 'text-size': 14, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
       map.on('click', 'cl', async e => { const f = e.features[0], z = await map.getSource('v').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + .3 }) });
-      map.on('click', 'pt', e => selectVenue(e.features[0].properties.id, true));
+      map.on('click', 'pt', e => selectVenue(e.features[0].properties.id, false, true));
+      if (!RM && !route.plan) map.easeTo({ zoom: 13.9, pitch: 38, bearing: -14, duration: 2600, easing: t => 1 - Math.pow(1 - t, 3) });
       map.on('click', 'ruta-p', e => openLocal(byId(e.features[0].properties.id)));
       for (const id of ['cl', 'pt', 'ruta-p']) { map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') }
+      try { mapVivo() } catch (err) { console.error(err) }
       if (route.plan) showRoute(route.plan);
     });
     if (!EMBED && 'geolocation' in navigator) {
@@ -506,43 +614,234 @@ async function initMap() {
   } catch (err) { console.error(err); $('#maptxt').textContent = 'No se ha podido cargar el mapa. Revisa la conexión.' }
 }
 let here = null;
-function selectVenue(id, open) {
+function selectVenue(id, open, scrollCard) {
   if (!map) return;
   const i = L.findIndex(l => l.id === id); if (sel !== null) map.setFeatureState({ source: 'v', id: sel }, { sel: false });
   sel = i; map.setFeatureState({ source: 'v', id: i }, { sel: true });
-  const l = L[i]; map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 15.5), duration: 600 });
+  const l = L[i]; map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 15.5), duration: RM ? 0 : 700, offset: [0, -60] });
+  if (!pulse) { const el = document.createElement('div'); el.className = 'pulse'; pulse = new maplibregl.Marker({ element: el }) }
+  pulse.getElement().style.setProperty('--pc', COL[groupOf(l.c).id]); pulse.setLngLat([l.lon, l.lat]).addTo(map);
+  $$('#maplist [data-near]').forEach(b => b.classList.toggle('on', b.dataset.near === id));
+  if (scrollCard) { const c = $(`#maplist [data-near="${CSS.escape(id)}"]`); if (c) { fromScroll = true; c.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', inline: 'center', block: 'nearest' }); setTimeout(() => fromScroll = false, 700) } }
+  if (lay.pie) drawPie();
   if (open) openLocal(l);
 }
 function renderMapList() {
-  $('#mapcats').innerHTML = [{ id: '', n: 'Todo' }, ...GROUPS].map(g => `<button class="chip" type="button" aria-pressed="${mapCat === g.id}" data-mc="${g.id}">${esc(g.n)}</button>`).join('');
-  let pts = L.filter(l => l.lat && (!mapCat || groupOf(l.c).id === mapCat));
+  $('#mapcats').innerHTML = [{ id: '', n: 'Todo' }, ...GROUPS].map(g => `<button class="chip" type="button" aria-pressed="${mapCat === g.id}" data-mc="${g.id}">${g.id ? `<i class="dot" style="background:${COL[g.id]}"></i>` : ''}${esc(g.n)}</button>`).join('');
+  let pts = mapPts();
   pts = here ? pts.sort((a, b) => km(here, a) - km(here, b)) : pts.sort((a, b) => b.foco - a.foco);
   $('#nmapa').textContent = `${pts.length} sitios`;
-  $('#maplist').innerHTML = `<div class="rail">${pts.slice(0, 40).map(l => `<button class="row" type="button" data-near="${esc(l.id)}"><img src="${esc(imgOf(l))}" alt="" loading="lazy"><div><h4>${esc(l.n)}</h4><p>${here ? `≈ ${walk(here, l)} min · ` : ''}${esc(l.c)} · ${esc(l.b)}</p></div></button>`).join('')}</div>`;
-  $('#maplist').hidden = !!route.plan;
+  $('#maplist').innerHTML = pts.length ? `<div class="rail" id="mrail">${pts.map(l => `<button class="row mcard" type="button" data-near="${esc(l.id)}" style="--pc:${COL[groupOf(l.c).id]}"><img src="${esc(imgOf(l))}" alt="" loading="lazy"><div><h4>${esc(l.n)}</h4><p>${here ? `≈ ${walk(here, l)} min · ` : ''}${esc(l.c)} · ${esc(l.b)}</p><span class="go">Toca otra vez para ver la ficha</span></div></button>`).join('')}</div>` : '<p class="mempty">Nada con ese nombre. Prueba con un barrio.</p>';
+  const mr = $('#mrail'); if (mr) { let tm; mr.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { if (fromScroll) return; const r = mr.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9; for (const c of mr.children) { const cr = c.getBoundingClientRect(), d = Math.abs(cr.left + cr.width / 2 - mid); if (d < bd) { bd = d; best = c } } if (best && (sel === null || L[sel].id !== best.dataset.near)) selectVenue(best.dataset.near, false) }, 160) }, { passive: true }) }
+  $('#maplist').hidden = !!route.plan || mmode === 'noche';
 }
 $('#mapcats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (!b) return; mapCat = b.dataset.mc; map?.getSource('v')?.setData(venuesGeo()); renderMapList() });
+$('#mq').addEventListener('input', () => { mapQ = norm($('#mq').value.trim()); map?.getSource('v')?.setData(venuesGeo()); renderMapList(); const p = mapPts(); if (map && mapQ && p.length && p.length <= 12) map.fitBounds(p.reduce((b, l) => b.extend([l.lon, l.lat]), new maplibregl.LngLatBounds([p[0].lon, p[0].lat], [p[0].lon, p[0].lat])), { padding: { top: 150, bottom: 220, left: 50, right: 50 }, maxZoom: 16 }) });
 $('#maplist').addEventListener('click', e => { const b = e.target.closest('[data-near]'); if (!b) return; const id = b.dataset.near; if (sel !== null && L[sel]?.id === id) openLocal(byId(id)); else selectVenue(id, false) });
 $('#b3d').onclick = () => { if (!map) return; const on = map.getPitch() < 10; map.easeTo({ pitch: on ? 58 : 0, bearing: on ? -18 : 0, zoom: on ? Math.max(map.getZoom(), 15.6) : map.getZoom(), duration: 900 }); $('#b3d').setAttribute('aria-pressed', on) };
 function showRoute(p) {
   route.plan = p; if (!map || !map.getSource('ruta')) { initMap(); return }
   const st = p.paradas.map(s => byId(s.l)).filter(l => l.lat);
-  map.getSource('ruta').setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: st.map(l => [l.lon, l.lat]) } }, ...st.map((l, i) => ({ type: 'Feature', properties: { i: String(i + 1), id: l.id }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } }))] });
+  const rp = st.map((l, i) => ({ type: 'Feature', properties: { i: String(i + 1), id: l.id }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } }));
+  drawLine(st.map(l => [l.lon, l.lat]), rp);
   const b = new maplibregl.LngLatBounds(); st.forEach(l => b.extend([l.lon, l.lat]));
   map.fitBounds(b, { padding: { top: 120, bottom: 200, left: 60, right: 60 }, maxZoom: 16.2, pitch: 45, duration: 1200 });
   const mins = st.slice(1).reduce((s, l, i) => s + walk(st[i], l), 0);
-  $('#routebar').hidden = false; $('#routebar').innerHTML = `<b></b><button type="button" id="rt-open">Ver plan</button><button type="button" id="rt-x" aria-label="Quitar la ruta">✕</button>`;
+  $('#routebar').hidden = false; $('#routebar').innerHTML = `<b></b><button type="button" id="rt-play" aria-label="Recorrido en 3D">▶</button><button type="button" id="rt-open">Ver plan</button><button type="button" id="rt-x" aria-label="Quitar la ruta">✕</button>`;
   $('#routebar b').textContent = `${p.t} · ≈ ${mins} min andando`;
-  $('#rt-open').onclick = () => openPlan(p); $('#rt-x').onclick = clearRoute;
-  $('#maplist').hidden = true; ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'none'));
+  $('#rt-open').onclick = () => openPlan(p); $('#rt-x').onclick = clearRoute; $('#rt-play').onclick = () => { if (tourOn) { tourOn = false; map.stop() } else tour(p) };
+  setMode('sitios'); $('#mbottom').hidden = true; $('#maplist').hidden = true; ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'none'));
 }
 function clearRoute() {
-  route.plan = null; $('#routebar').hidden = true; $('#maplist').hidden = false;
+  route.plan = null; tourOn = false; $('#routebar').hidden = true; $('#mbottom').hidden = false; $('#maplist').hidden = mmode === 'noche';
   if (map?.getSource('ruta')) { map.getSource('ruta').setData({ type: 'FeatureCollection', features: [] }); ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'visible')); map.easeTo({ pitch: 0, bearing: 0 }) }
+}
+
+/* ---------- MAPA VIVO (v6): reloj de la noche, ambiente, faros, metro, volver a casa, brújula ---------- */
+let MT = [], clockH = null, playT = null, mfil = '', mmode = 'sitios', lay = (({ metro = true, pie = false }) => ({ metro, pie }))(store.get('foco.capas', {}));
+const LCOL = { L1: '#E23A3C', L2: '#9E469C', L3: '#52BA54', L4: '#FEBE14', L5: '#327ACC', L6: '#867EC4', L7: '#AE621C', L8: '#E27AB4', L9: '#F6862C', L9N: '#F6862C', L9S: '#F6862C', L10: '#02AEEC', L10N: '#02AEEC', L10S: '#02AEEC', L11: '#AAD264', L12: '#B6AED8' };
+const PEAK = { salas: [26.6, 2.1], cocteles: [23.6, 2], bares: [22.6, 2.3], cenar: [21.4, 1.3], cafes: [19.3, 1.3], hoteles: [23.5, 4], otros: [22.5, 2.6] };
+const actOf = (l, h) => { const [p, w] = PEAK[groupOf(l.c).id] || [23, 3]; return Math.exp(-((h - p) ** 2) / (2 * w * w)) };
+const hh = h => `${String(Math.floor(h) % 24).padStart(2, '0')}:${h % 1 ? '30' : '00'}`;
+const nowH = () => { const d = new Date(), h = d.getHours() + (d.getMinutes() >= 30 ? .5 : 0); return h < 6.5 ? h + 24 : h >= 19 ? h : 22 };
+function evToday() { const k = dayKey(new Date()); return new Set(EV.filter(e => e.f === k && e.l).map(e => e.l)) }
+const _mapPts = mapPts;
+mapPts = () => { const p = _mapPts(); if (mfil === 'hoy') { const s = evToday(); return p.filter(l => s.has(l.id)) } if (mfil === 'favs') return p.filter(l => favs.has(l.id)); return p };
+function hexes(list, r, hf) { // pequeños prismas hexagonales («faros») sobre cada sitio
+  return { type: 'FeatureCollection', features: list.map(l => { const dx = r / (111320 * Math.cos(l.lat * Math.PI / 180)), dy = r / 110540; return { type: 'Feature', properties: { h: hf(l), col: COL[groupOf(l.c).id] }, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 7 }, (_, i) => [l.lon + dx * Math.cos(i * Math.PI / 3), l.lat + dy * Math.sin(i * Math.PI / 3)])] } } }) };
+}
+function ring(c, m) { const dx = m / (111320 * Math.cos(c.lat * Math.PI / 180)), dy = m / 110540; return Array.from({ length: 65 }, (_, i) => [c.lon + dx * Math.cos(i / 32 * Math.PI), c.lat + dy * Math.sin(i / 32 * Math.PI)]) }
+function skyFor(h) { // del atardecer a la madrugada
+  const t = Math.min(1, Math.max(0, (h - 19) / 4)), dawn = Math.max(0, (h - 28.5) / 1.5);
+  const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, '0')).join('');
+  const sky = dawn ? mix('#0b0a14', '#5a4a7a', dawn) : mix('#5b3d6e', '#0b0a14', t), hor = dawn ? mix('#2a1f2e', '#e08a5a', dawn) : mix('#e0784a', '#2a1f2e', t);
+  return { sky, hor, bld: dawn ? mix('#3a3842', '#5a5260', dawn) : mix('#5a4c58', '#3a3842', t) };
+}
+function paintHour() {
+  if (!map?.getSource('amb')) return; const h = clockH;
+  const pts = mapPts();
+  map.getSource('amb').setData({ type: 'FeatureCollection', features: pts.map(l => ({ type: 'Feature', properties: { w: actOf(l, h) }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) });
+  map.getSource('faros').setData(hexes(pts.filter(l => l.foco || actOf(l, h) > .55), 9, l => 14 + Math.round(actOf(l, h) * 80)));
+  const s = skyFor(h); try { map.setSky({ 'sky-color': s.sky, 'horizon-color': s.hor, 'fog-color': '#1b1a1f', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .85, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 12, 1, 17, .4] }) } catch {}
+  if (map.getLayer('edificios-3d')) map.setPaintProperty('edificios-3d', 'fill-extrusion-color', s.bld);
+  const busy = pts.map(l => [l, actOf(l, h)]).sort((a, b) => b[1] - a[1]), hot = busy.filter(x => x[1] > .6).length;
+  $('#mclk-t').textContent = hh(h); $('#mclk-s').textContent = `${hot} sitios a tope · ${metroAt(h).txt}`;
+  $('#mclk-r').value = h; $('#mclk-r').style.setProperty('--p', ((h - 19) / 11 * 100) + '%');
+}
+const svcDay = (d = new Date()) => d.getHours() < 5 ? (d.getDay() + 6) % 7 : d.getDay(); // el día «de servicio» empieza a las 05:00
+function metroAt(h, sd = svcDay()) { // horario orientativo del metro de Barcelona (TMB); h de 5 a 30 (30 = 06:00 del día siguiente)
+  if (h >= 29) return { open: true, txt: 'metro abierto', end: null };
+  if (sd === 6) return { open: true, txt: 'metro toda la noche', end: null };
+  const close = sd === 5 ? 26 : 24;
+  if (h >= 5 && h < close) { const m = Math.round((close - h) * 60); return { open: true, txt: m <= 90 ? `metro: cierra en ${m} min` : `metro hasta las ${hh(close)}`, end: close, m } }
+  return { open: false, txt: 'sin metro hasta las 05:00 · Nitbus', end: close };
+}
+const nowHH = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 ? h + 24 : h };
+function setLayer(k, on) {
+  lay[k] = on; store.set('foco.capas', lay); if (!map) return;
+  const ids = { amb: ['amb-h'], metro: ['metro-l', 'metro-c', 'metro-s', 'metro-n'], faros: ['faros-x'], pie: ['pie-f', 'pie-l', 'pie-n'] }[k] || [];
+  ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  if (k === 'pie' && on) drawPie();
+  $$(`#mlayers [data-lay="${k}"]`).forEach(b => b.setAttribute('aria-pressed', on));
+}
+function pieCenter() { return sel !== null ? L[sel] : here || (() => { const c = map.getCenter(); return { lat: c.lat, lon: c.lng } })() }
+function drawPie() {
+  if (!map?.getSource('pie')) return; const c = pieCenter();
+  map.getSource('pie').setData({ type: 'FeatureCollection', features: [15, 10, 5].map(m => ({ type: 'Feature', properties: { m: `${m} min`, k: m }, geometry: { type: 'Polygon', coordinates: [ring(c, m * 80 / 1.3)] } })) });
+}
+function nearSt(p, n = 3) { return MT.map(s => ({ ...s, d: km(p, s) })).sort((a, b) => a.d - b.d).slice(0, n) }
+const badge = l => `<i class="lb" style="--lc:${LCOL[l] || '#888'}">${esc(l)}</i>`;
+function mapVivo() {
+  const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
+  // metro: las líneas vienen del propio mapa base; las estaciones, de data/metro.json
+  const ref = ['coalesce', ['get', 'ref'], ''];
+  const lineCol = ['case', ['==', ['get', 'k'], 'tram'], '#3fb59b', ['match', ref, ...Object.entries(LCOL).flat(), '#8d8a96']];
+  map.addSource('mlines', { type: 'geojson', data: BASE + 'data/metro-lineas.json' });
+  map.addLayer({ id: 'metro-c', type: 'line', source: 'mlines', filter: ['!=', ref, ''], layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': lineCol, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 5, 16, 12], 'line-opacity': .25, 'line-blur': 4 } }, lbl);
+  map.addLayer({ id: 'metro-l', type: 'line', source: 'mlines', layout: { 'line-cap': 'round', 'line-join': 'round' }, paint: { 'line-color': lineCol, 'line-width': ['interpolate', ['linear'], ['zoom'], 11, 1.6, 16, 4], 'line-opacity': ['case', ['==', ref, ''], .35, .95] } }, lbl);
+  map.addSource('metro', { type: 'geojson', data: { type: 'FeatureCollection', features: MT.map(s => ({ type: 'Feature', properties: { n: s.n, c: LCOL[s.l[0]] || '#888', ls: s.l.join(' · ') }, geometry: { type: 'Point', coordinates: [s.lon, s.lat] } })) } });
+  map.addLayer({ id: 'metro-s', type: 'circle', source: 'metro', minzoom: 13.2, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 13.2, 2.5, 16, 6], 'circle-color': '#fff', 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 12.4, 1.5, 16, 3], 'circle-stroke-color': ['get', 'c'] } });
+  map.addLayer({ id: 'metro-n', type: 'symbol', source: 'metro', minzoom: 15, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, -1.2], 'text-anchor': 'bottom', 'text-optional': true }, paint: { 'text-color': '#d9d6e0', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
+  // ambiente estimado por hora y faros 3D
+  map.addSource('amb', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'amb-h', type: 'heatmap', source: 'amb', maxzoom: 16.5, paint: { 'heatmap-weight': ['get', 'w'], 'heatmap-intensity': ['interpolate', ['linear'], ['zoom'], 11, 1.2, 15, 2.4], 'heatmap-radius': ['interpolate', ['linear'], ['zoom'], 11, 18, 15, 46], 'heatmap-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, .75, 16.5, 0],
+    'heatmap-color': ['interpolate', ['linear'], ['heatmap-density'], 0, 'rgba(0,0,0,0)', .2, 'rgba(120,40,120,.35)', .45, 'rgba(200,60,90,.55)', .7, 'rgba(230,88,55,.75)', 1, 'rgba(255,200,120,.9)'] } }, 'cl');
+  map.addSource('faros', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'faros-x', type: 'fill-extrusion', source: 'faros', minzoom: 13.6, paint: { 'fill-extrusion-color': ['get', 'col'], 'fill-extrusion-height': ['get', 'h'], 'fill-extrusion-opacity': .85, 'fill-extrusion-vertical-gradient': true } }, 'cl');
+  map.addSource('pie', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
+  map.addLayer({ id: 'pie-f', type: 'fill', source: 'pie', paint: { 'fill-color': ['match', ['get', 'k'], 5, '#4FD1A1', 10, '#F2B84B', '#E65837'], 'fill-opacity': .07 } }, 'amb-h');
+  map.addLayer({ id: 'pie-l', type: 'line', source: 'pie', paint: { 'line-color': ['match', ['get', 'k'], 5, '#4FD1A1', 10, '#F2B84B', '#E65837'], 'line-width': 1.5, 'line-dasharray': [2, 2] } }, 'amb-h');
+  map.addLayer({ id: 'pie-n', type: 'symbol', source: 'pie', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'm'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
+  // pines patrocinados (anuncios.json con tipo «pin» y lat/lon)
+  const pins = ADS.filter(a => adOn(a) && a.tipo === 'pin' && a.lat && a.lon);
+  map.addSource('pins', { type: 'geojson', data: { type: 'FeatureCollection', features: pins.map((a, i) => ({ type: 'Feature', properties: { i, t: a.marca || a.titulo || '' }, geometry: { type: 'Point', coordinates: [+a.lon, +a.lat] } })) } });
+  map.addLayer({ id: 'pins-c', type: 'circle', source: 'pins', paint: { 'circle-radius': 9, 'circle-color': '#F2B84B', 'circle-stroke-width': 3, 'circle-stroke-color': '#1B1A1F' } });
+  map.addLayer({ id: 'pins-n', type: 'symbol', source: 'pins', layout: { 'text-field': ['concat', ['get', 't'], '\nPatrocinado'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top' }, paint: { 'text-color': '#F2B84B', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
+  map.on('click', 'pins-c', e => { const a = pins[e.features[0].properties.i]; openSheet(`<div class="sp">${a.img ? `<div class="ph"><img src="${esc(a.img)}" alt=""></div>` : ''}<div class="bd" style="padding-top:28px"><span class="adl">Patrocinado</span><h2 id="s-title">${esc(a.titulo || a.marca)}</h2><p>${esc(a.texto || '')}</p>${a.url ? `<a class="btn" target="_blank" rel="noopener sponsored" href="${esc(utm(a.url))}">${esc(a.cta || 'Ver más')}</a>` : ''}</div></div>`) });
+  map.on('click', 'metro-s', e => { const p = e.features[0].properties; toast(`Ⓜ ${p.n} · ${p.ls}`) });
+  for (const id of ['pins-c', 'metro-s']) { map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') }
+  map.on('moveend', () => { if (lay.pie && sel === null && !here) drawPie() });
+  map.on('click', () => { $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false') });
+  Object.keys(lay).forEach(k => setLayer(k, lay[k]));
+  clockH = nowH(); paintHour(); setMode(mmode);
+}
+// panel de capas + reloj
+$('#mlayers').innerHTML = [['metro', 'Metro y tranvía'], ['pie', 'A pie 5·10·15′']].map(([k, n]) => `<button type="button" class="chip" data-lay="${k}" aria-pressed="${!!lay[k]}">${n}</button>`).join('') +
+  [['', 'Todos los sitios'], ['hoy', 'Con plan hoy'], ['favs', 'Mis guardados']].map(([k, n]) => `<button type="button" class="chip" data-mf="${k}" aria-pressed="${mfil === k}">${n}</button>`).join('') +
+  (!EMBED && navigator.mediaDevices?.getUserMedia && 'ontouchstart' in window ? '<button type="button" class="chip ar" id="bar"><svg><use href="#i-compass"/></svg>Brújula con cámara</button>' : '');
+function setMode(m) { // «Sitios» (tarjetas y grupos) o «La noche en vivo» (reloj, ambiente y faros): nunca las dos a la vez
+  mmode = m; $$('#mbottom [data-mm]').forEach(b => b.setAttribute('aria-selected', b.dataset.mm === m));
+  const n = m === 'noche'; $('#mclock').hidden = !n; $('#maplist').hidden = n || !!route.plan; if (!n) stopPlay();
+  if (!map?.getLayer('amb-h')) return;
+  [['amb-h', n], ['faros-x', n], ['cl', !n], ['cl-n', !n]].forEach(([id, on]) => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  if (n) { clockH = clockH ?? nowH(); paintHour(); if (!RM && map.getPitch() < 30) map.easeTo({ pitch: 52, bearing: -18, zoom: Math.max(map.getZoom(), 13.6), duration: 1400 }) }
+}
+$('#mbottom').addEventListener('click', e => { const b = e.target.closest('[data-mm]'); if (b) setMode(b.dataset.mm) });
+$('#mlayers').addEventListener('click', e => {
+  const b = e.target.closest('[data-lay]'); if (b) setLayer(b.dataset.lay, !lay[b.dataset.lay]);
+  const f = e.target.closest('[data-mf]'); if (f) { mfil = f.dataset.mf; $$('#mlayers [data-mf]').forEach(x => x.setAttribute('aria-pressed', x === f)); map?.getSource('v')?.setData(venuesGeo()); renderMapList(); paintHour(); if (!mapPts().length) toast(mfil === 'favs' ? 'Aún no has guardado sitios' : 'Hoy no hay planes con sitio en el mapa') }
+});
+$('#blay').onclick = () => { const p = $('#mlayers'); p.hidden = !p.hidden; $('#blay').setAttribute('aria-expanded', !p.hidden) };
+$('#mclk-r').addEventListener('input', e => { stopPlay(); clockH = +e.target.value; paintHour() });
+function stopPlay() { clearInterval(playT); playT = null; $('#mclk-p').setAttribute('aria-pressed', 'false'); $('#mclk-p').innerHTML = '▶' }
+$('#mclk-p').onclick = () => { if (playT) return stopPlay(); if (clockH >= 30) clockH = 19; $('#mclk-p').setAttribute('aria-pressed', 'true'); $('#mclk-p').innerHTML = '❚❚'; playT = setInterval(() => { clockH += .5; if (clockH > 30) { stopPlay(); clockH = 30 } paintHour() }, RM ? 900 : 420) };
+// Sorpréndeme: un sitio al azar según tus gustos (y agitando el móvil)
+function surprise() {
+  if (!map) return; const pool = mapPts().filter(l => !gustos || gustos.includes(groupOf(l.c).id)), arr = pool.length ? pool : mapPts(); if (!arr.length) return;
+  const w = arr.map(l => .15 + actOf(l, clockH ?? 23)), tot = w.reduce((a, b) => a + b, 0); let r = Math.random() * tot, l = arr[0]; for (let i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) { l = arr[i]; break } }
+  map.flyTo({ center: [l.lon, l.lat], zoom: 16.2, pitch: 62, bearing: Math.random() * 120 - 60, duration: RM ? 0 : 2600, curve: 1.6, essential: true });
+  setTimeout(() => selectVenue(l.id, false, true), RM ? 0 : 2400); toast(`🎲 ${l.n}`);
+}
+$('#bdice').onclick = surprise;
+if (!EMBED && 'DeviceMotionEvent' in window) { let last = 0; addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || location.hash !== '#mapa') return; const f = Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z); if (f > 42 && Date.now() - last > 3000) { last = Date.now(); surprise() } }) }
+// Cómo vuelvo a casa
+function openVolver() {
+  const from = sel !== null ? L[sel] : here || (map ? { lat: map.getCenter().lat, lon: map.getCenter().lng } : { lat: 41.3874, lon: 2.1686 });
+  const fromTxt = sel !== null ? L[sel].n : here ? 'donde estás' : 'el centro del mapa';
+  const m = metroAt(nowHH()), st = nearSt(from, 3), wd = svcDay();
+  const plan = m.open ? (m.end ? `<p class="mv ok"><b>Metro abierto</b> ${m.m <= 90 ? `· cierra en <b>${m.m} min</b> (a las ${hh(m.end)})` : `hasta las ${hh(m.end)}`}</p>` : `<p class="mv ok"><b>Metro abierto toda la noche</b> (noche del sábado al domingo)</p>`)
+    : `<p class="mv no"><b>Metro cerrado</b> · vuelve a abrir a las 05:00. Tira de <b>Nitbus</b> o taxi.</p>`;
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">Volver a casa · orientativo</span><h2 id="s-title">¿Cómo vuelvo?</h2>${plan}
+    <h3 class="sh">Metro más cerca<small>desde ${esc(fromTxt)}</small></h3>
+    <div class="mst">${st.map(s => `<button type="button" data-mst="${s.lat},${s.lon}"><b>Ⓜ ${esc(s.n)}</b><span>${s.l.map(badge).join('')}</span><small>≈ ${walk(from, s)} min andando</small></button>`).join('')}</div>
+    <h3 class="sh">Horario del metro<small>TMB</small></h3>
+    <ul class="mh"><li class="${[0, 1, 2, 3, 4].includes(wd) ? 'on' : ''}"><b>Domingo a jueves</b><span>05:00 – 00:00</span></li><li class="${wd === 5 ? 'on' : ''}"><b>Viernes y vísperas de festivo</b><span>05:00 – 02:00</span></li><li class="${wd === 6 ? 'on' : ''}"><b>Sábado</b><span>toda la noche</span></li></ul>
+    <h3 class="sh">De madrugada: Nitbus</h3>
+    <p class="note">Los buses nocturnos (líneas N) cubren la noche cuando no hay metro y la mayoría pasan por <b>plaça de Catalunya</b>. Mira tu línea y la próxima salida en la app o la web de AMB/TMB.</p>
+    <form id="vform" class="vform"><label for="vdest">¿A dónde vas?</label><div><input id="vdest" type="text" placeholder="Tu calle o barrio" autocomplete="street-address"><button class="btn" type="submit">Ruta en transporte</button></div></form>
+    <div class="vlinks"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.tmb.cat/es/horaris">Horarios TMB</a><a class="btn ghost" target="_blank" rel="noopener" href="https://www.ambmobilitat.cat">Nitbus · AMB</a></div>
+    <p class="note">Horarios según TMB; pueden cambiar en festivos, verbenas y obras. Compruébalo antes de salir.</p></div></div>`);
+  $('#vform').onsubmit = e => { e.preventDefault(); const q = $('#vdest').value.trim(); window.open(`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}${q ? '&destination=' + encodeURIComponent(q + ', Barcelona') : ''}&travelmode=transit`, '_blank', 'noopener') };
+  $$('#sbody [data-mst]').forEach(b => b.onclick = () => { const [a, o] = b.dataset.mst.split(',').map(Number); closeSheet(); location.hash = 'mapa'; setLayer('metro', true); map?.flyTo({ center: [o, a], zoom: 16.3, pitch: 50, duration: RM ? 0 : 1800 }) });
+}
+$('#bhome').onclick = openVolver;
+// Brújula (cámara + orientación): los sitios flotan en la dirección real
+let arOn = false, arStream = null, arHead = 0;
+const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360 };
+function arFrame() {
+  if (!arOn) return; const me = here, W = innerWidth, fov = 60;
+  const pts = me ? mapPts().map(l => ({ l, d: km(me, l), b: bearing(me, l) })).filter(x => x.d < 1.6).sort((a, b) => a.d - b.d).slice(0, 14) : [];
+  $('#arl').innerHTML = pts.map(x => { let dif = ((x.b - arHead + 540) % 360) - 180; if (Math.abs(dif) > fov / 2 + 8) return ''; const xp = W / 2 + dif / (fov / 2) * W / 2, yp = 18 + Math.min(60, x.d * 40); return `<button type="button" class="arp" data-l="${esc(x.l.id)}" style="left:${xp}px;top:${yp}%;--pc:${COL[groupOf(x.l.c).id]}"><b>${esc(x.l.n)}</b><small>${x.d < 1 ? Math.round(x.d * 1000) + ' m' : x.d.toFixed(1) + ' km'} · ≈ ${walk(me, x.l)} min</small></button>` }).join('');
+  $('#arh').textContent = me ? `${Math.round(arHead)}° · ${pts.length} sitios a menos de 1,6 km` : 'Buscando dónde estás…';
+  requestAnimationFrame(arFrame);
+}
+function onOri(e) { const h = e.webkitCompassHeading ?? (e.absolute || e.alpha != null ? 360 - e.alpha : null); if (h != null) arHead = h }
+async function openAR() {
+  try {
+    if (typeof DeviceOrientationEvent !== 'undefined' && DeviceOrientationEvent.requestPermission) await DeviceOrientationEvent.requestPermission();
+    arStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: false });
+  } catch { toast('Hace falta permiso de cámara y orientación'); return }
+  $('#arv').srcObject = arStream; $('#ar').hidden = false; arOn = true;
+  addEventListener('deviceorientationabsolute', onOri); addEventListener('deviceorientation', onOri);
+  if (!here && navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { here = { lat: p.coords.latitude, lon: p.coords.longitude } }, () => toast('Activa la ubicación'), { enableHighAccuracy: true });
+  arFrame();
+}
+function closeAR() { arOn = false; $('#ar').hidden = true; arStream?.getTracks().forEach(t => t.stop()); arStream = null; removeEventListener('deviceorientationabsolute', onOri); removeEventListener('deviceorientation', onOri) }
+$('#mlayers').addEventListener('click', e => { if (e.target.closest('#bar')) { $('#mlayers').hidden = true; openAR() } });
+$('#arx').onclick = closeAR;
+$('#arl').addEventListener('click', e => { const b = e.target.closest('[data-l]'); if (b) { closeAR(); openLocal(byId(b.dataset.l)) } });
+// recorrido cinematográfico de un plan
+let tourOn = false;
+async function tour(p) {
+  if (!map) return; const st = p.paradas.map(s => byId(s.l)).filter(l => l.lat); tourOn = true; $('#rt-play').textContent = '■';
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  for (let i = 0; i < st.length && tourOn; i++) {
+    const l = st[i], nx = st[i + 1];
+    map.flyTo({ center: [l.lon, l.lat], zoom: 16.8, pitch: 64, bearing: nx ? bearing(l, nx) : map.getBearing() + 40, duration: RM ? 0 : 2600, curve: 1.3, essential: true });
+    $('#routebar b').textContent = `${i + 1}/${st.length} · ${p.paradas[i].h} · ${l.n}`; await wait(RM ? 1500 : 3800);
+  }
+  if (tourOn) { const b = new maplibregl.LngLatBounds(); st.forEach(l => b.extend([l.lon, l.lat])); map.fitBounds(b, { padding: { top: 120, bottom: 200, left: 60, right: 60 }, maxZoom: 16.2, pitch: 45, duration: 1500 }); const mins = st.slice(1).reduce((s, l, i) => s + walk(st[i], l), 0); $('#routebar b').textContent = `${p.t} · ${st.length} paradas · ≈ ${mins} min andando`; toast(`Recorrido hecho: ${st.length} paradas, ≈ ${mins} min a pie`) }
+  tourOn = false; if ($('#rt-play')) $('#rt-play').textContent = '▶';
+}
+function drawLine(coords, pts) { // la línea de la ruta se dibuja poco a poco
+  const src = map.getSource('ruta'), seg = [];
+  for (let i = 0; i < coords.length - 1; i++) for (let k = 0; k < 30; k++) seg.push([coords[i][0] + (coords[i + 1][0] - coords[i][0]) * k / 30, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * k / 30]); seg.push(coords[coords.length - 1]);
+  let n = RM ? seg.length : 2; const step = () => { if (!route.plan) return; n = Math.min(seg.length, n + 2); src.setData({ type: 'FeatureCollection', features: [{ type: 'Feature', geometry: { type: 'LineString', coordinates: seg.slice(0, n) } }, ...pts] }); if (n < seg.length) requestAnimationFrame(step) }; step();
 }
 
 /* ---------- REVISTA ---------- */
 const PAGES = 48, pn = i => String(i).padStart(2, '0');
+function renderRevistaArts() { $('#rarts').innerHTML = AR.map(artCard).join('') + adSlot('revista', true); fillAds($('#rarts')) }
 $('#thumbs').innerHTML = Array.from({ length: PAGES }, (_, i) => `<button type="button" data-p="${i}" aria-label="Página ${i + 1}"><img src="p/t${pn(i + 1)}.webp" alt="" loading="lazy"><span>${i + 1}</span></button>`).join('');
 $('#rtrack').innerHTML = Array.from({ length: PAGES }, (_, i) => `<figure><img src="p/${pn(i + 1)}.webp" alt="Página ${i + 1}" loading="lazy"></figure>`).join('');
 function openReader(i = 0) { $('#reader').hidden = false; const t = $('#rtrack'); t.scrollLeft = i * t.clientWidth; $('#rpage').textContent = `${i + 1} / ${PAGES}`; t.focus({ preventScroll: true }) }
@@ -562,7 +861,7 @@ if ('Notification' in window && !EMBED) {
 
 let tt; function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 2400) }
 
-load().then(() => { renderNoche(); renderPlanes(); renderExplorar(); route() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
+load().then(() => { renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }
