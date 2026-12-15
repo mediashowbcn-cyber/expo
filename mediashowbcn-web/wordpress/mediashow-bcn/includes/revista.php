@@ -100,7 +100,7 @@ function msb_ajax_foco() {
 	}
 
 	wp_mail(
-		msb_opt( 'email' ),
+		msb_email_avisos(),
 		'Solicitud FOCO MSB-' . $id . ': ' . $empresa,
 		$texto . "\n\nFicha: " . admin_url( 'post.php?post=' . $id . '&action=edit' ),
 		array( 'Reply-To: ' . $nombre . ' <' . $email . '>' )

@@ -186,7 +186,7 @@ function msb_ajax_contacto() {
 	}
 
 	wp_mail(
-		msb_opt( 'email' ),
+		msb_email_avisos(),
 		'Mensaje de contacto MSB-' . $id . ': ' . $nombre,
 		$texto . "\n\nFicha: " . admin_url( 'post.php?post=' . $id . '&action=edit' ),
 		array( 'Reply-To: ' . $nombre . ' <' . $email . '>' )

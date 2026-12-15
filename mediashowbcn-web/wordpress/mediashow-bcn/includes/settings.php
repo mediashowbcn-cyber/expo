@@ -12,6 +12,7 @@ function msb_defaults() {
 		'phone'          => '+34941685813',
 		'phone_label'    => '941 68 58 13',
 		'email'          => 'info@mediashowbcn.com',
+		'email_avisos'   => 'mediashowbcn@gmail.com',
 		'instagram'      => 'mediashowbcn',
 		'base'           => 'Nou Barris, Barcelona',
 		'iva'            => 21,
@@ -39,6 +40,11 @@ function msb_opt( $key ) {
 	return isset( $opts[ $key ] ) ? $opts[ $key ] : null;
 }
 
+function msb_email_avisos() {
+	$e = msb_opt( 'email_avisos' );
+	return is_email( $e ) ? $e : msb_opt( 'email' );
+}
+
 function msb_sanitize_settings( $in ) {
 	$d   = msb_defaults();
 	$in  = is_array( $in ) ? $in : array();
@@ -49,6 +55,7 @@ function msb_sanitize_settings( $in ) {
 	$out['whatsapp']       = isset( $in['whatsapp'] ) ? preg_replace( '/\D/', '', $in['whatsapp'] ) : $d['whatsapp'];
 	$out['phone']          = isset( $in['phone'] ) ? preg_replace( '/[^\d+]/', '', $in['phone'] ) : $d['phone'];
 	$out['email']          = isset( $in['email'] ) && is_email( $in['email'] ) ? sanitize_email( $in['email'] ) : $d['email'];
+	$out['email_avisos']   = isset( $in['email_avisos'] ) && is_email( $in['email_avisos'] ) ? sanitize_email( $in['email_avisos'] ) : $d['email_avisos'];
 	$out['iva']            = isset( $in['iva'] ) ? min( 100, max( 0, (float) $in['iva'] ) ) : $d['iva'];
 	$out['deposit']        = isset( $in['deposit'] ) ? min( 100, max( 1, (float) $in['deposit'] ) ) : $d['deposit'];
 	$out['included_hours'] = isset( $in['included_hours'] ) ? min( 24, max( 1, (int) $in['included_hours'] ) ) : $d['included_hours'];
@@ -135,6 +142,7 @@ function msb_settings_page() {
 		'phone'          => array( 'Teléfono 24/7 IA (formato +34…)', 'text' ),
 		'phone_label'    => array( 'Teléfono 24/7 (como se muestra)', 'text' ),
 		'email'          => array( 'Correo', 'email' ),
+		'email_avisos'   => array( 'Correo para avisos (solicitudes, briefings y propuestas aprobadas)', 'email' ),
 		'instagram'      => array( 'Instagram (sin @)', 'text' ),
 		'base'           => array( 'Base operativa', 'text' ),
 		'iva'            => array( 'IVA (%)', 'number' ),

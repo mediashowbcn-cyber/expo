@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.33.0
+- Nuevo ajuste «Correo para avisos» (por defecto mediashowbcn@gmail.com). Los avisos de contacto, briefings, solicitudes del cotizador, FOCO y propuestas aprobadas van a ese correo. La web sigue mostrando el correo público de «Correo».
+
 ## 7.32.1
 - Imágenes del email para marcas de FOCO en assets/foco/img/ (email-logo.png, email-hero.jpg, email-spread.jpg, email-mediashow.png).
 

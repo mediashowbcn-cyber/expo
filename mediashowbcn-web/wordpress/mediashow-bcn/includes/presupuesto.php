@@ -370,7 +370,7 @@ function msb_ajax_briefing() {
 	$ref     = 'MSB-' . $id;
 	$empresa = msb_opt( 'email' );
 	wp_mail(
-		$empresa,
+		msb_email_avisos(),
 		'Nuevo briefing ' . $ref . ': ' . ( $uno( 'tipo' ) ? $uno( 'tipo' ) : 'evento' ) . ( $fecha ? ' · ' . $fecha : '' ) . ' · ' . $nombre,
 		$texto . "\n\nFicha: " . admin_url( 'post.php?post=' . $id . '&action=edit' ),
 		array( 'Reply-To: ' . $nombre . ' <' . $email . '>' )

@@ -144,7 +144,7 @@ function msb_ajax_share_approve() {
 	}
 	$client = get_post_meta( $post->ID, '_msb_client', true );
 	wp_mail(
-		msb_opt( 'email' ),
+		msb_email_avisos(),
 		'Propuesta 3D aprobada' . ( $client ? ': ' . $client : '' ),
 		"El cliente ha aprobado la propuesta «{$post->post_title}».\n\nVer el montaje: " . add_query_arg( 'msb_montaje', $token, home_url( '/' ) ) . "#cotizador\nPropuestas: " . admin_url( 'edit.php?post_type=msb_montaje' )
 	);

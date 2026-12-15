@@ -110,7 +110,7 @@ function msb_lead_guardar( $datos, $canal ) {
 function msb_lead_avisar( $id ) {
 	$titulo = get_the_title( $id );
 	wp_mail(
-		msb_opt( 'email' ),
+		msb_email_avisos(),
 		'Nueva solicitud: ' . $titulo,
 		"Nueva solicitud de {$titulo} (" . get_post_meta( $id, '_msb_email', true ) . ").\n\nVer ficha: " . admin_url( 'post.php?post=' . $id . '&action=edit' )
 	);
