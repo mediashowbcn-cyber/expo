@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css?v=9">
+<link rel="stylesheet" href="app.css?v=9.1">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
@@ -55,7 +55,6 @@
         <div id="agenda" class="agenda-short"></div>
         <button type="button" class="btn ghost more" id="agmore" hidden>Ver toda la agenda</button>
         <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p></section>
-        <div class="ticker" id="ticker" aria-label="Próximos planes"></div>
         <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
         <div class="rail" id="noche-planes"></div>
         <div id="parati"></div>
@@ -63,10 +62,13 @@
         <section id="h-news"><h3 class="sh">Lo último en FOCO<small>Noticias</small></h3><div class="rail news" id="news"></div></section>
         <section id="h-arts"><h3 class="sh">De la revista<a href="#revista">Ver todo</a></h3><div class="rail arts" id="arts"></div></section>
         <div id="ad-noche2"></div>
-        <section id="h-lists"><h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="rail lists" id="hlists"></div></section>
-        <section id="h-barrios"><h3 class="sh">Guías de barrio<a href="#explorar">Explorar</a></h3><div class="rail lists" id="hbarrios"></div></section>
+        <section id="h-desc"><h3 class="sh">Descubre<a href="#explorar">Explorar</a></h3>
+        <div class="dseg" role="tablist" aria-label="Descubre por"><button type="button" role="tab" data-ds="lists" aria-selected="true">Listas FOCO</button><button type="button" role="tab" data-ds="barrios" aria-selected="false">Barrios</button></div>
+        <div id="hlists" class="dlist"></div><div id="hbarrios" class="chips wrap" hidden></div></section>
       </div>
     </section>
+
+    <div class="ticker" id="ticker" aria-label="Próximos planes"></div>
 
     <section id="v-planes" class="view" aria-labelledby="t-planes">
       <header class="bar"><h1 id="t-planes">Planes</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
@@ -184,6 +186,6 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=9.1"></script>
 </body>
 </html>

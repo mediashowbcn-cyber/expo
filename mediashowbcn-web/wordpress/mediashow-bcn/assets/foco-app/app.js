@@ -76,6 +76,7 @@ function route() {
   $$('#tabs a').forEach(a => a.dataset.tab === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current'));
   if (t === 'mapa') initMap(); else if (route.plan) clearRoute();
   if (t === 'guardados') renderFavs();
+  $('#ticker').classList.toggle('on', t === 'noche');
 }
 $$('.view').forEach(v => v.addEventListener('scroll', () => v.classList.toggle('scrolled', v.scrollTop > 24), { passive: true }));
 
@@ -205,18 +206,21 @@ function renderStories() { $('#stories').innerHTML = STORIES.map(([k, n, img]) =
 $('#stories').addEventListener('click', e => {
   const b = e.target.closest('[data-go]'); if (!b) return; const k = b.dataset.go;
   if (k[0] === '#') location.hash = k.slice(1); else if (k === 'form') openForm();
-  else { const t = { news: '#h-news', arts: '#h-arts', lists: '#h-lists', barrios: '#h-barrios' }[k]; $(t)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
+  else { const t = { news: '#h-news', arts: '#h-arts', lists: '#h-desc', barrios: '#h-desc' }[k]; if (k === 'lists' || k === 'barrios') descSeg(k); $(t)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
 });
 const newsCard = n => `<button type="button" class="nc" data-news="${esc(n.id)}"><img src="${esc(n.img)}" alt="" loading="lazy"><span class="tag">Noticia FOCO</span><b>${esc(n.t)}</b><small>${esc(n.cta)}</small></button>`;
 const artCard = a => `<button type="button" class="ac" data-art="${esc(a.id)}"><img src="img/${esc(a.img)}-720.webp" alt="" loading="lazy"><div><span class="tag dim">${esc(a.tipo)} · ${a.min} min</span><h4>${esc(a.t)}</h4><p>${esc(a.d)}</p></div></button>`;
 const BIMG = ['reportaje-calle', 'cronica-amanecer', 'arquitectura', 'backstage', 'planes-para-dos', 'agenda', 'gastronomia', 'moda', 'entrevista-tecnico'];
-const barrioCard = (b, n, i) => { const img = BIMG[i % BIMG.length]; return `<button class="lc sm" type="button" data-barrio="${esc(b)}"><img src="img/${img}-720.webp" alt="" loading="lazy"><span><b>${esc(b)}</b><small>${n} sitios</small></span></button>` };
+const listRow = x => `<button class="drow" type="button" data-list="${x.id}"><span><b>${esc(x.t)}</b><small>${esc(x.d)}</small></span><em>${x.f().length}</em></button>`;
+const barrioChip = ([b, n]) => `<button class="chip" type="button" data-barrio="${esc(b)}">${esc(b)} <small>${n}</small></button>`;
+function descSeg(k) { $$('#h-desc [data-ds]').forEach(b => b.setAttribute('aria-selected', b.dataset.ds === k)); $('#hlists').hidden = k !== 'lists'; $('#hbarrios').hidden = k !== 'barrios' }
+$('#h-desc .dseg').addEventListener('click', e => { const b = e.target.closest('[data-ds]'); if (b) descSeg(b.dataset.ds) });
 function renderHomeExtras() {
   $('#news').innerHTML = NW.map(newsCard).join('');
   $('#arts').innerHTML = AR.map(artCard).join('');
-  $('#hlists').innerHTML = LISTAS.map(x => `<button class="lc" type="button" data-list="${x.id}"><img src="img/${x.img}-720.webp" alt="" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.f().length} sitios</small></span></button>`).join('');
+  $('#hlists').innerHTML = LISTAS.map(listRow).join('');
   const bars = Object.entries(L.reduce((o, l) => (o[l.b] = (o[l.b] || 0) + 1, o), {})).filter(([b, n]) => n >= 5 && b !== 'Barcelona').sort((a, b) => b[1] - a[1]);
-  $('#hbarrios').innerHTML = bars.map(([b, n], i) => barrioCard(b, n, i)).join('');
+  $('#hbarrios').innerHTML = bars.map(barrioChip).join('');
   $('#h-news').hidden = !NW.length; $('#h-arts').hidden = !AR.length;
 }
 function openNews(n) {
@@ -318,9 +322,9 @@ function renderExplorar() {
   const shelf = (t, arr, sub) => arr.length ? `<h3 class="sh">${esc(t)}<small>${esc(sub || arr.length + ' sitios')}</small></h3><div class="rail">${arr.slice(0, 12).map(card).join('')}</div>` : '';
   const top = L.filter(l => groupOf(l.c).id === 'salas').slice(0, 10);
   const bars = Object.entries(L.reduce((o, l) => (o[l.b] = (o[l.b] || 0) + 1, o), {})).filter(([b, n]) => n >= 5 && b !== 'Barcelona').sort((a, b) => b[1] - a[1]);
-  $('#shelves').innerHTML = `<h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="rail lists">${LISTAS.map(x => `<button class="lc" type="button" data-list="${x.id}"><img src="img/${x.img}-720.webp" alt="" loading="lazy"><span><b>${esc(x.t)}</b><small>${x.f().length} sitios</small></span></button>`).join('')}</div>` +
+  $('#shelves').innerHTML = `<h3 class="sh">Listas FOCO<small>Lo mejor, por temas</small></h3><div class="dlist">${LISTAS.map(listRow).join('')}</div>` +
     adSlot('explorar', true) +
-    `<h3 class="sh">Guías de barrio<small>${bars.length} barrios</small></h3><div class="chips wrap">${bars.map(([b, n]) => `<button class="chip" type="button" data-barrio="${esc(b)}">${esc(b)} <small>${n}</small></button>`).join('')}</div>` +
+    `<h3 class="sh">Guías de barrio<small>${bars.length} barrios</small></h3><div class="chips wrap">${bars.map(barrioChip).join('')}</div>` +
     shelf('Salen en FOCO Nº 01', L.filter(l => l.foco), 'Los de la revista') +
     `<h3 class="sh">Top 10 salas<small>Selección FOCO</small></h3><div>${top.map((l, i) => row(l, i + 1)).join('')}</div>` +
     GROUPS.slice(1, 6).map(g => shelf(g.n, L.filter(l => groupOf(l.c).id === g.id))).join('');

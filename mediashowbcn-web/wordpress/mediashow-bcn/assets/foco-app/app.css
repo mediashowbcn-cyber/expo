@@ -326,7 +326,7 @@ button.act{font:inherit;border:0;cursor:pointer}
 .lc.sm{aspect-ratio:3/4}
 .rail.lists{grid-auto-columns:min(52%,200px)}
 .rail.ads{grid-auto-columns:min(80%,300px)}.rail.ads .ad{margin:0}
-#h-news,#h-arts,#h-lists,#h-barrios{scroll-margin-top:90px}
+#h-news,#h-arts,#h-desc{scroll-margin-top:90px}
 /* v5: artículos */
 .art .prog{position:sticky;top:0;height:3px;z-index:6;background:transparent}
 .art .prog i{display:block;height:100%;background:var(--o);transform:scaleX(0);transform-origin:0 50%}
@@ -438,3 +438,22 @@ button.act{font:inherit;border:0;cursor:pointer}
 .getapp[hidden]{display:none}.getapp img{width:40px;height:40px;border-radius:10px}
 .getapp a{flex:1;color:inherit;text-decoration:none;display:flex;flex-direction:column;line-height:1.25}.getapp a span{color:#E65837;font-size:13.5px}
 .getapp button{background:none;border:0;color:#8a857e;font-size:22px;padding:4px 6px;cursor:pointer}
+
+/* v9.1: cinta pegada al menú de abajo (solo en «Esta noche») */
+.ticker{position:absolute;left:0;right:0;bottom:0;z-index:6;margin:0;padding:9px 0;border:0;border-top:1px solid var(--line);background:rgba(30,29,35,.86);-webkit-backdrop-filter:saturate(1.6) blur(20px);backdrop-filter:saturate(1.6) blur(20px);display:none;pointer-events:none}
+.ticker.on:not(:empty){display:block}
+#v-noche{padding-bottom:calc(var(--tab) + var(--sab) + 64px)}
+@media (min-width:900px){#v-noche{padding-bottom:80px}}
+@media (prefers-reduced-motion:reduce){.ticker{overflow-x:auto;pointer-events:auto;mask-image:none}.tk{flex-wrap:nowrap;white-space:nowrap;padding-inline:16px}}
+/* v9.1: «Descubre», listas y barrios en un solo bloque, sin fotos repetidas */
+.dseg{display:inline-flex;gap:4px;padding:4px;border-radius:999px;background:var(--bg2);margin-bottom:10px}
+.dseg button{border:0;background:none;padding:7px 16px;border-radius:999px;font-size:14px;font-weight:600;color:var(--mute)}
+.dseg button[aria-selected=true]{background:var(--bg3);color:var(--ink)}
+.dlist{border-top:1px solid var(--line)}
+.drow{display:flex;align-items:center;gap:14px;width:100%;padding:13px 2px;border:0;border-bottom:1px solid var(--line);background:none;text-align:left}
+.drow span{flex:1;display:flex;flex-direction:column;gap:2px}
+.drow b{font-size:16px;font-weight:600}
+.drow small{font-size:13px;color:var(--mute);line-height:1.35}
+.drow em{font-style:normal;font:400 22px/1 "Bebas Neue",Impact,sans-serif;color:var(--o);min-width:34px;text-align:right}
+.drow em::after{content:" ›";color:var(--mute)}
+#hbarrios{padding-top:2px}

@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.38.1
+- App FOCO: la cinta de próximos planes va pegada al menú de abajo y solo se ve en «Esta noche».
+- «Listas FOCO» y «Guías de barrio» se juntan en un bloque «Descubre» con dos pestañas; listas en filas sin fotos y barrios en botones. Explorar usa las mismas filas, sin repetir fotos.
+
 ## 7.38.0
 - App FOCO v9: los estilos ya no se quedan en caché (app.css?v=9, sw.js foco-app-v9) y aviso «Descarga la app» en el navegador.
 - Nueva página /revista/app/descargar/ con el APK de Android FOCO-Barcelona-v9.apk.
