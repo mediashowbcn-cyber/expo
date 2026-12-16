@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css?v=10">
+<link rel="stylesheet" href="app.css?v=11">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
@@ -84,8 +84,8 @@
       <div class="mapwrap">
         <div id="map" aria-label="Mapa de locales de Barcelona"></div>
         <div class="mtop"><label class="msearch"><svg><use href="#i-search"/></svg><input id="mq" type="search" placeholder="Busca un sitio o un barrio" autocomplete="off" aria-label="Buscar en el mapa"></label><div class="chips" id="mapcats"></div></div>
-        <div class="mapctl"><button type="button" id="b3d" aria-pressed="false">3D</button><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button><button type="button" id="blay" aria-expanded="false" aria-controls="mlayers" aria-label="Capas del mapa"><svg><use href="#i-layers"/></svg></button><button type="button" id="bdice" aria-label="Sorpréndeme">🎲</button><button type="button" id="bhome" aria-label="Cómo vuelvo a casa: metro y Nitbus"><svg><use href="#i-metro"/></svg></button></div>
-        <div id="mlayers" class="mlayers" hidden></div>
+        <div class="mapctl"><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button><button type="button" id="bmetro" class="t" aria-pressed="false"><svg><use href="#i-metro"/></svg><span>Metro</span></button><button type="button" id="blay" class="t" aria-expanded="false" aria-controls="mlayers"><svg><use href="#i-layers"/></svg><span>Más</span></button></div>
+        <div id="mlayers" class="mlayers" hidden><div class="mact"><button type="button" class="chip" id="bhome"><svg><use href="#i-metro"/></svg>¿Cómo vuelvo?</button><button type="button" class="chip" id="bdice">🎲 Sorpréndeme</button><button type="button" class="chip" id="b3d" aria-pressed="false">Vista 3D</button></div><small class="mlh">Ver en el mapa</small></div>
         <div id="mapload" class="mapload"><div class="pbar"><i id="mapbar"></i></div><span id="maptxt">Cargando el mapa de Barcelona…</span></div>
         <div id="routebar" class="routebar" hidden></div>
         <div class="mbottom" id="mbottom"><div class="mseg" role="tablist" aria-label="Modo del mapa"><button type="button" role="tab" data-mm="sitios" aria-selected="true">Sitios</button><button type="button" role="tab" data-mm="noche" aria-selected="false">La noche en vivo</button></div>
@@ -189,6 +189,6 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="app.js?v=10"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>

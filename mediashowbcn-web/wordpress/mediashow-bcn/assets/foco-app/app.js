@@ -568,7 +568,7 @@ function flavor() {
   return f;
 }
 function venuesGeo() {
-  return { type: 'FeatureCollection', features: mapPts().map(l => ({ type: 'Feature', id: L.indexOf(l), properties: { id: l.id, n: l.n, foco: l.foco ? 1 : 0, col: COL[groupOf(l.c).id] }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) };
+  return { type: 'FeatureCollection', features: mapPts().map(l => ({ type: 'Feature', id: L.indexOf(l), properties: { id: l.id, n: l.n, foco: l.foco ? 1 : 0, col: COL[groupOf(l.c).id], grp: groupOf(l.c).id, sk: l.foco ? 0 : 1 }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) };
 }
 async function fetchProgress(u, onp) {
   const r = await fetch(u); if (!r.ok) throw new Error('mapa ' + r.status);
@@ -605,17 +605,23 @@ async function initMap() {
       const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
       map.addLayer({ id: 'edificios-3d', type: 'fill-extrusion', source: 'protomaps', 'source-layer': 'buildings', minzoom: 14.5,
         paint: { 'fill-extrusion-color': '#45434c', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, .85] } }, lbl);
-      map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterRadius: 38, clusterMaxZoom: 14 });
+      addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo() });
       map.addLayer({ id: 'cl', type: 'circle', source: 'v', filter: ['has', 'point_count'], paint: { 'circle-color': '#E65837', 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 26], 'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(230,88,55,.35)' } });
       map.addLayer({ id: 'cl-n', type: 'symbol', source: 'v', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 13 }, paint: { 'text-color': '#fff' } });
-      map.addLayer({ id: 'pt', type: 'circle', source: 'v', filter: ['!', ['has', 'point_count']], paint: { 'circle-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#ffffff', ['get', 'col']], 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 5, 16, 9], 'circle-stroke-width': 2, 'circle-stroke-color': ['case', ['boolean', ['feature-state', 'sel'], false], '#E65837', '#1B1A1F'] } });
-      map.addLayer({ id: 'pt-n', type: 'symbol', source: 'v', filter: ['!', ['has', 'point_count']], minzoom: 14.8, layout: { 'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-offset': [0, 1.3], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.6 } });
+      // v11: iconos por tipo de sitio con su nombre; si se pisan, el mapa esconde los menos importantes (FOCO primero)
+      map.addLayer({ id: 'pt', type: 'symbol', source: 'v', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['concat', 'g-', ['get', 'grp']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .62, 15, .9, 17, 1], 'icon-allow-overlap': ['step', ['zoom'], false, 15.6, true], 'icon-padding': 1, 'symbol-sort-key': ['get', 'sk'],
+        'text-field': ['step', ['zoom'], '', 13.4, ['case', ['==', ['get', 'foco'], 1], ['get', 'n'], ''], 14.8, ['get', 'n']], 'text-font': ['Noto Sans Medium'], 'text-size': 11.5, 'text-offset': [0, 1.25], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
+        paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.6 } });
+      map.addLayer({ id: 'pt-n', type: 'symbol', source: 'v', filter: ['==', ['get', 'id'], '__ninguno__'], layout: {} });
       map.addSource('ruta', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'ruta-l', type: 'line', source: 'ruta', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#E65837', 'line-width': 4, 'line-dasharray': [1, 1.6] } });
       map.addLayer({ id: 'ruta-p', type: 'circle', source: 'ruta', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 13, 'circle-color': '#E65837', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
       map.addLayer({ id: 'ruta-n', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Medium'], 'text-size': 14, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
+      map.addLayer({ id: 'ruta-t', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Medium'], 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [1.5, 0], 'text-allow-overlap': true }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 2 } });
+      map.addSource('dim', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[1.9, 41.2], [2.4, 41.2], [2.4, 41.6], [1.9, 41.6], [1.9, 41.2]]] } } });
+      map.addLayer({ id: 'dim', type: 'fill', source: 'dim', layout: { visibility: 'none' }, paint: { 'fill-color': '#0f0e12', 'fill-opacity': .5 } }, 'ruta-l');
       map.on('click', 'cl', async e => { const f = e.features[0], z = await map.getSource('v').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + .3 }) });
-      map.on('click', 'pt', e => selectVenue(e.features[0].properties.id, false, true));
+      map.on('click', 'pt', e => selectVenue(e.features[0].properties.id, true, true));
       if (!RM && !route.plan) map.easeTo({ zoom: 13.9, pitch: 38, bearing: -14, duration: 2600, easing: t => 1 - Math.pow(1 - t, 3) });
       map.on('click', 'ruta-p', e => openLocal(byId(e.features[0].properties.id)));
       for (const id of ['cl', 'pt', 'ruta-p']) { map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') }
@@ -627,15 +633,31 @@ async function initMap() {
       map.addControl(geo, 'top-right'); $('#bloc').hidden = false; $('#bloc').onclick = () => geo.trigger();
       geo.on('geolocate', p => { here = { lat: p.coords.latitude, lon: p.coords.longitude }; renderMapList() });
     }
+    map.on('moveend', () => { if (selMove) { selMove = false; return } if (route.plan) return; clearTimeout(mvT); mvT = setTimeout(renderMapList, 120) });
     renderMapList();
   } catch (err) { console.error(err); $('#maptxt').textContent = 'No se ha podido cargar el mapa. Revisa la conexión.' }
 }
-let here = null;
+let here = null, selMove = false, mvT = null;
+// v11: iconos de los sitios dibujados en el propio móvil (sin descargas)
+const ICO = { salas: 'M9 18V5l11-2v13', cocteles: 'M5 4h14l-7 8zM12 12v7M8 20h8', bares: 'M6 7h10v13H6zM16 10h2.5v6H16M6 7a3 3 0 0 1 5-2.5A3 3 0 0 1 16 7', cenar: 'M7 3v8M4.5 3v5a2.5 2.5 0 0 0 5 0V3M7 11v10M17 3c-2 0-3 2.5-3 6h3v12', cafes: 'M5 9h11v6a4 4 0 0 1-4 4H9a4 4 0 0 1-4-4zM16 11h2a2 2 0 0 1 0 4h-2M8 3v3M12 3v3', hoteles: 'M3 18V7M3 13h18v5M11 11h8a2 2 0 0 1 2 2', otros: 'M12 4a8 8 0 1 0 .01 0' };
+function addPinIcons() {
+  for (const g of GROUPS) {
+    const id = 'g-' + g.id; if (map.hasImage(id)) continue;
+    const s = 64, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
+    x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fillStyle = COL[g.id]; x.fill(); x.lineWidth = 5; x.strokeStyle = '#1B1A1F'; x.stroke();
+    x.save(); x.translate(17, 17); x.scale(1.25, 1.25); x.strokeStyle = '#1B1A1F'; x.fillStyle = '#1B1A1F'; x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round';
+    x.stroke(new Path2D(ICO[g.id] || ICO.otros));
+    if (g.id === 'salas') { x.beginPath(); x.arc(6.5, 18, 2.8, 0, 7); x.arc(17.5, 16, 2.8, 0, 7); x.fill() }
+    if (g.id === 'otros') { x.beginPath(); x.arc(12, 12, 2.2, 0, 7); x.fill() }
+    if (g.id === 'hoteles') { x.beginPath(); x.arc(7, 10.5, 2, 0, 7); x.fill() }
+    x.restore(); map.addImage(id, x.getImageData(0, 0, s, s), { pixelRatio: 2 });
+  }
+}
 function selectVenue(id, open, scrollCard) {
   if (!map) return;
   const i = L.findIndex(l => l.id === id); if (sel !== null) map.setFeatureState({ source: 'v', id: sel }, { sel: false });
   sel = i; map.setFeatureState({ source: 'v', id: i }, { sel: true });
-  const l = L[i]; map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 15.5), duration: RM ? 0 : 700, offset: [0, -60] });
+  const l = L[i]; selMove = true; map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 15.5), duration: RM ? 0 : 700, offset: [0, -60] });
   if (!pulse) { const el = document.createElement('div'); el.className = 'pulse'; pulse = new maplibregl.Marker({ element: el }) }
   pulse.getElement().style.setProperty('--pc', COL[groupOf(l.c).id]); pulse.setLngLat([l.lon, l.lat]).addTo(map);
   $$('#maplist [data-near]').forEach(b => b.classList.toggle('on', b.dataset.near === id));
@@ -645,37 +667,51 @@ function selectVenue(id, open, scrollCard) {
 }
 function renderMapList() {
   $('#mapcats').innerHTML = [{ id: '', n: 'Todo' }, ...GROUPS].map(g => `<button class="chip" type="button" aria-pressed="${mapCat === g.id}" data-mc="${g.id}">${g.id ? `<i class="dot" style="background:${COL[g.id]}"></i>` : ''}${esc(g.n)}</button>`).join('');
-  let pts = mapPts();
-  pts = here ? pts.sort((a, b) => km(here, a) - km(here, b)) : pts.sort((a, b) => b.foco - a.foco);
-  $('#nmapa').textContent = `${pts.length} sitios`;
-  $('#maplist').innerHTML = pts.length ? `<div class="rail" id="mrail">${pts.map(l => `<button class="row mcard" type="button" data-near="${esc(l.id)}" style="--pc:${COL[groupOf(l.c).id]}"><img src="${esc(imgOf(l))}" alt="" loading="lazy"><div><h4>${esc(l.n)}</h4><p>${here ? `≈ ${walk(here, l)} min · ` : ''}${esc(l.c)} · ${esc(l.b)}</p><span class="go">Toca otra vez para ver la ficha</span></div></button>`).join('')}</div>` : '<p class="mempty">Nada con ese nombre. Prueba con un barrio.</p>';
+  let pts = mapPts(); const inView = map && map.loaded() && !mapQ;
+  if (inView) { const bb = map.getBounds(), c = map.getCenter(), ctr = { lat: c.lat, lon: c.lng }; pts = pts.filter(l => bb.contains([l.lon, l.lat])).sort((a, b) => km(here || ctr, a) - km(here || ctr, b) - (b.foco - a.foco) * .15) }
+  else pts = here ? pts.sort((a, b) => km(here, a) - km(here, b)) : pts.sort((a, b) => b.foco - a.foco);
+  pts = pts.slice(0, 40);
+  $('#nmapa').textContent = inView ? `${pts.length}${pts.length === 40 ? '+' : ''} sitios aquí` : `${pts.length} sitios`;
+  $('#maplist').innerHTML = pts.length ? `<div class="rail" id="mrail">${pts.map(l => `<button class="row mcard" type="button" data-near="${esc(l.id)}" style="--pc:${COL[groupOf(l.c).id]}"><img src="${esc(imgOf(l))}" alt="" loading="lazy"><div><h4>${esc(l.n)}</h4><p>${here ? `≈ ${walk(here, l)} min · ` : ''}${esc(l.c)} · ${esc(l.b)}</p></div></button>`).join('')}</div>` : `<p class="mempty">${mapQ ? 'Nada con ese nombre. Prueba con un barrio.' : 'Nada por aquí. Aleja el mapa o cambia de tipo de sitio.'}</p>`;
   const mr = $('#mrail'); if (mr) { let tm; mr.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { if (fromScroll) return; const r = mr.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9; for (const c of mr.children) { const cr = c.getBoundingClientRect(), d = Math.abs(cr.left + cr.width / 2 - mid); if (d < bd) { bd = d; best = c } } if (best && (sel === null || L[sel].id !== best.dataset.near)) selectVenue(best.dataset.near, false) }, 160) }, { passive: true }) }
   $('#maplist').hidden = !!route.plan || mmode === 'noche';
 }
 $('#mapcats').addEventListener('click', e => { const b = e.target.closest('[data-mc]'); if (!b) return; mapCat = b.dataset.mc; map?.getSource('v')?.setData(venuesGeo()); renderMapList() });
 $('#mq').addEventListener('input', () => { mapQ = norm($('#mq').value.trim()); map?.getSource('v')?.setData(venuesGeo()); renderMapList(); const p = mapPts(); if (map && mapQ && p.length && p.length <= 12) map.fitBounds(p.reduce((b, l) => b.extend([l.lon, l.lat]), new maplibregl.LngLatBounds([p[0].lon, p[0].lat], [p[0].lon, p[0].lat])), { padding: { top: 150, bottom: 220, left: 50, right: 50 }, maxZoom: 16 }) });
-$('#maplist').addEventListener('click', e => { const b = e.target.closest('[data-near]'); if (!b) return; const id = b.dataset.near; if (sel !== null && L[sel]?.id === id) openLocal(byId(id)); else selectVenue(id, false) });
+$('#maplist').addEventListener('click', e => { const b = e.target.closest('[data-near]'); if (b) selectVenue(b.dataset.near, true) });
 $('#b3d').onclick = () => { if (!map) return; const on = map.getPitch() < 10; map.easeTo({ pitch: on ? 58 : 0, bearing: on ? -18 : 0, zoom: on ? Math.max(map.getZoom(), 15.6) : map.getZoom(), duration: 900 }); $('#b3d').setAttribute('aria-pressed', on) };
 function showRoute(p) {
   route.plan = p; if (!map || !map.getSource('ruta')) { initMap(); return }
-  const st = p.paradas.map(s => byId(s.l)).filter(l => l.lat);
-  const rp = st.map((l, i) => ({ type: 'Feature', properties: { i: String(i + 1), id: l.id }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } }));
-  drawLine(st.map(l => [l.lon, l.lat]), rp);
-  const b = new maplibregl.LngLatBounds(); st.forEach(l => b.extend([l.lon, l.lat]));
-  map.fitBounds(b, { padding: { top: 120, bottom: 200, left: 60, right: 60 }, maxZoom: 16.2, pitch: 45, duration: 1200 });
-  const mins = st.slice(1).reduce((s, l, i) => s + walk(st[i], l), 0);
-  $('#routebar').hidden = false; $('#routebar').innerHTML = `<b></b><button type="button" id="rt-play" aria-label="Recorrido en 3D">▶</button><button type="button" id="rt-open">Ver plan</button><button type="button" id="rt-x" aria-label="Quitar la ruta">✕</button>`;
-  $('#routebar b').textContent = `${p.t} · ≈ ${mins} min andando`;
-  $('#rt-open').onclick = () => openPlan(p); $('#rt-x').onclick = clearRoute; $('#rt-play').onclick = () => { if (tourOn) { tourOn = false; map.stop() } else tour(p) };
-  setMode('sitios'); $('#mbottom').hidden = true; $('#maplist').hidden = true; ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'none'));
+  const st = p.paradas.map(s => ({ s, l: byId(s.l) })).filter(x => x.l && x.l.lat);
+  const rp = st.map(({ s, l }, i) => ({ type: 'Feature', properties: { i: String(i + 1), id: l.id, lab: `${s.h || ''} ${l.n}`.trim() }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } }));
+  drawLine(st.map(x => [x.l.lon, x.l.lat]), rp);
+  const b = new maplibregl.LngLatBounds(); st.forEach(x => b.extend([x.l.lon, x.l.lat]));
+  map.fitBounds(b, { padding: { top: 140, bottom: 300, left: 60, right: 110 }, maxZoom: 16.2, pitch: 30, duration: 1200 });
+  const mins = st.slice(1).reduce((s, x, i) => s + walk(st[i].l, x.l), 0);
+  const rb = $('#routebar'); rb.hidden = false; rb.classList.add('rsheet');
+  rb.innerHTML = `<div class="rtop"><b class="rt-t"></b><button type="button" id="rt-play" aria-label="Recorrido en 3D">▶</button><button type="button" id="rt-x" aria-label="Salir del plan">✕</button></div><div class="rsteps" role="tablist">${st.map(({ s }, i) => `<button type="button" role="tab" data-rs="${i}">${i + 1} · ${esc(s.h || '')}</button>`).join('')}</div><div id="rstep"></div>`;
+  $('#routebar .rt-t').textContent = `${p.t} · ≈ ${mins} min andando`;
+  const step = i => {
+    const { s, l } = st[i], nx = st[i + 1];
+    $$('#routebar [data-rs]').forEach(x => x.setAttribute('aria-selected', +x.dataset.rs === i));
+    $('#rstep').innerHTML = `<h4>${esc(l.n)}</h4><p class="rq">${esc(s.q || l.c)}</p>${nx ? `<p class="rnx">Siguiente: ${esc(nx.l.n)} · <b>${walk(l, nx.l)} min andando</b></p>` : '<p class="rnx">Última parada del plan</p>'}
+      <div class="rbtns"><a class="btn" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${l.lat},${l.lon}&travelmode=walking">Cómo llegar</a><button type="button" class="btn alt" id="rt-nx">${nx ? 'Siguiente parada →' : 'Ver el plan'}</button></div>`;
+    $('#rt-nx').onclick = () => nx ? step(i + 1) : openPlan(p);
+    if (i || st.length === 1) map.easeTo({ center: [l.lon, l.lat], zoom: Math.max(map.getZoom(), 16), duration: RM ? 0 : 900, offset: [0, -110] });
+  };
+  rb.onclick = e => { const t = e.target.closest('[data-rs]'); if (t) step(+t.dataset.rs) };
+  $('#rt-x').onclick = clearRoute; $('#rt-play').onclick = () => { if (tourOn) { tourOn = false; map.stop() } else tour(p) };
+  step(0);
+  setMode('sitios'); $('#mbottom').hidden = true; $('#maplist').hidden = true; $('.mtop')?.classList.add('rhide');
+  ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'none')); map.setLayoutProperty('dim', 'visibility', 'visible');
 }
 function clearRoute() {
-  route.plan = null; tourOn = false; $('#routebar').hidden = true; $('#mbottom').hidden = false; $('#maplist').hidden = mmode === 'noche';
-  if (map?.getSource('ruta')) { map.getSource('ruta').setData({ type: 'FeatureCollection', features: [] }); ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'visible')); map.easeTo({ pitch: 0, bearing: 0 }) }
+  route.plan = null; tourOn = false; $('#routebar').hidden = true; $('#mbottom').hidden = false; $('#maplist').hidden = mmode === 'noche'; $('.mtop')?.classList.remove('rhide');
+  if (map?.getSource('ruta')) { map.getSource('ruta').setData({ type: 'FeatureCollection', features: [] }); ['cl', 'cl-n', 'pt', 'pt-n'].forEach(id => map.setLayoutProperty(id, 'visibility', 'visible')); map.setLayoutProperty('dim', 'visibility', 'none'); map.easeTo({ pitch: 0, bearing: 0 }); renderMapList() }
 }
 
 /* ---------- MAPA VIVO (v6): reloj de la noche, ambiente, faros, metro, volver a casa, brújula ---------- */
-let MT = [], clockH = null, playT = null, mfil = '', mmode = 'sitios', lay = (({ metro = true, pie = false }) => ({ metro, pie }))(store.get('foco.capas', {}));
+let MT = [], clockH = null, playT = null, mfil = '', mmode = 'sitios', lay = (({ metro = false, pie = false }) => ({ metro, pie }))(store.get('foco.capas2', {}));
 const LCOL = { L1: '#E23A3C', L2: '#9E469C', L3: '#52BA54', L4: '#FEBE14', L5: '#327ACC', L6: '#867EC4', L7: '#AE621C', L8: '#E27AB4', L9: '#F6862C', L9N: '#F6862C', L9S: '#F6862C', L10: '#02AEEC', L10N: '#02AEEC', L10S: '#02AEEC', L11: '#AAD264', L12: '#B6AED8' };
 const PEAK = { salas: [26.6, 2.1], cocteles: [23.6, 2], bares: [22.6, 2.3], cenar: [21.4, 1.3], cafes: [19.3, 1.3], hoteles: [23.5, 4], otros: [22.5, 2.6] };
 const actOf = (l, h) => { const [p, w] = PEAK[groupOf(l.c).id] || [23, 3]; return Math.exp(-((h - p) ** 2) / (2 * w * w)) };
@@ -715,7 +751,7 @@ function metroAt(h, sd = svcDay()) { // horario orientativo del metro de Barcelo
 }
 const nowHH = (d = new Date()) => { const h = d.getHours() + d.getMinutes() / 60; return h < 5 ? h + 24 : h };
 function setLayer(k, on) {
-  lay[k] = on; store.set('foco.capas', lay); if (!map) return;
+  lay[k] = on; store.set('foco.capas2', lay); if (k === 'metro') $('#bmetro')?.setAttribute('aria-pressed', on); if (!map) return;
   const ids = { amb: ['amb-h'], metro: ['metro-l', 'metro-c', 'metro-s', 'metro-n'], faros: ['faros-x'], pie: ['pie-f', 'pie-l', 'pie-n'] }[k] || [];
   ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
   if (k === 'pie' && on) drawPie();
@@ -763,9 +799,11 @@ function mapVivo() {
   clockH = nowH(); paintHour(); setMode(mmode);
 }
 // panel de capas + reloj
-$('#mlayers').innerHTML = [['metro', 'Metro y tranvía'], ['pie', 'A pie 5·10·15′']].map(([k, n]) => `<button type="button" class="chip" data-lay="${k}" aria-pressed="${!!lay[k]}">${n}</button>`).join('') +
+$('#bmetro').onclick = () => { setLayer('metro', !lay.metro); toast(lay.metro ? 'Metro y tranvía a la vista' : 'Metro oculto') };
+$('#bmetro').setAttribute('aria-pressed', lay.metro);
+$('#mlayers').insertAdjacentHTML('beforeend', [['pie', 'A pie 5·10·15′']].map(([k, n]) => `<button type="button" class="chip" data-lay="${k}" aria-pressed="${!!lay[k]}">${n}</button>`).join('') +
   [['', 'Todos los sitios'], ['hoy', 'Con plan hoy'], ['favs', 'Mis guardados']].map(([k, n]) => `<button type="button" class="chip" data-mf="${k}" aria-pressed="${mfil === k}">${n}</button>`).join('') +
-  (!EMBED && navigator.mediaDevices?.getUserMedia && 'ontouchstart' in window ? '<button type="button" class="chip ar" id="bar"><svg><use href="#i-compass"/></svg>Brújula con cámara</button>' : '');
+  (!EMBED && navigator.mediaDevices?.getUserMedia && 'ontouchstart' in window ? '<button type="button" class="chip arb" id="bar"><svg><use href="#i-compass"/></svg>Brújula con cámara</button>' : ''));
 function setMode(m) { // «Sitios» (tarjetas y grupos) o «La noche en vivo» (reloj, ambiente y faros): nunca las dos a la vez
   mmode = m; $$('#mbottom [data-mm]').forEach(b => b.setAttribute('aria-selected', b.dataset.mm === m));
   const n = m === 'noche'; $('#mclock').hidden = !n; $('#maplist').hidden = n || !!route.plan; if (!n) stopPlay();
@@ -789,7 +827,7 @@ function surprise() {
   map.flyTo({ center: [l.lon, l.lat], zoom: 16.2, pitch: 62, bearing: Math.random() * 120 - 60, duration: RM ? 0 : 2600, curve: 1.6, essential: true });
   setTimeout(() => selectVenue(l.id, false, true), RM ? 0 : 2400); toast(`🎲 ${l.n}`);
 }
-$('#bdice').onclick = surprise;
+$('#bdice').onclick = () => { $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false'); surprise() };
 if (!EMBED && 'DeviceMotionEvent' in window) { let last = 0; addEventListener('devicemotion', e => { const a = e.accelerationIncludingGravity; if (!a || location.hash !== '#mapa') return; const f = Math.abs(a.x) + Math.abs(a.y) + Math.abs(a.z); if (f > 42 && Date.now() - last > 3000) { last = Date.now(); surprise() } }) }
 // Cómo vuelvo a casa
 function openVolver() {
@@ -811,7 +849,7 @@ function openVolver() {
   $('#vform').onsubmit = e => { e.preventDefault(); const q = $('#vdest').value.trim(); window.open(`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}${q ? '&destination=' + encodeURIComponent(q + ', Barcelona') : ''}&travelmode=transit`, '_blank', 'noopener') };
   $$('#sbody [data-mst]').forEach(b => b.onclick = () => { const [a, o] = b.dataset.mst.split(',').map(Number); closeSheet(); location.hash = 'mapa'; setLayer('metro', true); map?.flyTo({ center: [o, a], zoom: 16.3, pitch: 50, duration: RM ? 0 : 1800 }) });
 }
-$('#bhome').onclick = () => openVolver();
+$('#bhome').onclick = () => { $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false'); openVolver() };
 // Brújula (cámara + orientación): los sitios flotan en la dirección real
 let arOn = false, arStream = null, arHead = 0;
 const bearing = (a, b) => { const r = Math.PI / 180, y = Math.sin((b.lon - a.lon) * r) * Math.cos(b.lat * r), x = Math.cos(a.lat * r) * Math.sin(b.lat * r) - Math.sin(a.lat * r) * Math.cos(b.lat * r) * Math.cos((b.lon - a.lon) * r); return (Math.atan2(y, x) / r + 360) % 360 };
