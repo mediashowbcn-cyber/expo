@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.39.0
+- App FOCO v10: el mapa se carga por trozos (HTTP Range) desde map/bcn.pmtiles: unos 650 KB en vez de 11,3 MB. Si falla, usa el .txt de reserva.
+- El plugin crea map/bcn.pmtiles a partir del .txt la primera vez que se pide (o en uploads/foco/ si la carpeta del plugin no deja escribir), porque no cabe en el ZIP.
+
 ## 7.38.2
 - App FOCO: cabecera compacta con logo FOCO, buscar y guardados, y debajo la fecha y la hora. Se pliega al bajar.
 - Historias nuevas con icono: Conciertos (agenda de hoy filtrada por música), Volver (metro y Nitbus), Sorpréndeme, Cócteles y Cenar.

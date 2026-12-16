@@ -49,7 +49,7 @@ add_action(
 			wp_safe_redirect( home_url( '/revista/app' . $rel . '/' ), 301 );
 			exit;
 		}
-		$file = msb_foco_app_dir() . $rel;
+		$file = 'map/bcn.pmtiles' === $rel ? msb_foco_pmtiles() : msb_foco_app_dir() . $rel;
 		if ( false !== strpos( $rel, '..' ) || ! preg_match( '#^[A-Za-z0-9@._/-]+$#', $rel ) || ! is_file( $file ) ) {
 			status_header( 404 );
 			header( 'Content-Type: text/plain; charset=utf-8' );
@@ -180,4 +180,36 @@ function msb_foco_assetlinks() {
 	header( 'Cache-Control: public, max-age=3600' );
 	readfile( $file ); // phpcs:ignore WordPress.WP.AlternativeFunctions
 	exit;
+}
+
+/*
+ * El mapa binario (8,5 MB) no cabe en el ZIP del plugin junto al .txt en base64, que la app sigue usando de reserva.
+ * Se crea una vez a partir del .txt; si la carpeta del plugin no deja escribir, va a uploads.
+ */
+function msb_foco_pmtiles() {
+	$txt  = msb_foco_app_dir() . 'map/bcn.pmtiles.txt';
+	$up   = wp_upload_dir( null, false );
+	$dsts = array( msb_foco_app_dir() . 'map/bcn.pmtiles', trailingslashit( $up['basedir'] ) . 'foco/bcn.pmtiles' );
+	foreach ( $dsts as $dst ) {
+		if ( is_file( $dst ) && filemtime( $dst ) >= filemtime( $txt ) ) {
+			return $dst;
+		}
+	}
+	$bin = is_file( $txt ) ? base64_decode( (string) file_get_contents( $txt ) ) : false; // phpcs:ignore WordPress.WP.AlternativeFunctions
+	if ( ! $bin ) {
+		return '';
+	}
+	foreach ( $dsts as $dst ) {
+		if ( ! wp_mkdir_p( dirname( $dst ) ) ) {
+			continue;
+		}
+		$tmp = $dst . '.' . wp_generate_password( 8, false ) . '.tmp';
+		if ( false !== file_put_contents( $tmp, $bin ) && rename( $tmp, $dst ) ) { // phpcs:ignore WordPress.WP.AlternativeFunctions
+			return $dst;
+		}
+		if ( is_file( $tmp ) ) {
+			unlink( $tmp ); // phpcs:ignore WordPress.WP.AlternativeFunctions
+		}
+	}
+	return '';
 }

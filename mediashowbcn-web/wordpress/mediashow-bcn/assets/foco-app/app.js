@@ -583,15 +583,20 @@ async function initMap() {
   mapStarted = true;
   if (!window.maplibregl || !window.pmtiles) { $('#maptxt').textContent = 'No se ha podido cargar el mapa.'; return }
   try {
-    const raw = await fetchProgress('map/bcn.pmtiles.txt', (g, t) => { $('#mapbar').style.width = Math.min(100, g / t * 100) + '%'; $('#maptxt').textContent = `Cargando el mapa de Barcelona… ${(g / 1e6).toFixed(1)} de ${(t / 1e6).toFixed(1)} MB` });
-    const buf = b64(raw);
+    // v10: en la web se piden solo los trozos del mapa que se ven (HTTP Range); si no se puede, el archivo entero en base64
+    let tiles = null;
+    try { const pt = new pmtiles.PMTiles(new URL(BASE + 'map/bcn.pmtiles', location.href).href); await pt.getHeader(); tiles = pt } catch {}
+    if (!tiles) {
+      const raw = await fetchProgress('map/bcn.pmtiles.txt', (g, t) => { $('#mapbar').style.width = Math.min(100, g / t * 100) + '%'; $('#maptxt').textContent = `Cargando el mapa de Barcelona… ${(g / 1e6).toFixed(1)} de ${(t / 1e6).toFixed(1)} MB` });
+      const buf = b64(raw);
+      tiles = new pmtiles.PMTiles({ getKey: () => 'bcn', getBytes: async (off, len) => ({ data: buf.slice(off, off + len) }) });
+    }
     maplibregl.addProtocol('fglyph', async p => { const [, f, r] = p.url.match(/^fglyph:\/\/([^/]+)\/(.+)$/); const n = decodeURIComponent(f).split(',')[0].replace(/ /g, '-'); return { data: b64(await (await fetch(BASE + 'map/fonts/' + n + '/' + r + '.pbf.txt')).arrayBuffer()) } });
-    const src = { getKey: () => 'bcn', getBytes: async (off, len) => ({ data: buf.slice(off, off + len) }) };
-    const protocol = new pmtiles.Protocol(); protocol.add(new pmtiles.PMTiles(src));
+    const protocol = new pmtiles.Protocol(); protocol.add(tiles);
     maplibregl.addProtocol('pmtiles', protocol.tile);
     const style = {
       version: 8, glyphs: 'fglyph://{fontstack}/{range}', sprite: BASE + 'map/sprites/dark',
-      sources: { protomaps: { type: 'vector', url: 'pmtiles://bcn', attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
+      sources: { protomaps: { type: 'vector', url: 'pmtiles://' + tiles.source.getKey(), attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
       layers: basemaps.layers('protomaps', flavor(), { lang: 'es' })
     };
     map = new maplibregl.Map({ container: 'map', style, center: [2.172, 41.389], zoom: RM ? 13.6 : 12.6, minZoom: 11.5, maxZoom: 18.5, maxBounds: [[2.03, 41.30], [2.28, 41.48]], attributionControl: { compact: true }});
