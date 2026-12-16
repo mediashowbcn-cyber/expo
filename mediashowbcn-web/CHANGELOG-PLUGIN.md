@@ -1,5 +1,12 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.41.0
+- App FOCO v12: castellano, catalán e inglés; enlaces directos (#local-ID, #plan-ID…); sellos; ocio seguro; aviso de último metro; página de privacidad.
+- Eventos del público: POST /foco/v1/evento guarda en una bandeja (máx. 300) y avisa por email. Se aprueban o descartan en Herramientas › FOCO · Eventos; los aprobados salen en /eventos sin el contacto.
+- Planes de grupo con votos (POST grupo, GET grupo/{id}, POST grupo/{id}/voto), solo con locales de la guía y 14 días de vida.
+- Panel privado de cada local (/revista/app/panel/, clave HMAC; enlaces en Herramientas › FOCO · Paneles) e informe público agregado (/revista/app/informe/).
+- Nuevos eventos de estadística: llamar, llegar, instagram, web, guardar, sello, grupo, idioma, ocio-seguro, metro-aviso, evento-envio.
+
 ## 7.40.0
 - App FOCO v11: mapa más claro y fácil de usar. Iconos por tipo de sitio, botones Metro y Más (¿Cómo vuelvo?, Sorpréndeme, Vista 3D), fichas con Cómo llegar.
 

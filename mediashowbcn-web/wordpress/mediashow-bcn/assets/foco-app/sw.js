@@ -1,5 +1,5 @@
 // FOCO app: copia local para usarla sin cobertura
-const V='foco-app-v11',CORE=['./','index.html','app.css?v=11','app.js?v=11','manifest.webmanifest','fonts/bebas-neue.woff2','fonts/work-sans.woff2','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pmtiles.js','lib/basemaps.js','data/planes.json'];
+const V='foco-app-v12',CORE=['./','index.html','app.css?v=12','i18n.js?v=12', 'app.js?v=12','manifest.webmanifest','fonts/bebas-neue.woff2','fonts/work-sans.woff2','lib/maplibre-gl.js','lib/maplibre-gl.css','lib/pmtiles.js','lib/basemaps.js','data/planes.json'];
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(CORE.map(u=>new Request(u,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==V).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request;if(r.method!=='GET')return;if(r.headers.has('range')||/\.(pmtiles|apk)(\?|$)/.test(r.url))return;

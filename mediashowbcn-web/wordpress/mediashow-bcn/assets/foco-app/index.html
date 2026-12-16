@@ -24,7 +24,7 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css?v=11">
+<link rel="stylesheet" href="app.css?v=12">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
@@ -44,6 +44,7 @@
     <section id="v-noche" class="view" aria-labelledby="t-noche">
       <header class="bar home"><div class="hl"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><h1 id="t-noche"><span class="vh">Esta noche en </span>Barcelona</h1></div><div class="hr"><a class="hb" href="#explorar" aria-label="Buscar"><svg><use href="#i-search"/></svg></a><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></div><p class="hsub"><span id="hoy"></span> · <b id="hclock"></b><span class="sal"> · <span id="saludo"></span></span></p></header>
       <div class="pad">
+        <div class="metrobar" id="metrobar" hidden role="status"><svg><use href="#i-metro"/></svg><b></b><button type="button" data-ah="metro">Ver cómo vuelvo</button></div>
         <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
         <div class="getapp" id="getapp" hidden><img src="icons/icon-192.png" alt=""><a href="descargar/" data-dl="banner"><b>FOCO en tu pantalla de inicio</b><span id="getapp-t">Descarga gratis la app</span></a><button type="button" aria-label="Cerrar">×</button></div>
         <div class="stories" id="stories" aria-label="Accesos rápidos"></div>
@@ -53,7 +54,8 @@
         <div class="chips" id="tipos" aria-label="Qué tipo de plan"></div>
         <div id="agenda" class="agenda-short"></div>
         <button type="button" class="btn ghost more" id="agmore" hidden>Ver toda la agenda</button>
-        <p class="note">Agenda de muestra: los eventos marcados «Ejemplo» se sustituyen por los reales desde el panel de WordPress.</p></section>
+        <button type="button" class="btn ghost more" id="evpub">¿Tienes un evento? Publícalo gratis</button>
+        <p class="note">Los eventos marcados «Ejemplo» son de muestra y se sustituyen por los reales.</p></section>
         <h3 class="sh">Planes para esta noche<a href="#planes">Ver todos</a></h3>
         <div class="rail" id="noche-planes"></div>
         <div id="parati"></div>
@@ -185,10 +187,12 @@
 </svg>
 <!-- Google AdSense: cuando tengas la cuenta aprobada, quita los comentarios y pon tus códigos.
   <script>window.FOCO_ADSENSE = { client: 'ca-pub-XXXXXXXXXXXXXXXX', slot: 'XXXXXXXXXX' }</script> -->
+
 <script>window.FOCO_API='/wp-json/foco/v1/';</script>
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="app.js?v=11"></script>
+<script src="i18n.js?v=12"></script>
+<script src="app.js?v=12"></script>
 </body>
 </html>

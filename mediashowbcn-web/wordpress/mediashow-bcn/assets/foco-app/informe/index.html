@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Informe de la noche de Barcelona · FOCO</title><meta name="description" content="Datos anónimos y agregados de cómo se usa FOCO, la guía de la noche de Barcelona: días con más movimiento, locales más consultados y vuelta a casa.">
+<style>@font-face{font-family:"Bebas Neue";src:url(../fonts/bebas-neue.woff2) format("woff2")}@font-face{font-family:"Work Sans";src:url(../fonts/work-sans.woff2) format("woff2");font-weight:300 800}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#1B1A1F;color:#F6F2EA;font:16px/1.55 "Work Sans",system-ui,sans-serif}main{max-width:920px;margin:0 auto;padding:36px 16px 64px}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0 0 10px}h1{font-size:clamp(44px,9vw,84px)}h2{font-size:36px;margin-top:38px}p{color:#cfc8bd;max-width:66ch}a{color:#E65837}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-top:18px}.k div{background:#26252B;border:1px solid #3A3940;border-radius:18px;padding:16px}.k b{display:block;font:400 48px/1 "Bebas Neue",sans-serif;color:#E65837}.k span{font-size:14px;color:#B2ACA3}
+.row{display:grid;grid-template-columns:9em minmax(0,1fr) 4em;gap:10px;align-items:center;margin:6px 0;font-size:15px}.row i{display:block;height:14px;border-radius:7px;background:#E65837}.row em{font-style:normal;color:#B2ACA3;text-align:right}
+.note{font-size:14px;color:#8f897f}</style></head><body><main>
+<p class="note">FOCO Barcelona · datos abiertos y anónimos</p><h1>Informe de la noche de Barcelona</h1><p id="sub">Cargando…</p>
+<div id="body"></div><p class="note">Fuente: contadores anónimos de la app FOCO (sin cookies, sin IP, sin datos personales). Solo mide a quien usa FOCO, no a toda la ciudad. <a href="../">Abrir la app</a></p></main>
+<script>{
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),API='/wp-json/foco/v1/',f=n=>Number(n||0).toLocaleString('es-ES');
+const bars=(arr,mx)=>arr.map(([a,n])=>`<div class="row"><span>${esc(a)}</span><i style="width:${Math.max(2,n/mx*100)}%"></i><em>${f(n)}</em></div>`).join('');
+Promise.all([fetch(API+'informe').then(r=>r.ok?r.json():Promise.reject()),fetch(API+'locales').then(r=>r.json()).catch(()=>[])]).then(([d,ls])=>{
+ const t=d.total||{},by=Object.fromEntries(ls.map(l=>[l.id,l]));const fmt=s=>new Date(s).toLocaleDateString('es-ES',{day:'numeric',month:'long',year:'numeric'});
+ $('#sub').textContent=`Del ${fmt(d.desde)} al ${fmt(d.hasta)}.`;
+ const all=Object.values(t).reduce((a,b)=>a+b,0);
+ if(all<200){$('#body').innerHTML=`<p>Todavía hay pocos datos (${f(all)} registros). El informe se llena solo a medida que la gente usa FOCO.</p>`;return}
+ const dias=['domingo','lunes','martes','miércoles','jueves','viernes','sábado'],sem=d.semana.map((n,i)=>[dias[i],n]);
+ const loc=Object.entries(d.locales).map(([k,n])=>[by[k]?.n||k,n]);
+ const bar={};Object.entries(d.locales).forEach(([k,n])=>{const b=by[k]?.b;if(b)bar[b]=(bar[b]||0)+n});const barr=Object.entries(bar).sort((a,b)=>b[1]-a[1]).slice(0,10);
+ $('#body').innerHTML=`<div class="k"><div><b>${f(t.vista)}</b><span>Pantallas vistas</span></div><div><b>${f(t.local)}</b><span>Fichas de locales abiertas</span></div><div><b>${f(t.volver)}</b><span>Consultas de «¿Cómo vuelvo?»</span></div><div><b>${f(t.llegar)}</b><span>«Cómo llegar» a un local</span></div><div><b>${f(t.qr)}</b><span>Entradas desde la revista en papel</span></div></div>
+ <h2>Qué día se sale más</h2>${bars(sem,Math.max(1,...d.semana))}
+ ${barr.length?`<h2>Barrios más consultados</h2>${bars(barr,barr[0][1])}`:''}
+ ${loc.length?`<h2>Locales más consultados</h2>${bars(loc,loc[0][1])}`:''}`;
+}).catch(()=>{$('#sub').textContent='El informe se activa en la app publicada.'});
+}</script></body></html>

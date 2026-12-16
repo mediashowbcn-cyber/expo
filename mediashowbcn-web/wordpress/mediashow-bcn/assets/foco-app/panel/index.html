@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>FOCO · Panel del local</title>
+<style>@font-face{font-family:"Bebas Neue";src:url(../fonts/bebas-neue.woff2) format("woff2")}@font-face{font-family:"Work Sans";src:url(../fonts/work-sans.woff2) format("woff2");font-weight:300 800}
+:root{color-scheme:dark}*{box-sizing:border-box;min-width:0}body{margin:0;background:#1B1A1F;color:#F6F2EA;font:16px/1.5 "Work Sans",system-ui,sans-serif}main{max-width:860px;margin:0 auto;padding:32px 16px 64px}
+h1,h2{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1;margin:0 0 10px}h1{font-size:clamp(40px,8vw,64px)}h2{font-size:34px;margin-top:34px}p{color:#cfc8bd}a{color:#E65837}
+.k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.k div{background:#26252B;border:1px solid #3A3940;border-radius:18px;padding:16px}.k b{display:block;font:400 44px/1 "Bebas Neue",sans-serif;color:#E65837}.k span{font-size:14px;color:#B2ACA3}
+.bars{display:flex;align-items:flex-end;gap:2px;height:140px;background:#26252B;border-radius:16px;padding:12px}.bars i{flex:1;background:#E65837;border-radius:3px 3px 0 0;min-height:2px}
+.ins{display:grid;grid-template-columns:160px minmax(0,1fr);gap:18px;align-items:start}textarea{width:100%;font:13px monospace;background:#26252B;color:#F6F2EA;border:1px solid #3A3940;border-radius:12px;padding:10px;min-height:96px}
+button,.b{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:0;border-radius:12px;background:#E65837;color:#fff;font:600 15px "Work Sans",sans-serif;text-decoration:none;cursor:pointer;margin:8px 8px 0 0}.g{background:#323138}
+.note{font-size:14px;color:#8f897f}@media(max-width:560px){.ins{grid-template-columns:1fr}}</style></head><body><main>
+<p class="note">FOCO Barcelona · panel privado del local</p><h1 id="t">Tu local en FOCO</h1><p id="sub">Cargando…</p>
+<div class="k" id="k"></div><h2>Últimos 90 días</h2><div class="bars" id="bars" aria-label="Interacciones por día"></div><p class="note">Cuenta fichas abiertas, «cómo llegar», llamadas, guardados y visitas a web e Instagram. Datos anónimos: no sabemos quién es nadie.</p>
+<h2>Insignia «Bajo el foco»</h2><div class="ins"><img src="insignia.svg" alt="Insignia Bajo el foco" width="160" height="160"><div><p>Ponla en tu web: enlaza a tu ficha en la app.</p><textarea id="code" readonly></textarea><button id="cp" type="button">Copiar código</button><a class="b g" id="png" href="#" download="foco-bajo-el-foco.png">Descargar pegatina (PNG)</a><a class="b g" href="insignia.svg" download>Descargar SVG</a></div></div>
+<h2>¿Quieres más?</h2><p>Destaca tu local en la app o anúnciate en la revista: <a href="https://wa.me/34615782087">WhatsApp 615 78 20 87</a>.</p></main>
+<script>{
+const q=new URLSearchParams(location.search),l=q.get('l')||'',k=q.get('k')||'',API='/wp-json/foco/v1/',APP=location.origin+'/revista/app/';
+const $=s=>document.querySelector(s),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LB={local:'Fichas abiertas',llegar:'«Cómo llegar»',llamar:'Llamadas',guardar:'Guardados',compartir:'Compartido',web:'Visitas a tu web',instagram:'Visitas a Instagram',sello:'Sellos de pasaporte'};
+const link=APP+'#local-'+encodeURIComponent(l);
+$('#code').value=`<a href="${link}" target="_blank" rel="noopener"><img src="${APP}panel/insignia.svg" width="120" height="120" alt="Bajo el foco · FOCO Barcelona"></a>`;
+$('#cp').onclick=async()=>{try{await navigator.clipboard.writeText($('#code').value);$('#cp').textContent='Copiado'}catch{$('#code').select()}};
+Promise.all([fetch(API+'locales').then(r=>r.json()).catch(()=>[]),fetch(`${API}panel?l=${encodeURIComponent(l)}&k=${encodeURIComponent(k)}`).then(r=>r.ok?r.json():Promise.reject(r.status))]).then(([ls,d])=>{
+ const me=ls.find(x=>x.id===l);$('#t').textContent=me?me.n:l;$('#sub').textContent=`Desde el ${new Date(d.desde).toLocaleDateString('es-ES')} · ${me?me.c+' · '+me.b:''}`;
+ $('#k').innerHTML=Object.keys(LB).map(e=>`<div><b>${(d.total[e]||0).toLocaleString('es-ES')}</b><span>${LB[e]}</span></div>`).join('');
+ const days=[];for(let i=89;i>=0;i--){const x=new Date();x.setDate(x.getDate()-i);const key=`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;const o=d.dias[key]||{};days.push(Object.values(o).reduce((a,b)=>a+b,0))}
+ const mx=Math.max(1,...days);$('#bars').innerHTML=days.map(n=>`<i style="height:${n/mx*100}%" title="${n}"></i>`).join('');
+}).catch(()=>{$('#sub').textContent='Este enlace no es válido. Pide el tuyo a FOCO.';});
+// pegatina PNG 1200 px para imprimir
+const img=new Image();img.onload=()=>{const c=document.createElement('canvas');c.width=c.height=1200;c.getContext('2d').drawImage(img,0,0,1200,1200);$('#png').href=c.toDataURL('image/png')};img.src='insignia.svg';
+}</script></body></html>

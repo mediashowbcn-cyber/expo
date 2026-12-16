@@ -28,7 +28,7 @@ const dayKey = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '
 const fromKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d) };
 const today = new Date(); today.setHours(0, 0, 0, 0);
 const cap = s => s[0].toUpperCase() + s.slice(1);
-const fmtLong = d => cap(d.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
+const fmtLong = d => cap(d.toLocaleDateString({ ca: 'ca-ES', en: 'en-GB' }[window.FOCO_LANG] || 'es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
 
 /* ---------- distancias ---------- */
 const km = (a, b) => { const R = 6371, r = Math.PI / 180, dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r, x = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(x)) };
@@ -135,7 +135,8 @@ function whenRange(w) {
   return [today, addD(today, 6)];
 }
 const WHEN = [['hoy', 'Hoy'], ['manana', 'Mañana'], ['finde', 'Este finde'], ['semana', '7 días']];
-const TIPOS = [['', 'Todo'], ['salas', 'Música y clubs'], ['cocteles', 'Copas'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar']];
+const TIPOS = [['', 'Todo'], ['salas', 'Música y clubs'], ['cocteles', 'Copas'], ['bares', 'Bares y vinos'], ['cenar', 'Cenar'], ['gratis', 'Gratis']];
+const isFree = e => /gratis|free|^0\s*€?$/i.test((e.p || '').trim());
 function renderNoche() {
   $('#hoy').textContent = fmtLong(today);
   hClock();
@@ -163,10 +164,10 @@ function renderNoche() {
   $('#dias').innerHTML = WHEN.map(([k, n]) => `<button class="chip" role="tab" type="button" aria-selected="${selWhen === k}" data-w="${k}">${n}</button>`).join('');
   $('#tipos').innerHTML = TIPOS.map(([k, n]) => `<button class="chip sm" type="button" aria-pressed="${selTipo === k}" data-t="${k}">${n}</button>`).join('');
   const [a, b] = whenRange(selWhen).map(dayKey);
-  const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
+  const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (selTipo === 'gratis' ? isFree(e) : byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
   let lastF = '';
   let nI = 0;
-  $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda', false, true) : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
+  $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda', false, true) : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.p ? `<span class="tag dim">${esc(e.p)}</span>` : ''}${e.s ? `<span class="tag dim">${esc(e.s)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
   const sl = $$('#agenda .slot'); sl.forEach((x, i) => x.classList.toggle('xtra', i >= 5 && !agOpen));
   $$('#agenda .dayh').forEach(hd => { let n = hd.nextElementSibling; while (n && !n.classList.contains('slot')) n = n.nextElementSibling; hd.classList.toggle('xtra', !!n && n.classList.contains('xtra')) });
   $('#agmore').hidden = agOpen || sl.length <= 5; $('#agmore').textContent = `Ver toda la agenda (${sl.length})`;
@@ -204,7 +205,7 @@ ft.addEventListener('click', e => {
   const s = e.target.closest('[data-fe]'); if (s) { openEvent(REAL.find(x => x.id === s.dataset.fe)); return }
   const a = e.target.closest('[data-art]'); if (a) openArticle(AR.find(x => x.id === a.dataset.art));
 });
-const STORIES = [['conc', 'Conciertos', '', 'i-music', 'c1'], ['volver', 'Volver', '', 'i-metro', 'c2'], ['#planes', 'Planes', 'planes-para-dos'], ['#mapa', 'Mapa', 'arquitectura'], ['dado', 'Sorpréndeme', '', 'i-dice', 'c3'], ['cat:cocteles', 'Cócteles', '', 'i-glass', 'c4'], ['cat:cenar', 'Cenar', '', 'i-fork', 'c5'], ['news', 'Noticias', 'agenda'], ['arts', 'Artículos', 'reportaje-calle'], ['lists', 'Listas', 'backstage'], ['barrios', 'Barrios', 'cronica-amanecer'], ['#revista', 'Revista', 'portada'], ['form', 'Anúnciate', 'gastronomia']];
+const STORIES = [['conc', 'Conciertos', '', 'i-music', 'c1'], ['volver', 'Volver', '', 'i-metro', 'c2'], ['safe', 'Ocio seguro', '', 'i-heart', 'c4'], ['#planes', 'Planes', 'planes-para-dos'], ['#mapa', 'Mapa', 'arquitectura'], ['dado', 'Sorpréndeme', '', 'i-dice', 'c3'], ['cat:cocteles', 'Cócteles', '', 'i-glass', 'c4'], ['cat:cenar', 'Cenar', '', 'i-fork', 'c5'], ['news', 'Noticias', 'agenda'], ['arts', 'Artículos', 'reportaje-calle'], ['lists', 'Listas', 'backstage'], ['barrios', 'Barrios', 'cronica-amanecer'], ['#revista', 'Revista', 'portada'], ['form', 'Anúnciate', 'gastronomia']];
 function renderStories() { $('#stories').innerHTML = STORIES.map(([k, n, img, ic, cl]) => `<button type="button" class="st" data-go="${k}"><span class="ring">${ic ? `<i class="sti ${cl}"><svg><use href="#${ic}"/></svg></i>` : `<img src="img/${img}-720.webp" alt="" loading="lazy">`}</span><small>${n}</small></button>`).join('') }
 const onMap = fn => { location.hash = 'mapa'; const go = () => { if (map && map.getSource('amb')) fn(); else setTimeout(go, 400) }; setTimeout(go, 200) };
 $('#stories').addEventListener('click', e => {
@@ -212,6 +213,7 @@ $('#stories').addEventListener('click', e => {
   if (k[0] === '#') location.hash = k.slice(1); else if (k === 'form') openForm();
   else if (k === 'conc') { selWhen = 'hoy'; selTipo = 'salas'; agOpen = false; renderNoche(); $('#h-agenda').scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
   else if (k === 'volver') onMap(openVolver);
+  else if (k === 'safe') openSafe();
   else if (k === 'dado') onMap(surprise);
   else if (k.startsWith('cat:')) { selCat = k.slice(4); $('#q').value = ''; renderExplorar(); location.hash = 'explorar' }
   else { const t = { news: '#h-news', arts: '#h-arts', lists: '#h-desc', barrios: '#h-desc' }[k]; if (k === 'lists' || k === 'barrios') descSeg(k); $(t)?.scrollIntoView({ behavior: RM ? 'auto' : 'smooth', block: 'start' }) }
@@ -377,14 +379,14 @@ function ics(ev) {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = ev.id + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 document.addEventListener('click', e => {
-  const sh = e.target.closest('[data-share]'); if (sh) { const [k, id] = sh.dataset.share.split(':'); const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : k === 'a' ? AR.find(x => x.id === id) : k === 'n' ? NW.find(x => x.id === id) : EV.find(x => x.id === id); share(o.n || o.t, k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'Plan en la app FOCO'), k === 'p' ? '#planes' : k === 'a' ? '#revista' : ''); return }
+  const sh = e.target.closest('[data-share]'); if (sh) { const [k, id] = sh.dataset.share.split(':'); const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : k === 'a' ? AR.find(x => x.id === id) : k === 'n' ? NW.find(x => x.id === id) : EV.find(x => x.id === id); share(o.n || o.t, k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'Plan en la app FOCO'), k === 'l' ? '#local-' + id : k === 'p' ? '#plan-' + id : k === 'a' ? '#art-' + id : (k === 'e' && o.l) ? '#local-' + o.l : ''); return }
   const ca = e.target.closest('[data-ics]'); if (ca) { ics(EV.find(x => x.id === ca.dataset.ics)); return }
   const mb = e.target.closest('[data-mapb]'); if (mb) { closeSheet(); location.hash = 'mapa'; const n = L.filter(l => l.b === mb.dataset.mapb && l.lat); let tries = 0; const go = () => { if (map && map.getSource('v') && n.length) map.fitBounds(n.reduce((b, l) => b.extend([l.lon, l.lat]), new maplibregl.LngLatBounds([n[0].lon, n[0].lat], [n[0].lon, n[0].lat])), { padding: { top: 120, bottom: 200, left: 40, right: 40 }, maxZoom: 16 }); else if (tries++ < 60) setTimeout(go, 400) }; setTimeout(go, 300); return }
   const r = e.target.closest('[data-route]'); if (r) { closeSheet(); location.hash = 'mapa'; showRoute(PL.find(p => p.id === r.dataset.route)); return }
   const p = e.target.closest('[data-plan]'); if (p) { openPlan(PL.find(x => x.id === p.dataset.plan)); return }
   const b = e.target.closest('[data-l]'); if (b) openLocal(byId(b.dataset.l));
 });
-document.addEventListener('keydown', e => { const b = e.target.closest('li[data-l]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLocal(byId(b.dataset.l)) } });
+document.addEventListener('keydown', e => { const b = e.target.closest?.('li[data-l]'); if (b && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openLocal(byId(b.dataset.l)) } });
 
 /* ---------- HOJA ---------- */
 let lastFocus = null;
@@ -954,7 +956,259 @@ function track(e, k = '') {
   g.querySelector('a').addEventListener('click', () => typeof track === 'function' && track('descarga', 'banner'));
   g.querySelector('button').addEventListener('click', () => { g.hidden = true; store.set('foco.getapp', Date.now() + 14 * 864e5); });
 })();
-load().then(() => { renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
+
+/* =====================================================================
+   v12 · las 12 mejoras
+   1 enlaces directos (QR)  2 aviso último metro  4 agenda + publicar evento
+   5 planes de grupo  6 catalán / inglés  7 privacidad visible  8 estadísticas para el local
+   9 ocio seguro  10 insignia «Bajo el foco» (panel)  11 pasaporte de barrios  12 informe de la noche
+   ===================================================================== */
+const V12API = window.FOCO_API || null;
+const uid = (() => { let u = store.get('foco.uid', ''); if (!u) { u = Math.random().toString(36).slice(2, 12); store.set('foco.uid', u) } return u })();
+
+/* ---------- 1 · enlaces directos: #local-ID, #plan-ID, #art-ID, #lista-ID, #barrio-X, #pag-N, #agenda, #anunciate, #grupo-ID ---------- */
+function deep() {
+  const h = decodeURIComponent(location.hash.slice(1)); if (!h || TABS.includes(h) || !L.length) return;
+  const m = /^(local|plan|art|lista|barrio|pag|grupo)-(.+)$/.exec(h);
+  const go = (tab, fn) => { history.replaceState(null, '', '#' + tab); route(); setTimeout(fn, 60) };
+  if (h === 'agenda') return go('noche', () => $('#h-agenda').scrollIntoView({ behavior: 'auto', block: 'start' }));
+  if (h === 'anunciate') return go('noche', openForm);
+  if (h === 'ocio-seguro') return go('noche', openSafe);
+  if (!m) return;
+  const [, k, id] = m;
+  if (k === 'local' && byId(id)) go('explorar', () => openLocal(byId(id)));
+  else if (k === 'plan' && PL.find(p => p.id === id)) go('planes', () => openPlan(PL.find(p => p.id === id)));
+  else if (k === 'art' && AR.find(a => a.id === id)) go('revista', () => openArticle(AR.find(a => a.id === id)));
+  else if (k === 'lista' && LISTAS.find(x => x.id === id)) go('explorar', () => openList(LISTAS.find(x => x.id === id)));
+  else if (k === 'barrio') go('explorar', () => openList(null, id, `${L.filter(l => l.b === id).length} sitios en ${id}.`));
+  else if (k === 'pag' && +id >= 1 && +id <= PAGES) go('revista', () => openReader(+id - 1));
+  else if (k === 'grupo') go('planes', () => openGroup(id));
+}
+addEventListener('hashchange', () => setTimeout(deep, 0));
+
+/* ---------- 2 · aviso del último metro ---------- */
+const metroEnd = () => { const m = metroAt(nowHH()); if (!m.open || !m.end) return null; const d = new Date(); d.setSeconds(0, 0); return new Date(d.getTime() + m.m * 6e4) };
+function metroBanner() {
+  const b = $('#metrobar'); if (!b) return;
+  const end = metroEnd(), alarm = store.get('foco.metroAviso', 0), now = Date.now();
+  const left = end ? Math.round((end - now) / 6e4) : null;
+  const show = left !== null && left <= 30 && left >= 0;
+  b.hidden = !show;
+  if (show) b.querySelector('b').textContent = left <= 1 ? T('El último metro sale ya') : T('Último metro en') + ` ${left} min`;
+  if (alarm && now >= alarm && now - alarm < 30 * 6e4) {
+    store.set('foco.metroAviso', 0);
+    toast(T('Quedan 20 minutos para el último metro')); try { navigator.vibrate?.([300, 120, 300]) } catch {}
+    if ('Notification' in window && Notification.permission === 'granted' && navigator.serviceWorker) navigator.serviceWorker.ready.then(r => r.showNotification('FOCO · ' + T('Último metro'), { body: T('Quedan 20 minutos para el último metro'), icon: 'icons/icon-192.png', tag: 'metro' })).catch(() => {});
+  }
+}
+setInterval(metroBanner, 30000); document.addEventListener('visibilitychange', () => { if (!document.hidden) metroBanner() });
+function setMetroAlarm() {
+  const end = metroEnd();
+  if (!end) { toast(T('Hoy no hace falta: el metro no cierra o ya está cerrado')); return }
+  const at = end.getTime() - 20 * 6e4;
+  if (at <= Date.now()) { toast(T('Ya quedan menos de 20 minutos')); metroBanner(); return }
+  store.set('foco.metroAviso', at); track('metro-aviso');
+  if ('Notification' in window && Notification.permission === 'default' && !EMBED) Notification.requestPermission().catch(() => {});
+  const t = new Date(at); toast(`${T('Te avisaremos a las')} ${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`);
+}
+{
+  const _ov = openVolver;
+  openVolver = (...a) => {
+    _ov(...a);
+    const end = metroEnd(), alarm = store.get('foco.metroAviso', 0);
+    $('#sbody .mv')?.insertAdjacentHTML('afterend', `<div class="v12box">${end ? `<button type="button" class="btn" id="malarm">${alarm > Date.now() ? T('Aviso puesto: 20 min antes') : T('Avísame 20 min antes del último metro')}</button><p class="note">${T('El aviso salta con FOCO abierta o en segundo plano. Con el móvil bloqueado mucho rato, el sistema puede retrasarlo.')}</p>` : ''}<button type="button" class="btn ghost" id="vsafe">${T('Ocio seguro: ayuda y compartir ubicación')}</button></div>`);
+    $('#malarm')?.addEventListener('click', e => { setMetroAlarm(); e.target.textContent = T('Aviso puesto: 20 min antes') });
+    $('#vsafe').onclick = openSafe;
+  };
+}
+
+/* ---------- 4 · agenda: publicar un evento ---------- */
+const ESTILOS = ['Electrónica', 'Rock / indie', 'Jazz / soul', 'Latino', 'Pop / comercial', 'Hip hop', 'Flamenco', 'Acústico', 'DJ variado', 'Otro'];
+function openEventForm() {
+  const opts = [...L].sort((a, b) => a.n.localeCompare(b.n)).map(l => `<option value="${esc(l.id)}">${esc(l.n)}</option>`).join('');
+  openSheet(`<form class="f" id="fev" novalidate><h2 id="s-title">${T('Publica tu evento en FOCO')}</h2><p class="meta">${T('Gratis. Lo revisamos y sale en la agenda en 24–48 horas.')}</p>
+    <label for="ev-l">${T('Local')}<select id="ev-l" required><option value="">${T('Elige el local')}</option>${opts}<option value="otro">${T('Otro (escríbelo abajo)')}</option></select></label>
+    <label for="ev-t">${T('Nombre del evento')}<input id="ev-t" required maxlength="90"></label>
+    <div class="two"><label for="ev-f">${T('Fecha')}<input id="ev-f" type="date" required min="${dayKey(today)}"></label><label for="ev-h">${T('Hora')}<input id="ev-h" type="time" required></label></div>
+    <div class="two"><label for="ev-p">${T('Precio')}<input id="ev-p" placeholder="${T('Gratis, 10 €, 12–15 €…')}" maxlength="30"></label><label for="ev-s">${T('Música')}<select id="ev-s"><option value="">—</option>${ESTILOS.map(s => `<option>${esc(s)}</option>`).join('')}</select></label></div>
+    <label for="ev-u">${T('Enlace de entradas o información (opcional)')}<input id="ev-u" type="url" placeholder="https://"></label>
+    <label for="ev-d">${T('Descripción corta (opcional)')}<textarea id="ev-d" maxlength="280" rows="3"></textarea></label>
+    <label for="ev-c">${T('Tu email o teléfono (no se publica)')}<input id="ev-c" required maxlength="80" autocomplete="email"></label>
+    <input id="ev-hp" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px">
+    <button class="btn" type="submit">${T('Enviar evento')}</button><p class="note">${T('Solo usamos tu contacto para confirmar el evento.')}</p></form>`);
+  $('#fev').onsubmit = async e => {
+    e.preventDefault(); const v = id => $('#' + id).value.trim();
+    const d = { l: v('ev-l'), t: v('ev-t'), f: v('ev-f'), h: v('ev-h'), p: v('ev-p'), s: v('ev-s'), u: v('ev-u'), d: v('ev-d'), c: v('ev-c'), hp: v('ev-hp') };
+    if (!d.l || !d.t || !d.f || !d.h || !d.c) { toast(T('Faltan datos: local, nombre, fecha, hora y contacto')); return }
+    if (V12API) {
+      const r = await fetch(V12API + 'evento', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(d) }).catch(() => null);
+      if (r?.ok) { closeSheet(); toast(T('Recibido. Te avisamos cuando esté publicado.')); track('evento-envio', d.l); return }
+    }
+    const ln = byId(d.l)?.n || d.l;
+    location.href = `https://wa.me/${WA}?text=` + encodeURIComponent(`Evento para FOCO\n${d.t}\n${ln}\n${d.f} ${d.h}\n${d.p}${d.s ? ' · ' + d.s : ''}\n${d.u}\n${d.d}\nContacto: ${d.c}`);
+  };
+}
+$('#evpub')?.addEventListener('click', openEventForm);
+
+/* ---------- 5 · planes de grupo: los amigos votan las paradas ---------- */
+const GAPI = V12API ? V12API + 'grupo' : null;
+async function newGroup(t, ids, plan = '') {
+  ids = [...new Set(ids)].filter(byId).slice(0, 8);
+  if (ids.length < 2) { toast(T('Hacen falta al menos 2 sitios')); return }
+  if (!GAPI) { toast(T('Los planes de grupo funcionan en la app publicada')); return }
+  const r = await fetch(GAPI, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ t, c: ids, p: plan }) }).catch(() => null);
+  const j = r?.ok ? await r.json().catch(() => null) : null;
+  if (!j?.id) { toast(T('No se ha podido crear. Prueba otra vez.')); return }
+  track('grupo', 'nuevo'); const mine = store.get('foco.grupos', []); mine.unshift({ id: j.id, t }); store.set('foco.grupos', mine.slice(0, 10));
+  openGroup(j.id, true);
+}
+async function openGroup(id, fresh = false) {
+  if (!GAPI) { toast(T('Los planes de grupo funcionan en la app publicada')); return }
+  const r = await fetch(`${GAPI}/${encodeURIComponent(id)}?u=${uid}`).catch(() => null);
+  const g = r?.ok ? await r.json().catch(() => null) : null;
+  if (!g?.c) { toast(T('Este plan de grupo ya no existe')); return }
+  const mine = g.mio || {}, sc = id2 => (g.v?.[id2]?.[0] || 0) - (g.v?.[id2]?.[1] || 0);
+  const order = [...g.c].filter(byId).sort((a, b) => sc(b) - sc(a));
+  const top = order.filter(i => sc(i) > 0).slice(0, 3);
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Plan de grupo')}</span><h2 id="s-title">${esc(g.t)}</h2>
+    <p class="meta">${g.n || 0} ${T('personas han votado')} · ${T('vota sí o no en cada sitio')}</p>
+    ${fresh ? `<p class="note">${T('Envía el enlace al grupo: cada uno vota desde su móvil, sin registrarse.')}</p>` : ''}
+    <button type="button" class="btn" id="gshare"><svg><use href="#i-share"/></svg>${T('Enviar al grupo')}</button>
+    <div class="gvote">${order.map(i => { const l = byId(i), v = g.v?.[i] || [0, 0]; return `<div class="gv" data-gid="${esc(i)}"><button type="button" class="gl" data-l="${esc(i)}"><b>${esc(l.n)}</b><small>${esc(l.c)} · ${esc(l.b)}</small></button><button type="button" class="gb" data-gv="1" aria-pressed="${mine[i] === 1}" aria-label="${T('Sí')}: ${esc(l.n)}">👍 <span>${v[0]}</span></button><button type="button" class="gb" data-gv="-1" aria-pressed="${mine[i] === -1}" aria-label="${T('No')}: ${esc(l.n)}">👎 <span>${v[1]}</span></button></div>` }).join('')}</div>
+    <button type="button" class="btn ghost" id="gsend">${T('Guardar mi voto')}</button>
+    ${top.length >= 2 ? `<h3 class="sh">${T('Lo que gana ahora')}</h3><ol class="gtop">${top.map(i => `<li>${esc(byId(i).n)}</li>`).join('')}</ol><button type="button" class="btn" id="groute"><svg><use href="#i-route"/></svg>${T('Ver la ruta del grupo')}</button>` : `<p class="note">${T('Cuando haya votos, aquí sale la ruta ganadora.')}</p>`}
+    </div></div>`);
+  const votes = { ...mine };
+  $$('#sbody .gv').forEach(row => row.addEventListener('click', e => {
+    const b = e.target.closest('[data-gv]'); if (!b) return; const i = row.dataset.gid, v = +b.dataset.gv;
+    votes[i] = votes[i] === v ? 0 : v; $$('[data-gv]', row).forEach(x => x.setAttribute('aria-pressed', +x.dataset.gv === votes[i]));
+  }));
+  $('#gshare').onclick = () => share(g.t, T('Vota dónde vamos esta noche'), '#grupo-' + id);
+  $('#gsend').onclick = async () => {
+    const r2 = await fetch(`${GAPI}/${encodeURIComponent(id)}/voto`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ u: uid, v: votes }) }).catch(() => null);
+    if (r2?.ok) { toast(T('Voto guardado')); track('grupo', 'voto'); openGroup(id) } else toast(T('No se ha podido guardar el voto'));
+  };
+  $('#groute')?.addEventListener('click', () => { const p = { id: 'grupo-' + id, t: g.t, para: T('Grupo'), dur: '', precio: '', img: 'planes-para-dos', d: T('Elegido por el grupo'), paradas: top.map((i, n) => ({ l: i, h: `${n + 1}ª`, q: T('Elegido por el grupo') })) }; closeSheet(); onMap(() => showRoute(p)) });
+}
+{
+  const _op = openPlan;
+  openPlan = p => {
+    _op(p);
+    $('#sbody [data-route]')?.insertAdjacentHTML('afterend', `<button type="button" class="btn ghost" id="pgroup"><svg><use href="#i-heart"/></svg>${T('Votar con amigos')}</button>`);
+    $('#pgroup')?.addEventListener('click', () => {
+      const ids = p.paradas.map(s => s.l), extra = [];
+      p.paradas.forEach(s => { const a = byId(s.l); if (!a?.lat) return; const alt = L.find(x => !ids.includes(x.id) && !extra.includes(x.id) && x.lat && groupOf(x.c).id === groupOf(a.c).id && km(a, x) < .7); if (alt) extra.push(alt.id) });
+      newGroup(p.t, [...ids, ...extra], p.id);
+    });
+  };
+}
+
+/* ---------- 6 · idiomas: castellano, català, English (interfaz; los textos de la redacción siguen en castellano) ---------- */
+let LANG = store.get('foco.lang', '') || ((navigator.language || 'es').slice(0, 2) === 'ca' ? 'ca' : (navigator.language || 'es').slice(0, 2) === 'en' ? 'en' : 'es');
+const I18N = window.FOCO_I18N || { ca: {}, en: {}, re: { ca: [], en: [] } };
+function T(s) { return LANG === 'es' ? s : (I18N[LANG][s] ?? s) }
+const tx = s => { if (LANG === 'es') return null; const k = s.trim(); if (!k) return null; let o = I18N[LANG][k]; if (o == null) for (const [re, rep] of I18N.re[LANG]) if (re.test(k)) { o = k.replace(re, rep); break } return o == null ? null : s.replace(k, o) };
+const ORIG = new WeakMap();
+function trNode(n) {
+  if (n.nodeType === 3) { const p = n.parentNode; if (!p || /^(SCRIPT|STYLE|TEXTAREA)$/.test(p.nodeName) || p.closest?.('[data-notr]')) return; const src = ORIG.get(n) ?? n.nodeValue; const o = tx(src); if (o !== null) { if (!ORIG.has(n)) ORIG.set(n, src); if (n.nodeValue !== o) n.nodeValue = o } else if (LANG === 'es' && ORIG.has(n)) n.nodeValue = ORIG.get(n); return }
+  if (n.nodeType !== 1) return;
+  for (const a of ['aria-label', 'placeholder', 'title']) if (n.hasAttribute(a)) { const k = 'data-o-' + a, src = n.getAttribute(k) ?? n.getAttribute(a), o = tx(src); if (o !== null) { if (!n.hasAttribute(k)) n.setAttribute(k, src); n.setAttribute(a, o) } else if (LANG === 'es' && n.hasAttribute(k)) n.setAttribute(a, n.getAttribute(k)) }
+  for (const c of n.childNodes) trNode(c);
+}
+const trObs = new MutationObserver(ms => { if (LANG === 'es') return; trObs.disconnect(); for (const m of ms) { if (m.type === 'characterData') trNode(m.target); else m.addedNodes.forEach(trNode) } observeTr() });
+const observeTr = () => trObs.observe(document.body, { childList: true, subtree: true, characterData: true });
+function setLang(l) {
+  LANG = l; window.FOCO_LANG = l; store.set('foco.lang', l); document.documentElement.lang = l; track('idioma', l);
+  trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderFavs(); route();
+  $$('[data-lang]').forEach(b => b.setAttribute('aria-pressed', b.dataset.lang === l));
+}
+document.documentElement.lang = LANG; window.FOCO_LANG = LANG;
+observeTr();
+document.addEventListener('click', e => { const b = e.target.closest('[data-lang]'); if (b) setLang(b.dataset.lang) });
+
+/* ---------- 9 · ocio seguro ---------- */
+function openSafe() {
+  const tc = store.get('foco.confianza', '');
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Ocio seguro')}</span><h2 id="s-title">${T('Si algo va mal')}</h2>
+    <div class="safe">
+      <a class="sf urg" href="tel:112"><b>112</b><span>${T('Emergencias: policía, ambulancia, bomberos')}</span></a>
+      <a class="sf" href="tel:016"><b>016</b><span>${T('Violencia machista. Gratis, 24 horas, no aparece en la factura')}</span></a>
+      <a class="sf" href="tel:900900120"><b>900 900 120</b><span>${T('Línea contra la violencia machista de Catalunya, 24 horas')}</span></a>
+    </div>
+    <h3 class="sh">${T('Compartir dónde estoy')}</h3>
+    <label class="tc" for="tcn">${T('Contacto de confianza (se guarda solo en este móvil)')}<input id="tcn" inputmode="tel" placeholder="${T('Ej.: 600 000 000')}" value="${esc(tc)}"></label>
+    <div class="acts two"><button type="button" class="act" id="sloc"><svg><use href="#i-go"/></svg>${T('Enviar mi ubicación')}</button><button type="button" class="act" id="shome"><svg><use href="#i-heart"/></svg>${T('Ya estoy en casa')}</button></div>
+    <h3 class="sh">${T('Más ayuda')}</h3>
+    <div class="vlinks"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.farmaguia.net">${T('Farmacias de guardia')}</a><button type="button" class="btn ghost" id="svol">${T('¿Cómo vuelvo?')}</button></div>
+    <ul class="tips"><li>${T('Bebe agua entre copa y copa.')}</li><li>${T('No dejes tu vaso sin vigilar.')}</li><li>${T('Si alguien no está bien, no lo dejes solo y llama al 112.')}</li><li>${T('En fiestas de barrio, busca los puntos lila del Ayuntamiento.')}</li></ul>
+    <p class="note">${T('FOCO no guarda tu ubicación: se envía directamente desde tu móvil a quien tú elijas.')}</p></div></div>`);
+  track('ocio-seguro');
+  const num = () => { const v = $('#tcn').value.replace(/[^\d+]/g, ''); store.set('foco.confianza', $('#tcn').value.trim()); return v ? (v.startsWith('+') ? v.slice(1) : v.length === 9 ? '34' + v : v) : '' };
+  const send = txt => { const n = num(); if (n) location.href = `https://wa.me/${n}?text=${encodeURIComponent(txt)}`; else share('FOCO', txt, '') };
+  $('#shome').onclick = () => send(T('Ya he llegado a casa. ✔'));
+  $('#sloc').onclick = () => {
+    if (!navigator.geolocation || EMBED) { toast(T('Tu navegador no deja ver la ubicación')); return }
+    navigator.geolocation.getCurrentPosition(p => send(`${T('Estoy aquí')}: https://maps.google.com/?q=${p.coords.latitude.toFixed(5)},${p.coords.longitude.toFixed(5)}`), () => toast(T('No se ha podido obtener la ubicación')), { enableHighAccuracy: true, timeout: 12000 });
+  };
+  $('#svol').onclick = () => { closeSheet(); onMap(openVolver) };
+}
+
+/* ---------- 8 · estadísticas para el local + 11 · pasaporte de barrios ---------- */
+let sellos = store.get('foco.sellos', {});
+document.addEventListener('click', e => {
+  const a = e.target.closest('#sbody a.act'); if (!a) return; const id = $('#rvs')?.dataset.local; if (!id) return;
+  const h = a.getAttribute('href') || ''; track(h.startsWith('tel:') ? 'llamar' : /google\.com\/maps/.test(h) ? 'llegar' : /instagram/.test(h) ? 'instagram' : 'web', id);
+}, true);
+{
+  const _tf = toggleFav; toggleFav = id => { _tf(id); if (favs.has(id)) track('guardar', id) };
+  const _ol = openLocal;
+  openLocal = l => {
+    _ol(l); if (!l) return;
+    const s = sellos[l.id];
+    $('#sbody .acts')?.insertAdjacentHTML('afterend', `<button type="button" class="btn ghost sello" id="bsello" aria-pressed="${!!s}">${s ? `✔ ${T('Sellado en tu pasaporte')}` : T('Estoy aquí: sellar pasaporte')}</button>`);
+    $('#bsello').onclick = () => {
+      if (sellos[l.id]) { location.hash = 'guardados'; closeSheet(); return }
+      if (!l.lat || !navigator.geolocation || EMBED) { toast(T('Hace falta tu ubicación para sellar')); return }
+      navigator.geolocation.getCurrentPosition(p => {
+        const d = km({ lat: p.coords.latitude, lon: p.coords.longitude }, l);
+        if (d > .2) { toast(`${T('Tienes que estar en la puerta')} (${Math.round(d * 1000)} m)`); return }
+        sellos[l.id] = dayKey(new Date()); store.set('foco.sellos', sellos); track('sello', l.id);
+        $('#bsello').textContent = '✔ ' + T('Sellado en tu pasaporte'); $('#bsello').setAttribute('aria-pressed', 'true');
+        const n = L.filter(x => x.b === l.b), got = n.filter(x => sellos[x.id]).length; toast(`${T('Sello de')} ${l.b}: ${got}/${n.length}`);
+      }, () => toast(T('No se ha podido obtener la ubicación')), { enableHighAccuracy: true, timeout: 12000 });
+    };
+  };
+}
+function passport() {
+  const bs = Object.entries(L.reduce((o, l) => (l.b !== 'Barcelona' && (o[l.b] = o[l.b] || []).push(l), o), {})).sort((a, b) => b[1].length - a[1].length);
+  const mk = dayKey(new Date()).slice(0, 7), mes = Object.values(sellos).filter(d => d.startsWith(mk)).length, tot = Object.keys(sellos).length;
+  const done = bs.filter(([, a]) => a.some(l => sellos[l.id])).length;
+  return `<section class="pass"><h3 class="sh">${T('Pasaporte de barrios')}<small>${done}/${bs.length}</small></h3>
+    <p class="note">${T('Toca «Estoy aquí» en la ficha de un local cuando estés en la puerta y ganas el sello de su barrio.')}</p>
+    <div class="reto"><b>${T('Reto del mes')}</b><span>${T('3 sitios nuevos')}: ${Math.min(mes, 3)}/3</span><i style="--p:${Math.min(mes, 3) / 3 * 100}%"></i></div>
+    <div class="stamps">${bs.map(([b, a]) => { const g = a.filter(l => sellos[l.id]).length; return `<button type="button" class="stamp${g ? ' on' : ''}" data-mapb="${esc(b)}"><b>${esc(b)}</b><small>${g}/${a.length}</small></button>` }).join('')}</div>
+    <p class="note">${tot} ${T('sellos en total')}. ${T('Se guardan solo en este móvil.')}</p></section>`;
+}
+{
+  const _rf = renderFavs;
+  renderFavs = () => {
+    _rf();
+    const gs = store.get('foco.grupos', []);
+    $('#favs').insertAdjacentHTML('beforeend', `${favs.size >= 2 ? `<button type="button" class="btn ghost" id="fgroup">${T('Votar con amigos entre mis guardados')}</button>` : ''}
+      ${gs.length ? `<h3 class="sh">${T('Tus planes de grupo')}</h3><div>${gs.map(g => `<button type="button" class="drow" data-grp="${esc(g.id)}"><span><b>${esc(g.t)}</b><small>${T('Ver votos')}</small></span></button>`).join('')}</div>` : ''}
+      ${passport()}
+      <section class="card prefs"><h3>${T('Idioma')}</h3><div class="seg">${[['es', 'Castellano'], ['ca', 'Català'], ['en', 'English']].map(([k, n]) => `<button type="button" class="chip" data-lang="${k}" aria-pressed="${LANG === k}" data-notr>${n}</button>`).join('')}</div>
+      <p class="note">${T('Cambia los menús y botones. Los artículos y fichas están en castellano.')}</p></section>
+      <section class="card priv"><h3>${T('Tu privacidad')}</h3><p>${T('FOCO no usa cookies ni rastreadores de terceros. Contamos visitas de forma anónima, sin guardar tu IP. Tus guardados, sellos e idioma se quedan en tu móvil.')}</p><a class="btn ghost" href="privacidad.html">${T('Política de privacidad')}</a></section>
+      <section class="card"><h3>${T('¿Tienes un evento?')}</h3><p>${T('Publícalo gratis en la agenda de FOCO.')}</p><button type="button" class="btn ghost" id="fevpub">${T('Publicar evento')}</button><p class="note"><a href="informe/">${T('Informe de la noche de Barcelona')}</a></p></section>`);
+    $('#fgroup')?.addEventListener('click', () => newGroup(T('Nuestra noche'), [...favs]));
+    $('#fevpub').onclick = openEventForm;
+    $$('#favs [data-grp]').forEach(b => b.onclick = () => openGroup(b.dataset.grp));
+  };
+}
+$('#metrobar button')?.addEventListener('click', () => onMap(openVolver));
+
+load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

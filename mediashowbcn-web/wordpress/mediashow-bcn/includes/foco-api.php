@@ -8,7 +8,7 @@
 defined( 'ABSPATH' ) || exit;
 
 const MSB_FOCO_DATOS  = array( 'locales', 'eventos', 'planes', 'articulos', 'noticias', 'metro', 'anuncios' );
-const MSB_FOCO_EVENTS = array( 'vista', 'qr', 'local', 'plan', 'articulo', 'noticia', 'volver', 'anuncio', 'anunciate', 'compartir', 'noche-en-vivo', 'descarga' );
+const MSB_FOCO_EVENTS = array( 'vista', 'qr', 'local', 'plan', 'articulo', 'noticia', 'volver', 'anuncio', 'anunciate', 'compartir', 'noche-en-vivo', 'descarga', 'llamar', 'llegar', 'instagram', 'web', 'guardar', 'sello', 'grupo', 'idioma', 'ocio-seguro', 'metro-aviso', 'evento-envio' );
 
 /* Freno por visitante sin guardar su IP: solo un resumen con sal que caduca en una hora. */
 function msb_foco_freno( $tipo, $max ) {
@@ -35,7 +35,11 @@ add_action(
 					'callback'            => function () use ( $nombre ) {
 						$f    = msb_foco_app_dir() . 'data/' . $nombre . '.json';
 						$data = is_readable( $f ) ? json_decode( (string) file_get_contents( $f ), true ) : null; // phpcs:ignore WordPress.WP.AlternativeFunctions
-						$res  = rest_ensure_response( is_array( $data ) ? $data : array() );
+						$data = is_array( $data ) ? $data : array();
+						if ( 'eventos' === $nombre ) {
+							$data = array_merge( $data, msb_foco_eventos_ok() );
+						}
+						$res  = rest_ensure_response( $data );
 						$res->header( 'Cache-Control', 'public, max-age=300' );
 						return $res;
 					},
@@ -171,6 +175,17 @@ function msb_foco_stats_page() {
 		'compartir'     => 'Veces compartido',
 		'noche-en-vivo' => '«La noche en vivo» abierta',
 		'descarga'      => 'Clics en descargar la app',
+		'llamar'        => 'Llamadas a un local',
+		'llegar'        => '«Cómo llegar» a un local',
+		'instagram'     => 'Visitas a Instagram de un local',
+		'web'           => 'Visitas a la web de un local',
+		'guardar'       => 'Sitios guardados',
+		'sello'         => 'Sellos del pasaporte',
+		'grupo'         => 'Planes de grupo (nuevos y votos)',
+		'idioma'        => 'Cambios de idioma',
+		'ocio-seguro'   => '«Ocio seguro» abierto',
+		'metro-aviso'   => 'Avisos de último metro',
+		'evento-envio'  => 'Eventos enviados por el público',
 		'origen'        => 'Visitas por origen (utm_source)',
 	);
 	echo '<div class="wrap"><h1>FOCO · Estadísticas</h1><p>Contadores anónimos de la app FOCO: sin cookies, sin IP y sin datos personales. ';
