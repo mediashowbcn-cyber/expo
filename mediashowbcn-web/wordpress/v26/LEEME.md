@@ -20,3 +20,7 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 
 ## 26.0.1
 - Corrige el mapa: los locales no se pintaban («Invalid array length») porque el agrupado de pines usaba un zoom decimal (13.6). Ahora 13.
+
+## 26.0.3 (sobre 26.0.2)
+- La página de Herramientas «FOCO · v25» pasa a llamarse «FOCO · Estadísticas y avanzado» (título, menú y textos de los correos). La dirección sigue siendo tools.php?page=foco-v25 para no romper enlaces.
+- El zip incluye app/descargar/FOCO-Barcelona-v9.apk.

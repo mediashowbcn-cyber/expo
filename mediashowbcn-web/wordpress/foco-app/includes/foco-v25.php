@@ -125,7 +125,7 @@ function foco25_aprobar_link($r) {
   header('Content-Type: text/html; charset=utf-8');
   if (!$found || !hash_equals($found['tok'], $t)) { echo '<p style="font:18px system-ui;padding:24px">Este enlace ya se usó o no es válido.</p>'; exit; }
   $ok = foco25_decidir($id, ($r['a'] ?? '') === '1');
-  echo '<meta name="viewport" content="width=device-width"><p style="font:20px system-ui;padding:24px">' . (($r['a'] ?? '') === '1' ? ($ok ? '✔ Publicado en la agenda de FOCO.' : 'No se ha podido guardar. Inténtalo desde Herramientas › FOCO v25.') : '✕ Rechazado.') . '</p>'; exit;
+  echo '<meta name="viewport" content="width=device-width"><p style="font:20px system-ui;padding:24px">' . (($r['a'] ?? '') === '1' ? ($ok ? '✔ Publicado en la agenda de FOCO.' : 'No se ha podido guardar. Inténtalo desde Herramientas › FOCO · Estadísticas y avanzado.') : '✕ Rechazado.') . '</p>'; exit;
 }
 /* 10 · feed abierto de la agenda (iCal y JSON) */
 function foco25_feed($r) {
@@ -213,7 +213,7 @@ function foco25_local($r) {
     if (!empty($d['nuevo_usuario']) && count($x['usuarios'] ?? []) < 5) $x['usuarios'][] = ['n' => foco25_s($d['nuevo_usuario'], 30), 'k' => substr(wp_generate_password(24, false, false), 0, 16)];
     if (isset($d['quitar_usuario'])) $x['usuarios'] = array_values(array_filter($x['usuarios'] ?? [], function ($u) use ($d) { return $u['k'] !== $d['quitar_usuario']; }));
     $loc[$id] = $x; foco25_set('loc', $loc);
-    if (!empty($d['hor']) || !empty($d['acc'])) wp_mail(foco25_admin_mail(), 'FOCO · Cambio de ficha para revisar: ' . $L[$id]['n'], 'Revisa en Herramientas › FOCO v25 › Locales.');
+    if (!empty($d['hor']) || !empty($d['acc'])) wp_mail(foco25_admin_mail(), 'FOCO · Cambio de ficha para revisar: ' . $L[$id]['n'], 'Revisa en Herramientas › FOCO · Estadísticas y avanzado › Locales.');
   }
   $c = foco25_get('cont', []); $sem = [];
   foreach (array_slice($c, -8, null, true) as $w => $e) { $row = ['semana' => $w]; foreach (['local', 'guardar', 'llegar', 'llamar', 'qr', 'chollo', 'reserva'] as $ev) $row[$ev] = $e[$ev][$id] ?? 0; $sem[] = $row; }
@@ -259,8 +259,8 @@ add_action('foco25_hora', function () { // 4 · importar la hoja de cálculo de 
   foco25_set('sheet_seen', array_slice($seen, -2000, null, true)); foco25_set('eventos_q', array_slice($q, -300));
 });
 
-/* ---------- 91, 96 · panel interno y gestor de contenidos (Herramientas › FOCO v25) ---------- */
-add_action('admin_menu', function () { add_management_page('FOCO · v25', 'FOCO · v25', 'manage_options', 'foco-v25', 'foco25_admin'); });
+/* ---------- 91, 96 · panel interno y gestor de contenidos (Herramientas › FOCO · Estadísticas y avanzado) ---------- */
+add_action('admin_menu', function () { add_management_page('FOCO · Estadísticas y avanzado', 'FOCO · Estadísticas y avanzado', 'manage_options', 'foco-v25', 'foco25_admin'); });
 function foco25_admin() {
   if (!current_user_can('manage_options')) return;
   $tab = sanitize_key($_GET['tab'] ?? 'hoy'); $msg = '';
@@ -276,7 +276,7 @@ function foco25_admin() {
   }
   $L = foco25_locales(); $q = foco25_get('eventos_q', []); $c = foco25_get('cont', []); $w = gmdate('o-W');
   $tabs = ['hoy' => 'Hoy', 'eventos' => 'Eventos (' . count($q) . ')', 'comunidad' => 'Comunidad', 'locales' => 'Locales', 'config' => 'Chollos y config', 'contenido' => 'Contenidos', 'errores' => 'Errores', 'ajustes' => 'Ajustes'];
-  echo '<div class="wrap"><h1>FOCO v25</h1>' . ($msg ? '<div class="notice notice-success"><p>' . esc_html($msg) . '</p></div>' : '') . '<nav class="nav-tab-wrapper">';
+  echo '<div class="wrap"><h1>FOCO · Estadísticas y avanzado</h1>' . ($msg ? '<div class="notice notice-success"><p>' . esc_html($msg) . '</p></div>' : '') . '<nav class="nav-tab-wrapper">';
   foreach ($tabs as $k => $t) echo '<a class="nav-tab' . ($tab === $k ? ' nav-tab-active' : '') . '" href="?page=foco-v25&tab=' . $k . '">' . esc_html($t) . '</a>';
   echo '</nav><div style="max-width:1100px;margin-top:16px">';
   $nonce = wp_nonce_field('foco25', '_wpnonce', true, false);
