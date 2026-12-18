@@ -3,6 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
+- 2026-12-18 · Claude · FOCO · App 26.0.1 · SUBIDO (con el sí de Félix): menú Hoy · Mapa · Chollos · Revista · Tú, pestaña Chollos, mapa «Tu ciudad» con barrios, agrupado de pines y panel FOCO › Redacción (26.0.0 no se subió: mapa sin locales) · Félix: vaciar caché de Jetpack Boost y probar en el móvil
 - 2026-12-18 · Claude · 7.43.3 · SUBIDO (con el sí de Félix): compresión gzip, http→https, Dirección de WordPress en https y sitemap de Yoast en https · Félix: reenviar sitemap en Search Console; vaciar caché de Jetpack Boost (la portada y /presupuesto/ por http salen de la caché vieja)
 - 2026-12-18 · Claude · FOCO · App 25.0.1 · SUBIDO (con el sí de Félix): título limpio de cada página al escanear su QR; 42 QR de la revista en foco/qr-paginas-n01/ · —
 - 2026-12-18 · Claude · 7.42.0 + FOCO · App 25.0.0 + FOCO · Recursos 1.0.0 · SUBIDO (con el sí de Félix): la app FOCO v25 pasa a dos plugins propios; incluye la 7.41.1 · probar envío real de evento, email de aprobación y Herramientas › FOCO · v25
