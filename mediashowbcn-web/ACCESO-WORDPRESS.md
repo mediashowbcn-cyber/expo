@@ -22,6 +22,11 @@ Sirve para: leer y editar páginas, entradas, medios, menús, ajustes, productos
    - Editar una página: `POST /wp-json/wp/v2/pages/<id>` con JSON `{"content":"…"}`.
    - Subir una imagen: `POST /wp-json/wp/v2/media` con el archivo.
    - Productos: `/wp-json/wc/v3/products` (mismo usuario y contraseña de aplicación).
+   - **Nota IONOS (desde plugin 7.41.1):** Apache en IONOS recorta la cabecera `Authorization`. Si `-u` devuelve `401 rest_not_logged_in`, envía la cabecera alternativa `X-WP-Authorization` (solo sobre HTTPS hacia `/wp-json/`):
+     ```bash
+     AUTH_B64=$(printf '%s:%s' "$WP_USER" "$WP_APP_PASSWORD" | base64 | tr -d '\n')
+     curl -s -H "X-WP-Authorization: Basic $AUTH_B64" "$WP_URL/wp-json/wp/v2/users/me"
+     ```
 5. Para quitar el acceso: borra esa contraseña de aplicación en el perfil. No afecta a la contraseña normal.
 
 **Antes de editar una página:** lee la versión actual, cambia solo la sección pedida y conserva el resto. Muchas páginas las pinta el plugin (portada, revista, presupuesto, contacto…): esas se cambian en el código del plugin, no en el editor.

@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.41.1 (2026-12-18)
+- API REST en IONOS: añade `includes/rest-auth.php` para leer credenciales Basic desde `X-WP-Authorization` (o `HTTP_AUTHORIZATION`/`REDIRECT_HTTP_AUTHORIZATION`) solo en peticiones HTTPS a `/wp-json/`, sin tocar `.htaccess`. Resuelve el `401 rest_not_logged_in` cuando Apache recorta la cabecera `Authorization`.
+
 ## 7.41.0
 - App FOCO v12: castellano, catalán e inglés; enlaces directos (#local-ID, #plan-ID…); sellos; ocio seguro; aviso de último metro; página de privacidad.
 - Eventos del público: POST /foco/v1/evento guarda en una bandeja (máx. 300) y avisa por email. Se aprueban o descartan en Herramientas › FOCO · Eventos; los aprobados salen en /eventos sin el contacto.
