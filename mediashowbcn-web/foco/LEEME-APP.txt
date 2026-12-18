@@ -1,0 +1,69 @@
+# FOCO App · cómo instalarla en mediashowbcn.com
+
+1. Copiar la carpeta de la app (todo menos `wordpress/`) al plugin, por ejemplo en `assets/foco/app/`, y servirla en **/revista/app/**.
+2. Incluir `foco-app-api.php` desde el plugin (`require_once`).
+3. En el HTML servido, antes de `app.js`:
+   `<script>window.FOCO_API='/wp-json/foco/v1/';window.FOCO_LEAD_URL='/wp-json/foco/v1/lead';</script>`
+4. Engancharse a `foco_app_lead` para crear la ficha en «Clientes y solicitudes» con canal «App FOCO» y avisar por correo.
+5. Importar los locales una vez: `wp eval 'foco_app_import(WP_PLUGIN_DIR."/mediashow-bcn/assets/foco/app/data/locales.json");'`
+6. Los eventos se cargan en el escritorio, en **FOCO · Agenda** (fecha AAAA-MM-DD, hora HH:MM, local_id = slug del local). Si no hay eventos, la app muestra la agenda de muestra marcada «Ejemplo».
+7. `sw.js` y `manifest.webmanifest` deben servirse desde la misma carpeta que `index.html`, para que se pueda instalar y funcione sin conexión.
+
+Formato de la API: idéntico a `data/locales.json` y `data/eventos.json`.
+
+## Novedades v2
+8. Copiar `wordpress/planes.json` junto a `foco-app-api.php` (lo sirve `GET /wp-json/foco/v1/planes`).
+9. Reseñas: `GET /wp-json/foco/v1/resenas?local=<slug>` y `POST` (local, s 1-5, n, t). Entran como comentarios de tipo `foco_resena` **pendientes**: se aprueban en Escritorio › Comentarios. Límite: 5 por IP y hora.
+10. El mapa (`map/bcn.pmtiles`, 8,5 MB, OpenStreetMap vía Protomaps) y las librerías (`lib/`) van dentro de la app: no dependen de servicios externos ni de claves.
+11. Atribución obligatoria del mapa: «© OpenStreetMap · Protomaps» (ya aparece en el mapa).
+
+## Novedades v8 · Estadísticas sin cookies
+12. La app envía contadores anónimos a `POST /wp-json/foco/v1/hit` (solo cuando corre en WordPress, con window.FOCO_API).
+    No usa cookies ni guarda IP: por eso no necesita banner de consentimiento (revisarlo igualmente con la gestoría).
+13. Se consultan en Escritorio › Herramientas › FOCO · Estadísticas (7/30/90/365 días y CSV).
+14. Los QR de la revista llevan ?utm_source=revista&utm_medium=qr&utm_content=<sección>: cada escaneo cuenta como «Entrada desde QR».
+
+15. v9 · APK Android y página de descarga
+   - Nueva carpeta descargar/ (página /revista/app/descargar/ y el APK FOCO-Barcelona-v9.apk).
+     En el artefacto el APK va en base64: descargar/FOCO-Barcelona-v9.apk.b64.txt → decodificar
+     (base64 -d) a descargar/FOCO-Barcelona-v9.apk. sha256 del APK: c3fdef5d7c6f102a90c4a962f48eb4c35f50738b1e56690631b9614bc1e20d90
+     El servidor debe servir .apk con tipo application/vnd.android.package-archive.
+   - Para que el APK abra la app a pantalla completa (sin barra de Chrome), publicar este archivo
+     EXACTAMENTE en https://mediashowbcn.com/.well-known/assetlinks.json (tipo application/json):
+     ver descargar-assetlinks.json en la raíz del paquete. Sin él, el APK funciona pero con barra de dirección.
+   - Si más adelante se sube a Google Play con «Firma de apps de Google Play», añadir también
+     la huella SHA-256 que da Play Console al mismo assetlinks.json.
+   - Nuevo evento de estadísticas: «descarga» (ya añadido a FOCO_STATS_EVENTS).
+   - app.css?v=9 y app.js?v=9: cada versión pide sus propios archivos y el sw descarga sin caché.
+
+16. v10 · Carga mucho más rápida
+   - El mapa ya no se descarga entero (11 MB). La app pide solo los trozos que se ven
+     (HTTP Range) de map/bcn.pmtiles. Crear ese archivo en el servidor:
+       base64 -d map/bcn.pmtiles.txt > map/bcn.pmtiles   (sha256 debe empezar por el de abajo)
+     Mantener también bcn.pmtiles.txt: es la reserva si algo falla.
+   - El servidor debe responder 206 a «Range: bytes=…» en .pmtiles (ya lo hace con .txt).
+   - sw.js (foco-app-v10) ya no guarda el mapa al instalarse y deja pasar las peticiones Range y .apk.
+   - index.html pide app.css?v=10 y app.js?v=10.
+   - Recomendado: activar compresión gzip/brotli para .js .css .json .txt .svg (hoy solo el HTML va comprimido).
+b5f9cb71995a
+
+17. v11 · Mapa nuevo (incluye la v10)
+   - Iconos por tipo de sitio con su nombre, sin círculos con números (sin «cluster»).
+   - Metro oculto de inicio: botón «Metro» con texto (preferencia en localStorage foco.capas2).
+   - Botones: Dónde estoy · Metro · Más. «Más» contiene ¿Cómo vuelvo?, Sorpréndeme, Vista 3D,
+     A pie, filtros y brújula.
+   - La lista de abajo muestra solo lo que se ve en el mapa; un toque abre la ficha.
+   - Modo plan: mapa oscurecido, paradas con hora y nombre, ficha de cada parada con
+     «Cómo llegar» y «Siguiente parada».
+   - index.html: ?v=11 (conservar la línea window.FOCO_API). sw: foco-app-v11.
+
+18. v12 · las 12 mejoras (diciembre 2026)
+   Archivos de la app: index.html, app.js, app.css, sw.js (foco-app-v12), i18n.js (nuevo), privacidad.html (nuevo),
+   panel/index.html + panel/insignia.svg (nuevo), informe/index.html (nuevo).
+   PHP: wordpress/foco-app-v12.php.txt → guardar como foco-app-v12.php e incluirlo desde el plugin (require_once).
+   En foco-app-api.php, añadir a FOCO_STATS_EVENTS:
+     'llamar','llegar','instagram','web','guardar','sello','grupo','idioma','ocio-seguro','metro-aviso','evento-envio'
+   Rutas nuevas: POST evento · POST grupo · GET grupo/{id} · POST grupo/{id}/voto · GET panel · GET informe.
+   Enlaces de panel para cada local: Herramientas › FOCO · Paneles.
+   Enlaces directos: #local-ID #plan-ID #art-ID #lista-ID #barrio-X #pag-N #agenda #anunciate #ocio-seguro #grupo-ID.
+   Los QR de la revista (carpeta qr/) ya apuntan a reportaje, top 10, lista de cenar, agenda y anúnciate.
