@@ -1,9 +1,9 @@
-# FOCO · App 26.0.0
+# FOCO · App 26.0.1
 
 Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
 
 ## Instalar
-Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.0.zip` › «Reemplazar la versión actual».
+Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemplazar la versión actual».
 
 ## Qué trae
 - Menú nuevo (Hoy · Mapa · Chollos · Revista · Tú) y menú lateral por grupos en el ordenador.
@@ -17,3 +17,6 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.0.zip` › «Reemp
 2. `/revista/app/data/barris.json` responde 200.
 3. Escritorio › FOCO › Redacción abre; crear un chollo de prueba, verlo en la pestaña Chollos y borrarlo.
 4. `/wp-json/foco/v26/admin/estado` sin sesión responde 401.
+
+## 26.0.1
+- Corrige el mapa: los locales no se pintaban («Invalid array length») porque el agrupado de pines usaba un zoom decimal (13.6). Ahora 13.

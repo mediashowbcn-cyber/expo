@@ -9,7 +9,7 @@
  */
 if (!defined('ABSPATH')) exit;
 
-const FOCO26_VER = '26.0.0';
+const FOCO26_VER = '26.0.1';
 const FOCO26_CAP = 'edit_pages';
 const FOCO26_COLS = ['locales', 'noticias', 'chollos', 'planes', 'anuncios', 'destacados', 'eventos'];
 

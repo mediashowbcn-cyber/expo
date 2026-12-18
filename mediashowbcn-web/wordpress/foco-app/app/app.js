@@ -607,7 +607,7 @@ async function initMap() {
       const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
       map.addLayer({ id: 'edificios-3d', type: 'fill-extrusion', source: 'protomaps', 'source-layer': 'buildings', minzoom: 14.5,
         paint: { 'fill-extrusion-color': '#45434c', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, .85] } }, lbl);
-      addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterMaxZoom: 13.6, clusterRadius: 42 });
+      addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterMaxZoom: 13, clusterRadius: 42 });
       map.addLayer({ id: 'cl', type: 'circle', source: 'v', filter: ['has', 'point_count'], paint: { 'circle-color': '#E65837', 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 26], 'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(230,88,55,.35)' } });
       map.addLayer({ id: 'cl-n', type: 'symbol', source: 'v', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 13 }, paint: { 'text-color': '#fff' } });
       // v11: iconos por tipo de sitio con su nombre; si se pisan, el mapa esconde los menos importantes (FOCO primero)
