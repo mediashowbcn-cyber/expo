@@ -1,0 +1,10 @@
+# Bitácora compartida
+
+Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
+Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
+
+- 2026-12-18 · Claude · — · Kit para Antigravity (CONTEXTO-PROYECTO, DELEGACION, ACCESO-WORDPRESS, GEMINI.md, .agent/, foco/) · —
+- 2026-12-18 · Claude · 7.41.0 · SUBIDO: app FOCO v12 (idiomas, eventos del público, grupos, paneles, informe) · probar un envío real de evento
+- 2026-12-17 · Claude · 7.40.0 · SUBIDO: app v11, mapa más claro · —
+- 2026-12-17 · Claude · 7.39.0 · SUBIDO: app v10, mapa por trozos (PMTiles) · —
+- PENDIENTE DE FÉLIX: https (3 cambios), compresión gzip/brotli, slot de AdSense, pago IONOS antes del 22/12, datos del render 3D
