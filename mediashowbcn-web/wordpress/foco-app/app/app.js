@@ -1486,7 +1486,7 @@ async function bienvenidaRevista(p) {
   const rv = REV || await need('revista-n01'); const pg = rv?.find(x => x.p === p); if (!pg) return;
   const ls = pg.l.map(byId).filter(Boolean), me = await whereAmI();
   const near = me && ls.length ? ls.filter(l => l.lat).sort((a, b) => km(me, a) - km(me, b))[0] : null;
-  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Vienes de la revista')} · p. ${p}</span><h2 id="s-title">${esc(pg.x.split(/\s0?1\s/)[0].slice(0, 60))}</h2>
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Vienes de la revista')} · p. ${p}</span><h2 id="s-title">${esc(pg.h || pg.x.split(/\s0?1\s/)[0].slice(0, 60))}</h2>
     ${near ? `<p class="mv ok">${T('El más cercano')}: <b>${esc(near.n)}</b> · ${walk(me, near)} min ${T('andando')}</p>` : ''}
     ${ls.length ? `<h3 class="sh">${T('En esta página')}</h3>${ls.map(l => `<button type="button" class="drow" data-l="${esc(l.id)}"><span><b>${esc(l.n)}</b><small>${esc(l.c)} · ${esc(l.b)}${me && l.lat ? ' · ' + walk(me, l) + ' min' : ''}</small></span></button>`).join('')}` : ''}
     <div class="acts two"><button type="button" class="act" id="bw-read"><svg><use href="#i-book"/></svg>${T('Leer la página')}</button><button type="button" class="act" id="bw-map"><svg><use href="#i-map"/></svg>${T('Ver en el mapa')}</button></div>
@@ -1499,7 +1499,7 @@ function openIndice() {
   const rv = REV || [];
   openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">FOCO Nº 01</span><h2 id="s-title">${T('Índice y buscador')}</h2>
     <label class="srch25"><span class="vh">${T('Buscar en la revista')}</span><input id="rv-q" type="search" placeholder="${T('Busca un local, un barrio, una palabra…')}"></label>
-    <div id="rv-res">${rv.filter(x => !/^Espacio publicitario/.test(x.t)).map(x => `<button type="button" class="drow" data-rp="${x.p}"><span><b>p. ${x.p} · ${esc(x.t.slice(0, 48))}</b></span></button>`).join('')}</div></div></div>`);
+    <div id="rv-res">${rv.filter(x => !/^Espacio publicitario/.test(x.t)).map(x => `<button type="button" class="drow" data-rp="${x.p}"><span><b>p. ${x.p} · ${esc(x.h || x.t.slice(0, 48))}</b></span></button>`).join('')}</div></div></div>`);
   $('#rv-q').oninput = () => {
     const q = $('#rv-q').value.trim().toLowerCase(); if (q.length < 2) return;
     const hits = rv.filter(x => x.x.toLowerCase().includes(q)).map(x => { const i = x.x.toLowerCase().indexOf(q); return `<button type="button" class="drow" data-rp="${x.p}"><span><b>p. ${x.p}</b><small>…${esc(x.x.slice(Math.max(0, i - 40), i))}<mark>${esc(x.x.slice(i, i + q.length))}</mark>${esc(x.x.slice(i + q.length, i + q.length + 60))}…</small></span></button>` });
