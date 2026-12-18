@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Panel del local · FOCO</title>
+<style>
+@font-face{font-family:"Bebas Neue";src:url(../fonts/bebas-neue.woff2) format("woff2")}@font-face{font-family:"Work Sans";src:url(../fonts/work-sans.woff2) format("woff2");font-weight:300 800}
+:root{--bg:#1B1A1F;--bg2:#26252B;--ink:#F6F2EA;--mute:#B2ACA3;--line:#3A3940;--o:#E65837}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Work Sans",system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:24px 18px 80px}h1{font:400 44px/1 "Bebas Neue",Impact,sans-serif;margin:0 0 4px}h2{font:400 28px/1 "Bebas Neue",Impact,sans-serif;margin:28px 0 10px;color:var(--o)}
+.card{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}small,.m{color:var(--mute)}
+label{display:block;margin:10px 0}input,textarea,select{width:100%;background:#111015;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px;font:inherit;min-height:44px}
+button,.b{display:inline-flex;align-items:center;gap:6px;background:var(--o);color:#fff;border:0;border-radius:999px;padding:10px 18px;font:600 15px "Work Sans",sans-serif;cursor:pointer;min-height:44px;text-decoration:none}.g{background:transparent;border:1px solid var(--line);color:var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px}td,th{padding:6px;border-bottom:1px solid var(--line);text-align:left}
+.k{font-size:34px;font:400 40px "Bebas Neue",sans-serif}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
+.hor{display:grid;grid-template-columns:90px 1fr;gap:6px;align-items:center}
+#kit{display:none}
+@media print{body{background:#fff;color:#000}main>*:not(#kit){display:none!important}#kit{display:block!important}}
+.kit{width:190mm;margin:0 auto;font-family:"Work Sans",sans-serif;color:#1B1A1F}.kit .p{border:2px solid #1B1A1F;border-radius:6mm;padding:10mm;margin-bottom:8mm;display:flex;gap:10mm;align-items:center;break-inside:avoid}.kit h3{font:400 40px "Bebas Neue",sans-serif;margin:0}.kit .q{width:55mm;height:55mm}
+</style></head><body><main>
+<h1>Panel del local</h1><p class="m" id="who">Cargando…</p>
+<div id="app"></div>
+<div id="kit"></div>
+</main>
+<script src="../lib/qrcode.js"></script>
+<script>
+const Q = new URLSearchParams(location.search), ID = Q.get('l') || '', K = Q.get('k') || '', API = '/wp-json/foco/v25/local/' + encodeURIComponent(ID) + '?k=' + encodeURIComponent(K);
+const $ = s => document.querySelector(s), esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DIAS = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'], APP = location.origin + '/revista/app/';
+const qr = (txt, px = 6) => { const q = qrcode(0, 'M'); q.addData(txt); q.make(); return q.createSvgTag({ cellSize: px, margin: 2, scalable: true }) };
+async function load() {
+  const r = await fetch(API).then(r => r.ok ? r.json() : null).catch(() => null);
+  if (!r) { $('#who').textContent = 'Enlace no válido. Pide tu enlace a FOCO por WhatsApp: 615 78 20 87.'; return }
+  const f = r.ficha || {}, l = r.local, s = r.semanas || [], last = s[s.length - 1] || {}, b = r.barrio || {};
+  $('#who').innerHTML = `<b>${esc(l.n)}</b> · ${esc(l.c)} · ${esc(l.b)}`;
+  const hor = f.hor_ok || f.hor_pend || {};
+  $('#app').innerHTML = `
+  <h2>Tu semana</h2><div class="row">${[['local', 'Visitas a tu ficha'], ['guardar', 'Guardados'], ['llegar', '«Cómo llegar»'], ['llamar', 'Llamadas'], ['qr', 'QR'], ['chollo', 'Clics en tu oferta']].map(([k, t]) => `<div class="card"><div class="k">${last[k] || 0}</div><small>${t}</small></div>`).join('')}</div>
+  ${b.pct !== null && b.pct !== undefined ? `<p class="card">Esta semana tu ficha tuvo <b>${b.pct >= 0 ? '+' : ''}${b.pct} %</b> de visitas respecto a la media de <b>${esc(b.b)}</b>. <small>Solo se compara con la media: no se muestran datos de otros locales.</small></p>` : ''}
+  <details class="card"><summary>Últimas 8 semanas</summary><table><tr><th>Semana</th><th>Ficha</th><th>Guard.</th><th>Llegar</th><th>Llamar</th><th>QR</th></tr>${s.map(x => `<tr><td>${esc(x.semana)}</td><td>${x.local}</td><td>${x.guardar}</td><td>${x.llegar}</td><td>${x.llamar}</td><td>${x.qr}</td></tr>`).join('')}</table></details>
+  <h2>Esta noche</h2><div class="card"><label><input type="checkbox" id="hueco" style="width:auto;min-height:0" ${f.hueco === new Date().toISOString().slice(0, 10) ? 'checked' : ''}> <b>Hoy hay hueco</b>: tengo sitio libre esta noche (sale en la ficha hasta mañana)</label></div>
+  <h2>Tu oferta (una activa)</h2><div class="card"><label>Oferta<input id="of-t" maxlength="90" placeholder="2x1 en cócteles hasta las 23:00" value="${esc(f.oferta?.t)}"></label><div class="row"><label>Hasta<input id="of-h" type="date" value="${esc(f.oferta?.hasta)}"></label><label>Código (opcional)<input id="of-c" maxlength="20" value="${esc(f.oferta?.cod)}"></label></div><small>Sale en «Chollos y experiencias» marcada como Promoción. Para quitarla, déjala vacía.</small></div>
+  <h2>Horario (lo revisa FOCO)</h2><div class="card">${DIAS.map((d, i) => `<div class="hor"><span>${d}</span><input data-h="${i}" placeholder="20:00-02:30 o vacío si cierra" value="${esc(hor[i])}"></div>`).join('')}<label>Texto corto<input id="hor-t" maxlength="80" placeholder="Jue a sáb de 20:00 a 02:30" value="${esc(f.hor_txt_ok || f.hor_txt_pend)}"></label>${f.hor_pend ? '<small>Tienes un cambio pendiente de revisión.</small>' : ''}</div>
+  <h2>Accesibilidad (lo confirmas tú)</h2><div class="card"><label>Escalones, baño adaptado, ruido<input id="acc" maxlength="160" placeholder="Entrada sin escalones · baño adaptado · música alta desde las 00:00" value="${esc(f.acc_ok || f.acc_pend)}"></label></div>
+  <h2>Reservas y recompensas</h2><div class="card"><label>Enlace a tu sistema de reservas (el que ya uses)<input id="res" type="url" value="${esc(f.res)}"></label><label>Recompensa por sellos del pasaporte FOCO (la defines tú)<input id="rec" maxlength="120" placeholder="Con 3 sellos, un vermut de la casa" value="${esc(f.rec)}"></label></div>
+  <h2>Revista</h2><div class="card"><label><input type="checkbox" id="ago" style="width:auto;min-height:0" ${f.agotado ? 'checked' : ''}> Se me han agotado los ejemplares de FOCO</label></div>
+  <h2>Resumen semanal por email</h2><div class="card"><label>Email del local<input id="em" type="email" value="${esc(f.email)}"></label><small>Cada lunes: visitas, guardados, «cómo llegar» y QR. Si no tienes eventos esa semana, te recordamos tu enlace para subirlos.</small></div>
+  <p><button id="save">Guardar cambios</button></p>
+  <h2>Sube tus eventos</h2><div class="card"><p>Tu enlace directo (el local ya va rellenado):</p><input readonly value="${esc(r.evento_link)}"><p><a class="b g" href="${esc(r.evento_link)}" target="_blank">Abrir el formulario</a></p></div>
+  <h2>Encargados con su propio acceso</h2><div class="card">${(f.usuarios || []).map(u => `<p>${esc(u.n)} · <small>${esc(location.origin + location.pathname)}?l=${esc(ID)}&k=${esc(u.k)}</small> <button class="g" data-quitar="${esc(u.k)}">Quitar</button></p>`).join('') || '<p class="m">Solo tú tienes acceso.</p>'}<label>Nombre del encargado<input id="nu" maxlength="30"></label><button class="g" id="addu">Crear acceso</button></div>
+  <h2>Encuesta de clientes</h2><div class="card">${encuesta(r.encuesta)}<p>QR para la mesa: tres preguntas, sin datos personales. FOCO no publica notas.</p><div style="width:160px;background:#fff;padding:8px;border-radius:12px">${qr(APP + 'encuesta/?l=' + ID)}</div></div>
+  <h2>Kit del local</h2><div class="card"><p>Insignia, pegatina y QR de tu ficha, listos para imprimir (o «Guardar como PDF»).</p><button id="kitb">Imprimir el kit</button> <button class="g" id="infb">Informe trimestral</button></div>`;
+  $('#save').onclick = async () => {
+    const h = {}; document.querySelectorAll('[data-h]').forEach(i => { if (i.value.trim()) h[i.dataset.h] = i.value.trim() });
+    const body = { hueco: $('#hueco').checked, oferta: { t: $('#of-t').value, hasta: $('#of-h').value, cod: $('#of-c').value }, hor: h, hor_txt: $('#hor-t').value, acc: $('#acc').value, res: $('#res').value, rec: $('#rec').value, agotado: $('#ago').checked, email: $('#em').value };
+    const ok = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).then(r => r.ok);
+    alert(ok ? 'Guardado. El horario y la accesibilidad salen cuando FOCO los revise.' : 'No se ha podido guardar.'); load();
+  };
+  $('#addu').onclick = async () => { const n = $('#nu').value.trim(); if (!n) return; await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nuevo_usuario: n }) }); load() };
+  document.querySelectorAll('[data-quitar]').forEach(b => b.onclick = async () => { await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ quitar_usuario: b.dataset.quitar }) }); load() });
+  $('#kitb').onclick = () => { kit(l); setTimeout(print, 300) };
+  $('#infb').onclick = () => { informe(l, s, b); setTimeout(print, 300) };
+}
+function encuesta(e) { const m = Object.keys(e || {}).sort().pop(); if (!m) return '<p class="m">Aún no hay respuestas.</p>'; const P = ['¿Volverías?', '¿Qué tal el ambiente?', '¿Y el servicio?']; return `<p><b>${esc(m)}</b> · ${e[m][0]?.[1] || 0} respuestas</p>` + P.map((p, i) => `<p>${p} <b>${e[m][i] ? (e[m][i][0] / e[m][i][1]).toFixed(1) : '–'}</b> / 5</p>`).join('') }
+function kit(l) {
+  $('#kit').innerHTML = `<div class="kit"><div class="p"><div class="q">${qr(APP + '?utm_medium=qr&utm_content=kit-' + l.id + '#local-' + l.id)}</div><div><h3>${esc(l.n)}</h3><p>Estamos en la guía <b>FOCO Barcelona</b>. Escanea y guárdanos, mira cómo volver a casa y sella tu pasaporte de barrios.</p></div></div>
+    <div class="p"><img src="../panel/insignia.svg" alt="" style="width:55mm" onerror="this.remove()"><div><h3>Bajo el foco</h3><p>Insignia para la puerta o el escaparate.</p></div></div>
+    <div class="p"><div class="q">${qr(APP + 'encuesta/?l=' + l.id)}</div><div><h3>¿Qué tal la noche?</h3><p>Tres preguntas, 20 segundos, sin datos personales.</p></div></div></div>`;
+}
+function informe(l, s, b) { const t = k => s.reduce((a, x) => a + (x[k] || 0), 0); $('#kit').innerHTML = `<div class="kit"><h3>Informe trimestral · ${esc(l.n)}</h3><p>${esc(new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' }))} · últimas ${s.length} semanas</p><table><tr><th>Semana</th><th>Ficha</th><th>Guardados</th><th>Llegar</th><th>Llamadas</th><th>QR</th></tr>${s.map(x => `<tr><td>${esc(x.semana)}</td><td>${x.local}</td><td>${x.guardar}</td><td>${x.llegar}</td><td>${x.llamar}</td><td>${x.qr}</td></tr>`).join('')}<tr><th>Total</th><th>${t('local')}</th><th>${t('guardar')}</th><th>${t('llegar')}</th><th>${t('llamar')}</th><th>${t('qr')}</th></tr></table><p>FOCO Barcelona · Media Show BCN · info@mediashowbcn.com</p></div>` }
+load();
+</script></body></html>

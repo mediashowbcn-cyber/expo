@@ -1,6 +1,7 @@
 <?php
 /**
- * App FOCO Barcelona en /revista/app/, servida desde assets/foco-app/ con sus rutas relativas intactas.
+ * App FOCO Barcelona en /revista/app/. Cada archivo se busca primero en el plugin «FOCO · App» (app/)
+ * y, si no está, en «FOCO · Recursos de la app» (assets/): mapa, revista, fotos, vídeo y librerías.
  * Apache la sirve directamente gracias a las reglas añadidas al bloque de WordPress en .htaccess;
  * si esas reglas no están, PHP entrega los mismos archivos.
  */
@@ -8,8 +9,18 @@
 defined( 'ABSPATH' ) || exit;
 
 function msb_foco_app_dir() {
-	return MSB_DIR . 'assets/foco-app/';
+	return FOCO_APP_DIR . 'app/';
 }
+
+/* Archivo real de una ruta de la app: primero en «FOCO · App», luego en «FOCO · Recursos de la app». */
+function msb_foco_archivo( $rel ) {
+	$a = msb_foco_app_dir() . $rel;
+	if ( file_exists( $a ) || ! defined( 'FOCO_RECURSOS_DIR' ) ) {
+		return $a;
+	}
+	return FOCO_RECURSOS_DIR . $rel;
+}
+
 
 /* Ruta del archivo de la app pedida, relativa a assets/foco-app/; null si la URL no es de la app. */
 function msb_foco_app_ruta() {
@@ -30,7 +41,7 @@ function msb_foco_app_ruta() {
 		return $rel . 'index.html';
 	}
 	/* Carpeta pedida sin barra final: '/' delante para que init redirija a la URL con barra. */
-	if ( false === strpos( $rel, '..' ) && is_dir( msb_foco_app_dir() . $rel ) ) {
+	if ( false === strpos( $rel, '..' ) && is_dir( msb_foco_archivo( $rel ) ) ) {
 		return '/' . $rel;
 	}
 	return $rel;
@@ -49,7 +60,7 @@ add_action(
 			wp_safe_redirect( home_url( '/revista/app' . $rel . '/' ), 301 );
 			exit;
 		}
-		$file = 'map/bcn.pmtiles' === $rel ? msb_foco_pmtiles() : msb_foco_app_dir() . $rel;
+		$file = 'map/bcn.pmtiles' === $rel ? msb_foco_pmtiles() : msb_foco_archivo( $rel );
 		if ( false !== strpos( $rel, '..' ) || ! preg_match( '#^[A-Za-z0-9@._/-]+$#', $rel ) || ! is_file( $file ) ) {
 			status_header( 404 );
 			header( 'Content-Type: text/plain; charset=utf-8' );
@@ -116,10 +127,17 @@ add_action(
 add_filter(
 	'mod_rewrite_rules',
 	function ( $rules ) {
-		$base  = ltrim( wp_make_link_relative( MSB_URL ), '/' ) . 'assets/foco-app/';
+		/* Apache entrega el archivo del plugin que lo tenga; si ninguno lo tiene, responde WordPress (PHP). */
+		$app   = ltrim( wp_make_link_relative( FOCO_APP_URL ), '/' ) . 'app/';
 		$extra = "RewriteRule ^revista/app$ revista/app/ [R=301,L]\n"
-			. "RewriteRule ^revista/app/$ {$base}index.html [L]\n"
-			. "RewriteRule ^revista/app/(.+)$ {$base}\$1 [L]\n";
+			. "RewriteRule ^revista/app/$ {$app}index.html [L]\n"
+			. "RewriteCond %{DOCUMENT_ROOT}/{$app}\$1 -f\n"
+			. "RewriteRule ^revista/app/(.+)$ {$app}\$1 [L]\n";
+		if ( defined( 'FOCO_RECURSOS_URL' ) ) {
+			$rec    = ltrim( wp_make_link_relative( FOCO_RECURSOS_URL ), '/' );
+			$extra .= "RewriteCond %{DOCUMENT_ROOT}/{$rec}\$1 -f\n"
+				. "RewriteRule ^revista/app/(.+)$ {$rec}\$1 [L]\n";
+		}
 		return preg_replace_callback(
 			'/^RewriteBase [^\n]*\n/m',
 			function ( $m ) use ( $extra ) {
@@ -134,10 +152,11 @@ add_filter(
 add_action(
 	'init',
 	function () {
-		if ( get_option( 'msb_foco_app_rw' ) === MSB_VERSION ) {
+		$v = FOCO_APP_VER . '|' . ( defined( 'FOCO_RECURSOS_VER' ) ? FOCO_RECURSOS_VER : '-' );
+		if ( get_option( 'msb_foco_app_rw' ) === $v ) {
 			return;
 		}
-		update_option( 'msb_foco_app_rw', MSB_VERSION, false );
+		update_option( 'msb_foco_app_rw', $v, false );
 		flush_rewrite_rules( true );
 	},
 	99
@@ -149,7 +168,7 @@ function msb_foco_ads_txt() {
 	if ( '/ads.txt' !== $path ) {
 		return;
 	}
-	$pub = substr( (string) msb_opt( 'adsense_client' ), 3 );
+	$pub = function_exists( 'msb_opt' ) ? substr( (string) msb_opt( 'adsense_client' ), 3 ) : '';
 	if ( 0 !== strpos( $pub, 'pub-' ) ) {
 		return;
 	}
@@ -161,7 +180,7 @@ function msb_foco_ads_txt() {
 
 /* Etiqueta con la que Google AdSense verifica que la web es tuya. No carga ningún script. */
 function msb_adsense_meta() {
-	$c = (string) msb_opt( 'adsense_client' );
+	$c = function_exists( 'msb_opt' ) ? (string) msb_opt( 'adsense_client' ) : '';
 	if ( $c ) {
 		echo '<meta name="google-adsense-account" content="' . esc_attr( $c ) . '">' . "\n";
 	}
@@ -171,7 +190,7 @@ add_action( 'wp_head', 'msb_adsense_meta', 1 );
 /* Digital Asset Links: deja que la app Android de FOCO abra mediashowbcn.com sin barra de navegador. */
 function msb_foco_assetlinks() {
 	$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
-	$file = MSB_DIR . 'includes/assetlinks.json';
+	$file = FOCO_APP_DIR . 'includes/assetlinks.json';
 	if ( '/.well-known/assetlinks.json' !== $path || ! is_file( $file ) ) {
 		return;
 	}
@@ -187,9 +206,9 @@ function msb_foco_assetlinks() {
  * Se crea una vez a partir del .txt; si la carpeta del plugin no deja escribir, va a uploads.
  */
 function msb_foco_pmtiles() {
-	$txt  = msb_foco_app_dir() . 'map/bcn.pmtiles.txt';
+	$txt  = msb_foco_archivo( 'map/bcn.pmtiles.txt' );
 	$up   = wp_upload_dir( null, false );
-	$dsts = array( msb_foco_app_dir() . 'map/bcn.pmtiles', trailingslashit( $up['basedir'] ) . 'foco/bcn.pmtiles' );
+	$dsts = array( dirname( $txt ) . '/bcn.pmtiles', trailingslashit( $up['basedir'] ) . 'foco/bcn.pmtiles' );
 	foreach ( $dsts as $dst ) {
 		if ( is_file( $dst ) && filemtime( $dst ) >= filemtime( $txt ) ) {
 			return $dst;

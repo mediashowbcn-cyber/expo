@@ -1208,7 +1208,816 @@ function passport() {
 }
 $('#metrobar button')?.addEventListener('click', () => onMap(openVolver));
 
-load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
+/* =====================================================================
+   v25 · las 100 mejoras (+ datos abiertos cruzados y chollos)
+   Fuentes abiertas: ATM/AMB GTFS, Open Data BCN, Dades Obertes de Catalunya, Bicing GBFS, Open-Meteo.
+   Este bloque se inyecta dentro del bloque principal de app.js, antes de load().
+   ===================================================================== */
+const V25 = '25.0.0';
+const A25 = window.FOCO_API ? window.FOCO_API.replace(/v1\/?$/, 'v25/') : null;
+const DATA = n => fetch('data/' + n + '.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => window.FOCO_API ? fetch(A25 + 'datos/' + n).then(r => r.ok ? r.json() : null).catch(() => null) : null);
+const DCACHE = {};
+const need = n => DCACHE[n] || (DCACHE[n] = DATA(n));
+const api25 = (path, body) => A25 ? fetch(A25 + path, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+const CFG = { reto: null, recompensa: '', club: false, donar: '', entradas: '', lila: [], avisos: [], reparto: [], erratas: {}, horarios: {}, hueco: {}, ofertas: [], packs: [], destacados: [], patrocinio: {}, top: [], ...(store.get('foco.cfg25', {})) };
+api25('config').then(c => { if (c) { Object.assign(CFG, c); store.set('foco.cfg25', c); document.dispatchEvent(new Event('foco:cfg')) } });
+
+/* ---------- ubicación compartida por todas las mejoras ---------- */
+let ME = store.get('foco.me', null); // { lat, lon, t }
+function whereAmI(fresh = false) {
+  return new Promise(res => {
+    if (here) { ME = { ...here, t: Date.now() }; return res(ME) }
+    if (!fresh && ME && Date.now() - ME.t < 10 * 6e4) return res(ME);
+    if (!navigator.geolocation || EMBED) return res(null);
+    navigator.geolocation.getCurrentPosition(p => { ME = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; store.set('foco.me', ME); res(ME) }, () => res(null), { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 });
+  });
+}
+const fmtD = d => d < 1 ? Math.round(d * 1000) + ' m' : d.toFixed(1).replace('.', ',') + ' km';
+const fmtLeft = m => m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`;
+const hm = m => { m = ((Math.round(m) % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}` };
+/* día de servicio: de 05:00 a 04:59 del día siguiente; minutos desde las 00:00 del día de servicio (pueden pasar de 1440) */
+function svc25(d = new Date()) {
+  const s = new Date(d); if (d.getHours() < 5) s.setDate(s.getDate() - 1);
+  const wd = s.getDay(), tipo = wd === 5 ? 'vie' : wd === 6 ? 'sab' : wd === 0 ? 'dom' : 'lab';
+  return { tipo, now: d.getHours() * 60 + d.getMinutes() + (d.getHours() < 5 ? 1440 : 0) };
+}
+const v25css = document.createElement('link'); v25css.rel = 'stylesheet'; v25css.href = 'v25.css?v=' + V25; document.head.appendChild(v25css);
+const chip25 = (t, cls = '') => `<span class="c25 ${cls}">${esc(t)}</span>`;
+const srcNote = t => `<p class="note src25">${T('Fuente')}: ${esc(t)}</p>`;
+
+/* =====================================================================
+   NUEVO · «¿Qué me pilla cerca y llego?» — cruce de datos con tu ubicación
+   Locales de FOCO + espacios municipales de música y copas (Open Data BCN)
+   + salas, teatros, cines y ateneos de la Generalitat; tiempo andando, en Bicing
+   y si llegas antes del último metro para volver.
+   ===================================================================== */
+async function openCerca() {
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Cerca de ti')}</span><h2 id="s-title">${T('¿Qué me pilla cerca?')}</h2><p class="meta" id="cz-st">${T('Buscando dónde estás…')}</p><div id="cz"></div></div></div>`);
+  track('cerca');
+  const me = await whereAmI(true);
+  const [ocio, cult, mu] = await Promise.all([need('ocio-bcn'), need('cultura-cat'), need('metro-ultimo')]);
+  const from = me || { lat: 41.3874, lon: 2.1686 };
+  if (!$('#cz')) return;
+  $('#cz-st').textContent = me ? T('Calculado desde donde estás') : T('Sin ubicación: calculado desde plaça de Catalunya');
+  const foco = L.filter(l => l.lat).map(l => ({ k: 'f', n: l.n, t: l.c, b: l.b, lat: l.lat, lon: l.lon, id: l.id }));
+  const ext = [...(ocio?.items || []).filter(x => !x.foco).map(x => ({ k: 'o', n: x.n, t: x.t, b: x.b, lat: x.lat, lon: x.lon, tel: x.tel, a: x.a })),
+    ...(cult?.items || []).filter(x => !x.foco).map(x => ({ k: 'c', n: x.n, t: x.t, lat: x.lat, lon: x.lon, a: x.a }))];
+  const { tipo, now } = svc25();
+  const st = mu ? Object.entries(mu.est).map(([n, a]) => ({ n, a, lat: a[0].lat, lon: a[0].lon })) : [];
+  const vuelta = p => { // ¿cuánto margen hay para el último metro desde la estación más cercana al sitio?
+    if (!st.length) return null;
+    const s = st.map(x => ({ ...x, d: km(p, x) })).sort((a, b) => a.d - b.d)[0];
+    const last = Math.max(...s.a.map(x => x.u[tipo]).filter(x => x > 0));
+    return { s: s.n, w: walk(p, s), left: last - now, last };
+  };
+  const row = x => {
+    const d = km(from, x), w = walk(from, x), v = vuelta(x), bici = Math.max(2, Math.round(d * 1.25 * 1000 / 250));
+    const vt = v ? (v.left > 24 * 60 - 300 ? '' : v.left > 0 ? `${T('Último metro desde')} ${esc(v.s)}: ${hm(v.last)} (${T('quedan')} ${fmtLeft(v.left)})` : `${T('Sin metro a esta hora: Nitbus o taxi')}`) : '';
+    const tag = x.k === 'f' ? chip25('FOCO', 'f') : x.k === 'o' ? chip25(T('Registro municipal'), 'o') : chip25(T('Generalitat'), 'g');
+    return `<button type="button" class="cz" ${x.id ? `data-l="${esc(x.id)}"` : `data-ext="${x.lat},${x.lon}" data-n="${esc(x.n)}"`}><span><b>${esc(x.n)}</b> ${tag}<small>${esc(x.t || '')}${x.b ? ' · ' + esc(x.b) : ''}</small>${vt ? `<small class="vt">${vt}</small>` : ''}</span><span class="czt"><b>${w} min</b><small>${fmtD(d)} · 🚲 ${bici}′</small></span></button>`;
+  };
+  const near = arr => arr.map(x => ({ x, d: km(from, x) })).sort((a, b) => a.d - b.d);
+  const f = near(foco).slice(0, 6).map(o => o.x), e = near(ext).slice(0, 10).map(o => o.x);
+  $('#cz').innerHTML = `<div class="seg25" role="tablist"><button type="button" class="chip" aria-pressed="true" data-czf="all">${T('Todo')}</button><button type="button" class="chip" aria-pressed="false" data-czf="noche">${T('Copas y baile')}</button><button type="button" class="chip" aria-pressed="false" data-czf="cultura">${T('Cultura y directo')}</button></div>
+    <h3 class="sh">${T('De la guía FOCO')}<small>${T('andando')}</small></h3><div class="czl">${f.map(row).join('')}</div>
+    <h3 class="sh">${T('Más sitios abiertos al público')}<small>${T('datos oficiales')}</small></h3><div class="czl" id="czx">${e.map(row).join('')}</div>
+    <p class="note">${T('Tiempo andando ≈ 80 m/min con calles reales (+30 %). En Bicing ≈ 15 km/h. Los horarios de apertura no están en los datos públicos: llama antes si vas justo.')}</p>
+    ${srcNote('Open Data BCN (espais de música i copes, CC BY 4.0) · Dades Obertes de Catalunya (equipaments culturals) · GTFS ATM (último metro)')}`;
+  $$('#cz [data-czf]').forEach(b => b.onclick = () => {
+    $$('#cz [data-czf]').forEach(x => x.setAttribute('aria-pressed', x === b));
+    const k = b.dataset.czf, ok = x => k === 'all' || (k === 'noche' ? x.k === 'o' : x.k === 'c');
+    $('#czx').innerHTML = near(ext.filter(ok)).slice(0, 12).map(o => row(o.x)).join('');
+  });
+  $('#cz').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-ext]'); if (!b) return;
+    const [a, o] = b.dataset.ext.split(',').map(Number);
+    window.open(`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}&destination=${a},${o}&travelmode=walking`, '_blank', 'noopener'); track('cerca-ir', b.dataset.n);
+  });
+}
+
+/* =====================================================================
+   41–50 · VOLVER Y OCIO SEGURO 2.0
+   ===================================================================== */
+/* 41 · último metro (y tram, FGC, funicular, Rodalies) según TU estación */
+async function lastNear(p) {
+  const [mu, tu] = await Promise.all([need('metro-ultimo'), need('transporte-ultimo')]);
+  const { tipo, now } = svc25(), out = [];
+  for (const [src, data] of [['metro', mu], ['otros', tu]]) if (data) for (const [n, a] of Object.entries(data.est)) {
+    const d = km(p, a[0]); if (d > 1.2) continue;
+    for (const x of a) { const u = x.u[tipo]; if (u > 0) out.push({ n, m: x.m || 'metro', l: x.l, dest: x.d, last: u, left: u - now, d, w: walk(p, x), first: x.p?.[tipo] }) }
+  }
+  return out.sort((a, b) => a.d - b.d || a.left - b.left);
+}
+const MODO = { metro: 'Ⓜ', tram: '🚋', fgc: 'FGC', rodalies: 'R', funicular: '🚠' };
+/* 42 · Nitbus: próximas salidas desde las paradas cercanas */
+async function nitNear(p, n = 4) {
+  const nb = await need('nitbus'); if (!nb) return [];
+  const { tipo, now } = svc25();
+  return nb.p.map(s => ({ ...s, d: km(p, s) })).sort((a, b) => a.d - b.d).slice(0, n).map(s => ({
+    ...s, w: walk(p, s), sal: s.s.map(x => { const arr = x.t.a || x.t[tipo]; if (!arr) return null; let t = 0; const ts = arr.map((v, i) => (t = i ? t + v : v)); const nx = ts.filter(v => v >= now).slice(0, 2); return { l: x.l, d: x.d, nx, col: nb.col?.[x.l] } }).filter(x => x && x.nx.length) }));
+}
+/* 45 · Bicing en vivo (GBFS público con CORS abierto) */
+async function bicingNear(p, n = 3) {
+  const info = await need('bicing'); if (!info) return [];
+  const near = info.items.map(s => ({ ...s, d: km(p, s) })).sort((a, b) => a.d - b.d).slice(0, n);
+  const st = await fetch('https://barcelona-sp.publicbikesystem.net/customer/gbfs/v2/en/station_status').then(r => r.json()).catch(() => null);
+  const by = {}; st?.data?.stations?.forEach(s => by[s.station_id] = s);
+  return near.map(s => { const x = by[s.id]; return { ...s, w: walk(p, s), bikes: x ? x.num_bikes_available : null, docks: x ? x.num_docks_available : null, live: !!x } });
+}
+async function openVolver25() {
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Volver a casa')}</span><h2 id="s-title">${T('¿Cómo vuelvo?')}</h2><p class="meta" id="vv-st">${T('Buscando dónde estás…')}</p><div id="vv"></div></div></div>`);
+  track('volver25');
+  const me = await whereAmI(true), from = (typeof sel !== 'undefined' && sel !== null && L[sel]) ? L[sel] : me || { lat: 41.3874, lon: 2.1686 };
+  const [ln, nit, bi, tx, fa] = await Promise.all([lastNear(from), nitNear(from), bicingNear(from), need('taxi'), need('farmacias')]);
+  if (!$('#vv')) return;
+  $('#vv-st').textContent = me ? T('Desde donde estás') : T('Sin ubicación: desde plaça de Catalunya');
+  const { now } = svc25();
+  const byStation = {}; ln.forEach(x => (byStation[x.n] = byStation[x.n] || []).push(x));
+  const firstOpen = Object.values(byStation).flat().filter(x => x.left > 0).sort((a, b) => a.d - b.d)[0];
+  const head = firstOpen ? (firstOpen.left > 1000 ? `<p class="mv ok"><b>${T('Hay servicio toda la noche')}</b> · ${esc(firstOpen.n)}</p>` : `<p class="mv ${firstOpen.left < 25 ? 'no' : 'ok'}"><b>${MODO[firstOpen.m] || ''} ${esc(firstOpen.n)} · ${esc(firstOpen.l)} → ${esc(firstOpen.dest || '')}</b><br>${T('Última salida')} <b>${hm(firstOpen.last)}</b> · ${T('quedan')} <b>${fmtLeft(firstOpen.left)}</b> · ${firstOpen.w} min ${T('andando')}</p>`) : `<p class="mv no"><b>${T('Ya no sale metro ni tren cerca')}</b> · ${T('Tira de Nitbus, Bicing o taxi.')}</p>`;
+  const stHtml = Object.entries(byStation).slice(0, 4).map(([n, a]) => `<div class="vst"><b>${MODO[a[0].m] || ''} ${esc(n)}</b><small>${a[0].w} min ${T('andando')}</small><ul>${a.slice(0, 4).map(x => `<li class="${x.left < 0 ? 'past' : x.left < 25 ? 'soon' : ''}"><span>${esc(x.l)} → ${esc(x.dest || '')}</span><b>${x.left < 0 ? T('cerrado') : hm(x.last)}</b></li>`).join('')}</ul></div>`).join('');
+  const nitHtml = nit.filter(s => s.sal.length).map(s => `<div class="vst"><b>🌙 ${esc(s.n)}</b><small>${s.w} min ${T('andando')}</small><ul>${s.sal.slice(0, 4).map(x => `<li><span><i class="lb" style="background:${esc(x.col || '#333')}">${esc(x.l)}</i> → ${esc(x.d)}</span><b>${x.nx.map(hm).join(' · ')}</b></li>`).join('')}</ul></div>`).join('');
+  const biHtml = bi.map(s => `<li><span>🚲 ${esc(s.n)} · ${s.w} min</span><b>${s.live ? `${s.bikes} ${T('bicis')} · ${s.docks} ${T('anclajes')}` : T('sin dato en vivo')}</b></li>`).join('');
+  const txN = tx ? tx.p.map(s => ({ ...s, d: km(from, s) })).sort((a, b) => a.d - b.d).slice(0, 2) : [];
+  const faN = fa ? fa.p.map(s => ({ ...s, d: km(from, s) })).sort((a, b) => a.d - b.d) : [];
+  const fa24 = faN.find(x => x.h === '24h'), faNear = faN[0];
+  $('#vv').innerHTML = `${head}
+    ${stHtml ? `<h3 class="sh">${T('Tus estaciones')}<small>${T('última salida de hoy')}</small></h3>${stHtml}` : ''}
+    <button type="button" class="btn" id="vv-alarm"><svg><use href="#i-metro"/></svg>${T('Avísame 20 min antes del último')}</button>
+    ${nitHtml ? `<h3 class="sh">${T('Nitbus cerca')}<small>${T('próximas salidas')}</small></h3>${nitHtml}` : ''}
+    ${biHtml ? `<h3 class="sh">${T('Bicing cerca')}<small>${T('en vivo')}</small></h3><ul class="vli">${biHtml}</ul>` : ''}
+    <h3 class="sh">${T('Taxi')}</h3><ul class="vli">${txN.map(s => `<li><span>🚕 ${T('Parada')} ${esc(s.n)}</span><b>${walk(from, s)} min</b></li>`).join('')}</ul>
+    <div class="vlinks"><a class="btn ghost" target="_blank" rel="noopener" href="https://taxi.amb.cat/s/es/usuaris.html">${T('Emisoras de taxi registradas (IMET)')}</a></div>
+    <h3 class="sh">${T('Farmacias')}</h3><ul class="vli">${faNear ? `<li><span>✚ ${esc(faNear.n)}</span><b>${walk(from, faNear)} min</b></li>` : ''}${fa24 ? `<li><span>✚ ${esc(fa24.n)} · <b>24 h</b></span><b>${walk(from, fa24)} min</b></li>` : ''}</ul>
+    <div class="vlinks"><a class="btn ghost" target="_blank" rel="noopener" href="https://www.farmaguia.net">${T('Farmacias de guardia hoy')}</a></div>
+    <h3 class="sh">${T('Andando de madrugada')}</h3>
+    <p class="note">${T('Ve por avenidas principales y calles con comercio y luz (Gran Via, Diagonal, Paral·lel, ramblas de barrio) aunque tardes unos minutos más. Es una sugerencia, no una garantía de seguridad.')}</p>
+    <form id="vform25" class="vform"><label for="vdest25">${T('¿A dónde vas?')}</label><div><input id="vdest25" type="text" placeholder="${T('Tu calle o barrio')}" autocomplete="street-address"><button class="btn" type="submit">${T('Ruta')}</button></div></form>
+    ${avisosHTML()}
+    <div class="acts two"><button type="button" class="act" id="vv-safe"><svg><use href="#i-heart"/></svg>${T('Ocio seguro')}</button><button type="button" class="act" id="vv-home"><svg><use href="#i-go"/></svg>${T('Ya he llegado')}</button></div>
+    ${srcNote('GTFS ATM (metro, tram, FGC, funiculares, Rodalies) · GTFS AMB (Nitbus) · Bicing GBFS · Open Data BCN (taxis, farmacias). Horarios programados: pueden cambiar en festivos y obras.')}`;
+  $('#vv-alarm').onclick = () => alarm25(firstOpen);
+  $('#vv-safe').onclick = () => openSafe();
+  $('#vv-home').onclick = llegado;
+  $('#vform25').onsubmit = e => { e.preventDefault(); const q = $('#vdest25').value.trim(); window.open(`https://www.google.com/maps/dir/?api=1&origin=${from.lat},${from.lon}${q ? '&destination=' + encodeURIComponent(q + ', Barcelona') : ''}&travelmode=transit`, '_blank', 'noopener') };
+}
+function alarm25(x) {
+  if (!x || x.left > 1000) { toast(T('Hoy no hace falta: hay servicio toda la noche')); return }
+  const at = Date.now() + (x.left - 20) * 6e4;
+  if (x.left <= 20) { toast(T('Ya quedan menos de 20 minutos')); return }
+  store.set('foco.metroAviso', at); store.set('foco.metroAvisoTxt', `${x.n} · ${x.l} → ${x.dest || ''} · ${hm(x.last)}`); track('metro-aviso', x.n);
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+  sw25({ t: 'alarm', at, body: `${T('Quedan 20 minutos para el último')} · ${x.n} ${hm(x.last)}` });
+  toast(`${T('Te aviso a las')} ${hm(new Date(at).getHours() * 60 + new Date(at).getMinutes())}`);
+}
+const sw25 = msg => navigator.serviceWorker?.controller?.postMessage(msg);
+/* 43 · «Ya he llegado» con un toque, desde la portada y desde «cómo vuelvo» */
+function llegado() {
+  const n = (store.get('foco.confianza', '') || '').replace(/[^\d+]/g, '');
+  const txt = T('Ya he llegado a casa. ✔');
+  track('llegado');
+  if (n) location.href = `https://wa.me/${n.startsWith('+') ? n.slice(1) : n.length === 9 ? '34' + n : n}?text=${encodeURIComponent(txt)}`;
+  else { toast(T('Primero guarda tu contacto de confianza')); openSafe() }
+}
+/* 46 · puntos lila y 50 · avisos de servicio: los publica la redacción desde WordPress (fuentes oficiales) */
+function avisosHTML() {
+  const hoy = dayKey(new Date());
+  const av = (CFG.avisos || []).filter(a => (!a.hasta || a.hasta >= hoy));
+  const li = (CFG.lila || []).filter(a => (!a.hasta || a.hasta >= hoy));
+  return `${av.length ? `<h3 class="sh">${T('Avisos de servicio')}</h3>${av.map(a => `<p class="mv no">${esc(a.t)}${a.u ? ` · <a href="${esc(a.u)}" target="_blank" rel="noopener">${T('Fuente oficial')}</a>` : ''}</p>`).join('')}` : ''}
+    ${li.length ? `<h3 class="sh">${T('Puntos lila')}</h3><ul class="vli">${li.map(a => `<li><span>💜 ${esc(a.n)}</span><b>${esc(a.f || '')}</b></li>`).join('')}</ul>` : ''}`;
+}
+/* 47 · farmacia más cercana dentro de «ocio seguro» */
+{
+  const _os = openSafe;
+  openSafe = async () => {
+    _os();
+    const me = await whereAmI(), fa = await need('farmacias'); if (!fa || !$('#sbody .safe')) return;
+    const from = me || { lat: 41.3874, lon: 2.1686 }, s = fa.p.map(x => ({ ...x, d: km(from, x) })).sort((a, b) => a.d - b.d);
+    const a = s[0], b = s.find(x => x.h === '24h');
+    $('#sbody .vlinks')?.insertAdjacentHTML('beforebegin', `<h3 class="sh">${T('Farmacia más cercana')}</h3><ul class="vli"><li><span>✚ ${esc(a.n)}<small>${esc(a.a || '')}</small></span><b>${walk(from, a)} min</b></li>${b ? `<li><span>✚ ${esc(b.n)} · 24 h<small>${esc(b.a || '')}</small></span><b>${walk(from, b)} min</b></li>` : ''}</ul>${avisosHTML()}`);
+  };
+}
+/* 49 · modo batería baja: sin 3D ni animaciones, «cómo vuelvo» primero */
+let LOWBAT = false;
+navigator.getBattery?.().then(b => { const chk = () => { const low = b.level <= .2 && !b.charging; if (low !== LOWBAT) { LOWBAT = low; document.documentElement.classList.toggle('lowbat', low); if (low) toast(T('Batería baja: FOCO pasa a modo ahorro')) } }; chk(); b.addEventListener('levelchange', chk); b.addEventListener('chargingchange', chk) }).catch(() => {});
+
+/* =====================================================================
+   1–10 · AGENDA VIVA
+   ===================================================================== */
+/* 5 · fuera la agenda de muestra: solo eventos reales */
+sampleEvents = () => [];
+/* 6 · agenda de la revista Nº 01 (págs. 32–33), con la página de origen. Solo las fechas que la revista da; el resto, «fecha por confirmar» */
+REAL.push(
+  { id: 'rev-santa-eulalia', f: '2027-02-12', h: 'Todo el día', t: 'Santa Eulàlia', d: 'Fiestas de invierno: gigantes, castellers y correfoc. Ciutat Vella.', img: 'img/cronica-amanecer-720.webp', real: true, pag: 32, rev: true },
+  { id: 'rev-sant-medir', f: '2027-03-03', h: 'Todo el día', t: 'Sant Medir', d: 'Carros que lanzan caramelos por las calles de Gràcia. Fecha orientativa.', img: 'img/cronica-amanecer-720.webp', real: true, pag: 32, rev: true },
+  { id: 'rev-pascua', f: '2027-03-28', h: 'Todo el día', t: 'Pascua y mona', d: 'El padrino regala la mona; la ciudad entera se la come.', img: 'img/gastronomia-720.webp', real: true, pag: 33, rev: true },
+  { id: 'rev-sant-jordi', f: '2027-04-23', h: 'Todo el día', t: 'Sant Jordi', d: 'Libros, rosas y la calle llena.', img: 'img/arquitectura-720.webp', real: true, pag: 33, rev: true });
+const REV_SIN_FECHA = [['Llum BCN', 'Poblenou', 'Festival de luz: arte y proyecciones en la calle.', 32], ['Carnaval', 'Barrios y Sitges', 'Disfraces, rúas y la noche más loca del invierno.', 32], ['Mobile World Congress', 'Fira Gran Via', 'La ciudad llena de eventos de empresa.', 33], ['Marató de Barcelona', 'Toda la ciudad', 'Para los que corren por la mañana y salen por la noche.', 33]];
+/* 3 · eventos fijos semanales (rep: 'w', hasta) y 8 · eventos de pago marcados (pub) y 9 · duplicados fuera */
+{
+  const _load = load;
+  load = async () => {
+    await _load();
+    const out = [], seen = new Set(), lim = new Date(today); lim.setMonth(lim.getMonth() + 3);
+    const norm9 = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z0-9]/g, '').slice(0, 14);
+    for (const e of EV) {
+      if (e.ex) continue;
+      const add = x => { const k = `${x.l || ''}|${x.f}|${norm9(x.t)}`; if (seen.has(k)) return; seen.add(k); out.push(x) };
+      if (e.rep === 'w') { const end = e.hasta ? fromKey(e.hasta) : lim; for (let d = fromKey(e.f); d <= end && d <= lim; d.setDate(d.getDate() + 7)) add({ ...e, id: e.id + '-' + dayKey(d), f: dayKey(d) }) }
+      else add(e);
+    }
+    EV = out.sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
+  };
+}
+/* 5 · estado vacío útil + 6 · fechas por confirmar + 10 · feed abierto + 8 · etiqueta Publicidad */
+{
+  const _rn = renderNoche;
+  renderNoche = () => {
+    _rn();
+    const ag = $('#agenda');
+    if (!$('#agenda .slot')) {
+      const plans = PL.slice(0, 3).map(p => `<button type="button" class="drow" data-plan="${esc(p.id)}"><span><b>${esc(p.t)}</b><small>${esc(p.para)} · ${esc(p.dur)}</small></span></button>`).join('');
+      ag.innerHTML = `<div class="empty25"><b>${T('Esta noche no hay eventos publicados todavía')}</b><p>${T('Mientras tanto, esto funciona cualquier noche:')}</p>${plans}<button type="button" class="btn" data-go25="cerca"><svg><use href="#i-go"/></svg>${T('¿Qué me pilla cerca?')}</button><button type="button" class="btn ghost" data-go25="una">${T('Decide por mí')}</button></div>`;
+    }
+    $$('#agenda .slot').forEach(s => { const e = EV.find(x => x.id === s.dataset.e); if (e?.pub) { s.classList.add('pub25'); s.querySelector('.tags')?.insertAdjacentHTML('afterbegin', `<span class="tag adt">${T('Publicidad')}</span>`) } if (e?.pag) s.querySelector('.tags')?.insertAdjacentHTML('beforeend', `<span class="tag dim">${T('Revista')} p. ${e.pag}</span>`) });
+    $('#h-agenda .note')?.remove();
+    if (!$('#rev-sf')) $('#evpub')?.insertAdjacentHTML('afterend', `<details id="rev-sf" class="card25"><summary>${T('En la revista, fecha por confirmar')}</summary>${REV_SIN_FECHA.map(([t, b, d, p]) => `<div class="drow"><span><b>${esc(t)}</b><small>${esc(b)} · ${esc(d)} · ${T('Revista')} p. ${p}</small></span></div>`).join('')}</details>
+      <div class="feed25"><a class="btn ghost" href="${A25 ? A25 + 'agenda.ics' : '#'}" data-feed="ics">${T('Añadir la agenda a mi calendario')}</a><a class="link25" href="${A25 ? A25 + 'agenda.json' : '#'}" data-feed="json">${T('Agenda en JSON abierto (cita a FOCO)')}</a></div>`);
+  };
+}
+/* 2 · enlace privado «sube tu evento» del local: #subir-LOCAL-CLAVE (la clave la da el panel; WordPress la comprueba) */
+/* 3 · campo «se repite cada semana» en el formulario */
+{
+  const _oef = openEventForm;
+  openEventForm = (pre = null) => {
+    _oef();
+    const f = $('#sbody form'); if (!f) return;
+    $('#ev-d')?.closest('label, div')?.insertAdjacentHTML('afterend', `<label class="chk25"><input type="checkbox" id="ev-rep"> ${T('Se repite cada semana (3 meses)')}</label>`);
+    if (pre?.l) { const s = $('#ev-l'); if (s) { s.value = pre.l; s.disabled = true; s.insertAdjacentHTML('afterend', `<input type="hidden" id="ev-key" value="${esc(pre.k)}">`) } }
+    f.addEventListener('submit', async e => {
+      if (!A25) return; // sin WordPress, sigue el envío por WhatsApp de la v12
+      e.preventDefault(); e.stopImmediatePropagation();
+      const v = id => ($('#' + id)?.value || '').trim();
+      const d = { l: v('ev-l'), t: v('ev-t'), f: v('ev-f'), h: v('ev-h'), p: v('ev-p'), s: v('ev-s'), u: v('ev-u'), d: v('ev-d'), c: v('ev-c'), hp: v('ev-hp'), rep: $('#ev-rep')?.checked ? 'w' : '', k: v('ev-key') };
+      if (!d.l || !d.t || !d.f || !d.h || (!d.c && !d.k)) { toast(T('Faltan datos: local, nombre, fecha, hora y contacto')); return }
+      const r = await api25('evento', d);
+      if (r?.ok) { closeSheet(); toast(r.dup ? T('Ya lo teníamos: lo hemos unido al que existía') : T('Recibido. Te avisamos cuando esté publicado.')); track('evento-envio', d.l) } else toast(T('No se ha podido enviar. Prueba otra vez.'));
+    }, true);
+  };
+}
+
+/* =====================================================================
+   11–20 · REVISTA Y APP CONECTADAS
+   ===================================================================== */
+let REV = null; need('revista-n01').then(r => { REV = r });
+/* 12 · cada QR lleva ?qr=pNN: se mide por página  ·  13 · bienvenida «vienes de la revista»  ·  87 · QR de hotel ?h=ID&lang=xx */
+{
+  const q = new URLSearchParams(location.search), qr = q.get('qr'), ho = q.get('h'), ql = q.get('lang');
+  if (ql && ['es', 'ca', 'en', 'fr', 'it'].includes(ql) && ql !== LANG) { store.set('foco.lang', ql); LANG = ql; window.FOCO_LANG = ql; document.documentElement.lang = ql }
+  if (ho) { track('hotel', ho.slice(0, 40)); store.set('foco.hotel', ho.slice(0, 40)) }
+  if (qr && /^p\d{1,2}$/.test(qr) && !sessionStorage.getItem('foco.qr25')) {
+    try { sessionStorage.setItem('foco.qr25', qr) } catch {}
+    track('qr', qr);
+    document.addEventListener('foco:ready', () => setTimeout(() => bienvenidaRevista(+qr.slice(1)), 500), { once: true });
+  }
+}
+async function bienvenidaRevista(p) {
+  const rv = REV || await need('revista-n01'); const pg = rv?.find(x => x.p === p); if (!pg) return;
+  const ls = pg.l.map(byId).filter(Boolean), me = await whereAmI();
+  const near = me && ls.length ? ls.filter(l => l.lat).sort((a, b) => km(me, a) - km(me, b))[0] : null;
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Vienes de la revista')} · p. ${p}</span><h2 id="s-title">${esc(pg.x.split(/\s0?1\s/)[0].slice(0, 60))}</h2>
+    ${near ? `<p class="mv ok">${T('El más cercano')}: <b>${esc(near.n)}</b> · ${walk(me, near)} min ${T('andando')}</p>` : ''}
+    ${ls.length ? `<h3 class="sh">${T('En esta página')}</h3>${ls.map(l => `<button type="button" class="drow" data-l="${esc(l.id)}"><span><b>${esc(l.n)}</b><small>${esc(l.c)} · ${esc(l.b)}${me && l.lat ? ' · ' + walk(me, l) + ' min' : ''}</small></span></button>`).join('')}` : ''}
+    <div class="acts two"><button type="button" class="act" id="bw-read"><svg><use href="#i-book"/></svg>${T('Leer la página')}</button><button type="button" class="act" id="bw-map"><svg><use href="#i-map"/></svg>${T('Ver en el mapa')}</button></div>
+    <p class="note">${T('Guarda FOCO en tu pantalla de inicio y tendrás la revista, el mapa y cómo volver siempre a mano.')}</p></div></div>`);
+  $('#bw-read').onclick = () => { closeSheet(); location.hash = 'revista'; setTimeout(() => openReader(p - 1), 200) };
+  $('#bw-map').onclick = () => { closeSheet(); onMap(() => capaRevista()) };
+}
+/* 14 · índice tocable y buscador dentro de la revista */
+function openIndice() {
+  const rv = REV || [];
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">FOCO Nº 01</span><h2 id="s-title">${T('Índice y buscador')}</h2>
+    <label class="srch25"><span class="vh">${T('Buscar en la revista')}</span><input id="rv-q" type="search" placeholder="${T('Busca un local, un barrio, una palabra…')}"></label>
+    <div id="rv-res">${rv.filter(x => !/^Espacio publicitario/.test(x.t)).map(x => `<button type="button" class="drow" data-rp="${x.p}"><span><b>p. ${x.p} · ${esc(x.t.slice(0, 48))}</b></span></button>`).join('')}</div></div></div>`);
+  $('#rv-q').oninput = () => {
+    const q = $('#rv-q').value.trim().toLowerCase(); if (q.length < 2) return;
+    const hits = rv.filter(x => x.x.toLowerCase().includes(q)).map(x => { const i = x.x.toLowerCase().indexOf(q); return `<button type="button" class="drow" data-rp="${x.p}"><span><b>p. ${x.p}</b><small>…${esc(x.x.slice(Math.max(0, i - 40), i))}<mark>${esc(x.x.slice(i, i + q.length))}</mark>${esc(x.x.slice(i + q.length, i + q.length + 60))}…</small></span></button>` });
+    $('#rv-res').innerHTML = hits.join('') || `<p class="empty">${T('No sale en este número')}</p>`; track('revista-busca', q);
+  };
+  $('#rv-res').onclick = e => { const b = e.target.closest('[data-rp]'); if (b) { closeSheet(); openReader(+b.dataset.rp - 1) } };
+}
+/* 15 · «Lo que sale en la revista, en el mapa» */
+function capaRevista() {
+  const rv = REV || [], ids = {}; rv.forEach(x => x.l.forEach(id => { (ids[id] = ids[id] || []).push(x.p) }));
+  const ls = Object.keys(ids).map(byId).filter(l => l?.lat);
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">FOCO Nº 01</span><h2 id="s-title">${T('Lo que sale en la revista')}</h2><p class="meta">${ls.length} ${T('sitios')}</p>
+    ${ls.map(l => `<button type="button" class="drow" data-fly="${l.lat},${l.lon}" data-l2="${esc(l.id)}"><span><b>${esc(l.n)}</b><small>${esc(l.b)} · ${T('Revista')} p. ${[...new Set(ids[l.id])].join(', ')}</small></span></button>`).join('')}</div></div>`);
+  $('#sbody').onclick = e => { const b = e.target.closest('[data-fly]'); if (!b) return; const [a, o] = b.dataset.fly.split(',').map(Number); closeSheet(); if (!location.hash.includes('mapa')) location.hash = 'mapa'; setTimeout(() => map?.flyTo({ center: [o, a], zoom: 16.5, duration: RM ? 0 : 1400 }), 300) };
+}
+/* 16 · fe de erratas en vivo · 84 · ficha de accesibilidad · 24 · horario confirmado · 55 · oferta · 56 · hoy hay hueco · 59 · reservas · 76 · fotos · 72 · recompensa */
+{
+  const _ol2 = openLocal;
+  openLocal = l => {
+    _ol2(l); if (!l) return;
+    const x = CFG.locales?.[l.id] || {}, er = CFG.erratas?.[l.id], of = (CFG.ofertas || []).find(o => o.l === l.id && (!o.hasta || o.hasta >= dayKey(new Date())));
+    const hu = CFG.hueco?.[l.id] === dayKey(new Date()), ac = x.acc, hor = x.hor;
+    const html = `${er ? `<p class="mv no">⚠ ${T('Corrección')}: ${esc(er)}</p>` : ''}
+      ${hu ? `<p class="mv ok">✔ ${T('Hoy hay hueco: el local dice que tiene sitio esta noche')}</p>` : ''}
+      ${of ? `<div class="of25"><span class="tag adt">${T('Promoción')}</span><b>${esc(of.t)}</b>${of.hasta ? `<small>${T('hasta')} ${esc(of.hasta)}</small>` : ''}</div>` : ''}
+      ${hor ? `<p class="meta">🕘 ${esc(hor)} · <small>${T('horario confirmado por el local')}</small></p>` : ''}
+      ${ac ? `<p class="meta">♿ ${esc(ac)}</p>` : ''}
+      ${x.res ? `<a class="btn ghost" target="_blank" rel="noopener" href="${esc(x.res)}" data-track="reserva">${T('Reservar')}</a>` : ''}
+      ${x.rec ? `<p class="note">🎟 ${T('Recompensa por sellos')}: ${esc(x.rec)}</p>` : ''}
+      ${(x.fotos || []).length ? `<div class="rail ph25">${x.fotos.map(u => `<img src="${esc(u)}" alt="${T('Foto de un usuario')}" loading="lazy">`).join('')}</div>` : ''}
+      <button type="button" class="link25" id="l-foto">${T('Enviar una foto de este sitio')}</button>`;
+    $('#sbody .acts')?.insertAdjacentHTML('beforebegin', html);
+    $('#l-foto').onclick = () => subirFoto(l);
+    $('#sbody [data-track="reserva"]')?.addEventListener('click', () => track('reserva', l.id));
+    store.set('foco.ultimo', { k: 'l', id: l.id, t: Date.now() });
+  };
+}
+/* 17 · puntos de reparto (los gestiona la redacción; el local marca «agotado» desde su panel) */
+function openReparto() {
+  const r = CFG.reparto || [];
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Revista en papel')}</span><h2 id="s-title">${T('Dónde conseguir FOCO')}</h2>
+    ${r.length ? r.map(x => { const l = byId(x.l); return `<button type="button" class="drow" ${l ? `data-l="${esc(l.id)}"` : ''}><span><b>${esc(l?.n || x.n)}</b><small>${esc(l?.b || x.b || '')}${x.agotado ? ' · ' + T('Agotado de momento') : ''}</small></span></button>` }).join('')
+      : `<p class="empty">${T('La lista de puntos de reparto se publica con el Nº 01, el 3 de febrero de 2027.')}</p>`}
+    <p class="note">${T('¿Tienes un bar, un hotel o una sala? Hazte punto FOCO: te llevamos los ejemplares gratis cada trimestre.')}</p>
+    <a class="btn ghost" href="https://wa.me/${WA}?text=${encodeURIComponent('Quiero ser punto FOCO')}">${T('Quiero ser punto FOCO')}</a></div></div>`);
+}
+/* 19 · audio de los reportajes (voz del sistema, sin servidores) · 90 · lectura en voz alta de cualquier pantalla */
+function leer(txt) {
+  if (!('speechSynthesis' in window)) { toast(T('Tu navegador no puede leer en voz alta')); return }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(txt.slice(0, 12000)); u.lang = { es: 'es-ES', ca: 'ca-ES', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[LANG] || 'es-ES'; u.rate = 1;
+  speechSynthesis.speak(u); track('audio');
+}
+{
+  const _oa = openArticle;
+  openArticle = a => {
+    _oa(a); if (!a) return;
+    $('#sbody h2')?.insertAdjacentHTML('afterend', `<button type="button" class="btn ghost aud25" id="a-aud"><svg><use href="#i-music"/></svg>${T('Escuchar')} · ${a.min || 2} min</button>`);
+    $('#a-aud').onclick = () => { if (speechSynthesis.speaking) { speechSynthesis.cancel(); return } leer($('#sbody').innerText) };
+    store.set('foco.ultimo', { k: 'a', id: a.id, t: Date.now() });
+  };
+  const _cs = closeSheet; closeSheet = () => { try { speechSynthesis?.cancel() } catch {} _cs() };
+}
+/* 18 · contraportada interactiva · 20 · archivo de números */
+function renderRevista25() {
+  const v = $('#v-revista'); if (!v || $('#rv25')) return;
+  const back = adsFor('contraportada')[0];
+  v.querySelector('.pad, .bd, main, section')?.insertAdjacentHTML('afterbegin', '');
+  $('#leer')?.insertAdjacentHTML('afterend', `<div id="rv25" class="rv25">
+    <button type="button" class="btn ghost" data-go25="indice"><svg><use href="#i-search"/></svg>${T('Índice y buscador')}</button>
+    <button type="button" class="btn ghost" data-go25="capa"><svg><use href="#i-map"/></svg>${T('Lo que sale en la revista, en el mapa')}</button>
+    <button type="button" class="btn ghost" data-go25="reparto">${T('Dónde conseguirla en papel')}</button>
+    ${back ? `<a class="card25 back25" href="${esc(utm(back.url || '#', back, 'contraportada'))}" target="_blank" rel="noopener sponsored" data-ad="${esc(back.id || back.marca)}"><span class="tag adt">${T('Publicidad')}</span><b>${esc(back.marca)}</b><small>${esc(back.t || '')}</small></a>` : ''}
+    <h3 class="sh">${T('Números')}</h3>
+    <div class="drow"><span><b>Nº 01 · ${T('Invierno 2027')}</b><small>${T('Sale el 3 de febrero de 2027')} · 48 ${T('páginas')}</small></span></div>
+    <p class="note">${T('Cada número nuevo se suma aquí y el anterior queda navegable. Próximo: Nº 02, primavera de 2027.')}</p></div>`);
+}
+
+/* =====================================================================
+   21–30 · ESTA NOCHE: PRIMERA VISITA
+   ===================================================================== */
+/* 21 · instalar en el momento justo: después de guardar algo o crear un grupo, nunca al entrar */
+let installEv = null;
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEv = e });
+function askInstall(why) {
+  if (matchMedia('(display-mode: standalone)').matches || store.get('foco.instNo', 0) > Date.now()) return;
+  setTimeout(() => {
+    const ios = /iphone|ipad/i.test(navigator.userAgent);
+    openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">FOCO</span><h2 id="s-title">${T('Tenlo a mano esta noche')}</h2><p class="meta">${esc(why)}</p>
+      ${installEv ? `<button type="button" class="btn" id="in-ok">${T('Añadir a la pantalla de inicio')}</button>` : ios ? `<p class="note">${T('En iPhone: toca Compartir y después «Añadir a pantalla de inicio».')}</p>` : `<a class="btn" href="descargar/">${T('Descargar la app')}</a>`}
+      <button type="button" class="btn ghost" id="in-no">${T('Ahora no')}</button></div></div>`);
+    $('#in-ok')?.addEventListener('click', async () => { installEv.prompt(); const r = await installEv.userChoice.catch(() => null); track('instalar', r?.outcome || ''); installEv = null; closeSheet() });
+    $('#in-no').onclick = () => { store.set('foco.instNo', Date.now() + 14 * 864e5); closeSheet() };
+  }, 900);
+}
+{ const _tf2 = toggleFav; toggleFav = id => { _tf2(id); if (favs.has(id) && favs.size === 1) askInstall(T('Has guardado tu primer sitio. Con FOCO en la pantalla de inicio lo tienes a un toque.')) } }
+/* 22 · saludo por hora: la portada cambia de prioridad · 25 · portada distinta por día */
+function saludo25() {
+  const h = new Date().getHours(), wd = new Date().getDay();
+  const [t, k] = h >= 18 && h < 21 ? ['¿Dónde cenamos?', 'cenar'] : h >= 21 || h < 1 ? ['¿Dónde seguimos?', 'seguir'] : h >= 1 && h < 6 ? ['¿Cómo vuelves?', 'volver'] : ['¿Qué hacemos esta noche?', 'planear'];
+  const dia = ['Domingo de vermut', 'Lunes tranquilo', 'Martes de barra', 'Miércoles de directo', 'Jueves de conciertos', 'Viernes de copas', 'Sábado largo'][wd];
+  const b = $('#saludo25') || ($('#ahora')?.insertAdjacentHTML('beforebegin', '<div id="saludo25" class="sal25"></div>'), $('#saludo25'));
+  if (!b) return;
+  const btn = k === 'volver' ? `<button type="button" class="btn" data-go25="volver">${T('Ver cómo vuelvo')}</button>` : k === 'cenar' ? `<button type="button" class="btn" data-go25="cat:cenar">${T('Cenar tarde cerca')}</button>` : `<button type="button" class="btn" data-go25="cerca">${T('¿Qué me pilla cerca?')}</button>`;
+  b.innerHTML = `<small>${T(dia)}</small><b>${T(t)}</b><div class="sal25b">${btn}<button type="button" class="btn ghost" data-go25="una">${T('Decide por mí')}</button></div>${tiempoHTML()}`;
+  // 25 · orden de bloques por día: jueves conciertos, viernes y sábado copas, domingo vermut
+  const ord = { 4: 'salas', 5: 'cocteles', 6: 'salas', 0: 'bares' }[wd];
+  if (ord) { const sel2 = $$('#v-noche .rail').find(r => r.id === 'noche-planes'); sel2?.parentElement && sel2.parentElement.classList.add('ord-' + ord) }
+  if (k === 'volver') $('#metrobar')?.classList.add('prio25');
+}
+/* 23 · primera visita en tres toques */
+function primeraVisita() {
+  if (store.get('foco.onb25', 0)) return;
+  const st = {};
+  const paso = (n, q, ops) => `<div class="onb" data-step="${n}"><small>${n}/3</small><h2 id="s-title">${T(q)}</h2><div class="onbo">${ops.map(([k, t]) => `<button type="button" class="chip" data-o="${k}">${T(t)}</button>`).join('')}</div></div>`;
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px" id="onb">${paso(1, '¿Con quién sales?', [['solo', 'Solo'], ['pareja', 'En pareja'], ['amigos', 'Con amigos']])}</div></div>`);
+  const go = async () => {
+    const me = await whereAmI(true), from = me || { lat: 41.3874, lon: 2.1686 };
+    const g = { musica: ['salas'], copas: ['cocteles', 'bares'], cenar: ['cenar'], tranqui: ['cafes', 'bares'] }[st.q] || ['salas'];
+    const pool = L.filter(l => l.lat && g.includes(groupOf(l.c).id)).sort((a, b) => km(from, a) - km(from, b)).slice(0, 3);
+    store.set('foco.onb25', 1); store.set('foco.gusto25', st); track('onboarding', `${st.c}-${st.q}`);
+    $('#onb').innerHTML = `<span class="tag">${T('Para ti, ahora')}</span><h2 id="s-title">${T('Tres sitios reales cerca')}</h2>${pool.map(l => `<button type="button" class="drow" data-l="${esc(l.id)}"><span><b>${esc(l.n)}</b><small>${esc(l.c)} · ${esc(l.b)} · ${walk(from, l)} min</small></span></button>`).join('')}<p class="note">${me ? '' : T('Sin ubicación: cerca de plaça de Catalunya.')}</p>`;
+  };
+  $('#onb').addEventListener('click', e => {
+    const b = e.target.closest('[data-o]'); if (!b) return; const s = +b.closest('[data-step]').dataset.step;
+    if (s === 1) { st.c = b.dataset.o; $('#onb').innerHTML = paso(2, '¿Qué te apetece?', [['musica', 'Música'], ['copas', 'Copas'], ['cenar', 'Cenar'], ['tranqui', 'Algo tranquilo']]) }
+    else if (s === 2) { st.q = b.dataset.o; $('#onb').innerHTML = paso(3, '¿Dónde estás?', [['gps', 'Usar mi ubicación'], ['centro', 'Por el centro']]) }
+    else go();
+  });
+}
+/* 24 · contador honesto «abierto ahora»: solo cuenta horarios confirmados por el local */
+function abiertoAhora() {
+  const H = CFG.horarios || {}, d = new Date(), wd = d.getDay(), m = d.getHours() * 60 + d.getMinutes();
+  let n = 0, conf = 0;
+  for (const [id, h] of Object.entries(H)) { const r = h[wd]; if (!r) continue; conf++; const [a, b] = r.split('-').map(x => { const [hh, mm] = x.split(':').map(Number); return hh * 60 + (mm || 0) }); const bb = b <= a ? b + 1440 : b; if ((m >= a && m < bb) || (m + 1440 >= a && m + 1440 < bb)) n++ }
+  return { n, conf };
+}
+/* 26 · lo más guardado esta semana (datos anónimos agregados) */
+function topSemana() { const t = (CFG.top || []).map(byId).filter(Boolean).slice(0, 8); return t.length ? `<h3 class="sh">${T('Lo más guardado esta semana')}<small>${T('anónimo')}</small></h3><div class="rail">${t.map(card).join('')}</div>` : '' }
+/* 27 · tiempo y plan (Open-Meteo, sin clave): si llueve, interior y conciertos primero */
+let METEO = store.get('foco.meteo', null);
+function tiempoHTML() {
+  if (!METEO) return ''; const c = METEO.code, llueve = c >= 51 && c <= 99;
+  return `<p class="met25">${llueve ? '🌧' : c <= 1 ? '🌙' : '☁'} ${Math.round(METEO.t)} °C · ${llueve ? T('Lluvia: mejor bajo techo, salas y conciertos') : T('Noche seca: terrazas y paseo')}</p>`;
+}
+if (!METEO || Date.now() - METEO.at > 30 * 6e4) fetch('https://api.open-meteo.com/v1/forecast?latitude=41.39&longitude=2.17&current=temperature_2m,weather_code&timezone=Europe%2FMadrid').then(r => r.json()).then(j => { METEO = { t: j.current.temperature_2m, code: j.current.weather_code, at: Date.now() }; store.set('foco.meteo', METEO); saludo25() }).catch(() => {});
+/* 28 · «la última vez que viniste» */
+function ultimaVez() {
+  const u = store.get('foco.ultimo', null); if (!u || Date.now() - u.t > 30 * 864e5 || Date.now() - u.t < 30 * 6e4) return '';
+  const o = u.k === 'l' ? byId(u.id) : u.k === 'p' ? PL.find(p => p.id === u.id) : AR.find(a => a.id === u.id); if (!o) return '';
+  return `<button type="button" class="ult25" ${u.k === 'l' ? `data-l="${esc(o.id)}"` : u.k === 'p' ? `data-plan="${esc(o.id)}"` : `data-art25="${esc(o.id)}"`}><small>${T('La última vez mirabas')}</small><b>${esc(o.n || o.t)}</b></button>`;
+}
+{ const _op2 = openPlan; openPlan = p => { _op2(p); if (p) { store.set('foco.ultimo', { k: 'p', id: p.id, t: Date.now() }); store.set('foco.planes25', [p.id, ...store.get('foco.planes25', []).filter(x => x !== p.id)].slice(0, 5)) } } }
+/* 30 · modo «solo una cosa»: un botón que decide entre lo que hay */
+async function unaCosa() {
+  const me = await whereAmI(), from = me || { lat: 41.3874, lon: 2.1686 }, h = new Date().getHours();
+  const g = h >= 18 && h < 22 ? ['cenar', 'bares', 'cocteles'] : h >= 22 || h < 4 ? ['salas', 'cocteles', 'bares'] : ['cafes', 'bares'];
+  const H = CFG.horarios || {};
+  const pool = L.filter(l => l.lat && g.includes(groupOf(l.c).id) && km(from, l) < 2.5);
+  const abiertos = pool.filter(l => H[l.id]), base = abiertos.length ? abiertos : pool;
+  const l = base[Math.floor(Math.random() * base.length)] || L[Math.floor(Math.random() * L.length)];
+  track('una-cosa', l.id); openLocal(l);
+  $('#sbody .bd')?.insertAdjacentHTML('afterbegin', `<p class="mv ok">🎲 ${T('FOCO ha elegido por ti')} · ${l.lat ? walk(from, l) + ' min ' + T('andando') : ''}</p>`);
+}
+/* 29 · accesos de pantalla de inicio (atajos del icono en Android): ver manifest.webmanifest */
+
+/* =====================================================================
+   31–40 · PLANES Y GRUPOS 2.0
+   ===================================================================== */
+/* 31 · tarjeta del grupo lista para WhatsApp (imagen con los candidatos) */
+async function tarjetaGrupo(t, ids, link) {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1350; const x = c.getContext('2d');
+  await document.fonts?.ready;
+  x.fillStyle = '#1B1A1F'; x.fillRect(0, 0, 1080, 1350);
+  x.fillStyle = '#E65837'; x.fillRect(0, 0, 1080, 14);
+  x.fillStyle = '#F4EFE6'; x.font = '700 64px "Bebas Neue", Impact, sans-serif'; x.fillText('FOCO · ' + T('VOTA DÓNDE VAMOS'), 80, 150);
+  x.font = '600 52px "Work Sans", system-ui, sans-serif'; wrap(x, t, 80, 250, 920, 62);
+  ids.slice(0, 3).forEach((id, i) => { const l = byId(id); const y = 470 + i * 230; x.fillStyle = '#2A2830'; x.fillRect(80, y, 920, 190); x.fillStyle = '#E65837'; x.font = '700 90px "Bebas Neue", Impact, sans-serif'; x.fillText(String(i + 1), 110, y + 125); x.fillStyle = '#F4EFE6'; x.font = '600 46px "Work Sans", system-ui, sans-serif'; x.fillText(l.n.slice(0, 26), 220, y + 90); x.font = '400 34px "Work Sans", system-ui, sans-serif'; x.fillStyle = '#B9B3A8'; x.fillText(`${l.c} · ${l.b}`.slice(0, 40), 220, y + 145) });
+  x.fillStyle = '#F4EFE6'; x.font = '400 34px "Work Sans", system-ui, sans-serif'; x.fillText(T('Vota en el enlace, sin registrarte'), 80, 1240); x.fillStyle = '#E65837'; x.fillText(link.replace(/^https?:\/\//, '').slice(0, 52), 80, 1290);
+  return new Promise(r => c.toBlob(b => r(b), 'image/png'));
+}
+function wrap(x, s, X, Y, W, lh) { const w = String(s).split(' '); let line = ''; for (const p of w) { const t = line ? line + ' ' + p : p; if (x.measureText(t).width > W && line) { x.fillText(line, X, Y); line = p; Y += lh } else line = t } x.fillText(line, X, Y) }
+async function compartirGrupo(g, id) {
+  const link = location.origin + location.pathname.replace(/index\.html$/, '') + 'votar/?g=' + encodeURIComponent(id) + (LANG !== 'es' ? '&lang=' + LANG : '');
+  const blob = await tarjetaGrupo(g.t, g.c, link), file = blob && new File([blob], 'foco-grupo.png', { type: 'image/png' });
+  const txt = `${T('Vota dónde vamos esta noche')}: ${g.t}${g.cierre ? ` · ${T('se cierra a las')} ${g.cierre}` : ''}\n${link}`;
+  if (file && navigator.canShare?.({ files: [file] })) { navigator.share({ files: [file], text: txt }).catch(() => {}) }
+  else location.href = 'https://wa.me/?text=' + encodeURIComponent(txt);
+  track('grupo', 'tarjeta');
+}
+/* 32 · cierre del voto con hora · 35 · ruta con horario · 36 · presupuesto · 39 · grupo en directo (opt-in) · 34 · votar sin app (página votar/) */
+{
+  const _og = openGroup;
+  openGroup = async (id, fresh = false) => {
+    await _og(id, fresh);
+    if (!GAPI || !$('#gshare')) return;
+    const g = await fetch(`${GAPI}/${encodeURIComponent(id)}?u=${uid}`).then(r => r.json()).catch(() => null); if (!g) return;
+    const x = await api25('grupo/' + encodeURIComponent(id)) || {};
+    const cierre = x.cierre || '', cerrado = cierre && new Date() > new Date(dayKey(new Date()) + 'T' + cierre);
+    $('#gshare').onclick = () => compartirGrupo({ ...g, cierre }, id);
+    const sc = i => (g.v?.[i]?.[0] || 0) - (g.v?.[i]?.[1] || 0), order = [...g.c].filter(byId).sort((a, b) => sc(b) - sc(a));
+    const presu = x.presu ? Object.values(x.presu) : [], minP = presu.length ? Math.min(...presu) : 0;
+    $('#gshare').insertAdjacentHTML('afterend', `
+      ${cierre ? `<p class="mv ${cerrado ? 'no' : 'ok'}">${cerrado ? `${T('Votación cerrada')} · ${T('gana')} <b>${esc(byId(order[0])?.n || '')}</b>` : `${T('La votación se cierra a las')} <b>${esc(cierre)}</b>`}</p>` : `<label class="row25">${T('Cerrar la votación a las')} <input type="time" id="g-cierre"><button type="button" class="chip" id="g-cok">${T('Fijar')}</button></label>`}
+      <label class="row25">${T('Mi presupuesto')} <select id="g-pres"><option value="">—</option><option value="1">€ (${T('hasta')} 20 €)</option><option value="2">€€ (20–40 €)</option><option value="3">€€€ (40 € +)</option></select></label>
+      ${minP ? `<p class="meta">${T('Presupuesto del grupo (el más bajo manda)')}: <b>${'€'.repeat(minP)}</b></p>` : ''}
+      <label class="chk25"><input type="checkbox" id="g-live"> ${T('Compartir mi posición con el grupo esta noche (se borra en 6 h)')}</label><div id="g-livel"></div>`);
+    $('#g-cok')?.addEventListener('click', async () => { const v = $('#g-cierre').value; if (!v) return; await api25('grupo/' + encodeURIComponent(id), { cierre: v, u: uid }); toast(T('Hecho: el grupo verá la hora de cierre')); openGroup(id) });
+    $('#g-pres').onchange = async e => { await api25('grupo/' + encodeURIComponent(id), { presu: +e.target.value || 0, u: uid }); toast(T('Presupuesto guardado')) };
+    const live = $('#g-live'); live.checked = !!store.get('foco.live.' + id, 0);
+    const pintaLive = async () => { const r = await api25('grupo/' + encodeURIComponent(id) + '/pos'); $('#g-livel').innerHTML = (r?.pos || []).map(p => `<a class="drow" target="_blank" rel="noopener" href="https://maps.google.com/?q=${p.lat},${p.lon}"><span><b>${esc(p.alias || T('Alguien del grupo'))}</b><small>${T('hace')} ${Math.round((Date.now() / 1000 - p.t) / 60)} min</small></span></a>`).join('') };
+    const enviaPos = async () => { const me = await whereAmI(true); if (me) await api25('grupo/' + encodeURIComponent(id) + '/pos', { u: uid, lat: +me.lat.toFixed(4), lon: +me.lon.toFixed(4), alias: store.get('foco.alias', '') }) };
+    live.onchange = async () => { store.set('foco.live.' + id, live.checked ? 1 : 0); if (live.checked) { await enviaPos(); pintaLive() } else api25('grupo/' + encodeURIComponent(id) + '/pos', { u: uid, off: 1 }) };
+    if (live.checked) { enviaPos(); pintaLive() }
+    // 35 · ruta con horario
+    const gr = $('#groute');
+    if (gr) { const nb = gr.cloneNode(true); gr.replaceWith(nb); const top = order.filter(i => sc(i) > 0).slice(0, 3); nb.onclick = () => { const p = { id: 'grupo-' + id, t: g.t, para: T('Grupo'), dur: '', precio: '', img: 'planes-para-dos', d: T('Elegido por el grupo'), paradas: conHorario(top) }; closeSheet(); onMap(() => showRoute(p)) } }
+  };
+  const _ng = newGroup; newGroup = async (...a) => { await _ng(...a); askInstall(T('Has creado un plan de grupo. Instala FOCO para ver los votos al momento.')) };
+}
+/* 35 · plan del grupo con horario: las paradas ganadoras reciben hora y minutos andando */
+const conHorario = ids => { let t = 21 * 60; return ids.map((id, i) => { const l = byId(id), prev = i ? byId(ids[i - 1]) : null; if (prev?.lat && l?.lat) t += 90 + walk(prev, l); return { l: id, h: hm(t), q: prev?.lat && l?.lat ? `≈ ${walk(prev, l)} min ${T('andando')}` : '' } }) };
+/* 33 · proponer desde el mapa: mantener pulsado un local → «añadir al grupo» */
+let DRAFT = store.get('foco.draft25', []);
+function addDraft(id) {
+  if (!byId(id)) return; DRAFT = [...new Set([...DRAFT, id])].slice(0, 8); store.set('foco.draft25', DRAFT);
+  toast(`${T('Añadido al grupo')} (${DRAFT.length})`); track('grupo', 'mapa');
+  draftBar();
+}
+function draftBar() {
+  let b = $('#draft25'); if (!DRAFT.length) { b?.remove(); return }
+  if (!b) { document.body.insertAdjacentHTML('beforeend', '<div id="draft25" class="draft25" role="status"></div>'); b = $('#draft25') }
+  b.innerHTML = `<span>${DRAFT.length} ${T('en tu grupo')}</span><button type="button" class="chip" id="d-go">${T('Crear votación')}</button><button type="button" class="chip" id="d-x" aria-label="${T('Vaciar')}">✕</button>`;
+  $('#d-go').onclick = () => { const ids = DRAFT; DRAFT = []; store.set('foco.draft25', []); draftBar(); newGroup(T('Nuestra noche'), ids) };
+  $('#d-x').onclick = () => { DRAFT = []; store.set('foco.draft25', []); draftBar() };
+}
+{
+  let lpT = null;
+  document.addEventListener('pointerdown', e => { const c = e.target.closest?.('#map canvas, .maplibregl-canvas'); if (!c || !map) return; const pt = [e.offsetX, e.offsetY]; lpT = setTimeout(() => { const f = map.queryRenderedFeatures(pt).find(x => x.properties?.id && byId(x.properties.id)); if (f) { try { navigator.vibrate?.(30) } catch {} addDraft(f.properties.id) } }, 600) });
+  ['pointerup', 'pointercancel', 'pointermove'].forEach(ev => document.addEventListener(ev, e => { if (ev !== 'pointermove' || Math.abs(e.movementX) + Math.abs(e.movementY) > 6) clearTimeout(lpT) }));
+  // también desde la ficha
+  const _ol3 = openLocal; openLocal = l => { _ol3(l); if (l) $('#sbody .acts')?.insertAdjacentHTML('afterend', `<button type="button" class="link25" data-draft="${esc(l.id)}">+ ${T('Añadir a un plan de grupo')}</button>`) };
+  document.addEventListener('click', e => { const d = e.target.closest('[data-draft]'); if (d) addDraft(d.dataset.draft) });
+}
+/* 37 · repetir un plan en un toque */
+function repetirHTML() { const ids = store.get('foco.planes25', []).map(id => PL.find(p => p.id === id)).filter(Boolean); return ids.length ? `<h3 class="sh">${T('Repetir un plan')}</h3>${ids.slice(0, 3).map(p => `<button type="button" class="drow" data-route="${esc(p.id)}"><span><b>↺ ${esc(p.t)}</b><small>${T('Abrir la ruta otra vez')}</small></span></button>`).join('')}` : '' }
+/* 38 · planes de la comunidad (los revisa la redacción) */
+function proponerPlan() {
+  const opts = [...L].sort((a, b) => a.n.localeCompare(b.n)).map(l => `<option value="${esc(l.id)}">${esc(l.n)}</option>`).join('');
+  openSheet(`<form class="f" id="pp25"><h2 id="s-title">${T('Propón tu plan')}</h2><p class="meta">${T('La redacción elige los que salen. Sin datos personales.')}</p>
+    <label>${T('Título')}<input id="pp-t" required maxlength="70"></label>
+    ${[1, 2, 3].map(i => `<label>${T('Parada')} ${i}<select id="pp-${i}" ${i < 3 ? 'required' : ''}><option value="">—</option>${opts}</select></label>`).join('')}
+    <label>${T('Por qué funciona')}<textarea id="pp-d" maxlength="240" rows="3"></textarea></label>
+    <label>${T('Tu alias (opcional)')}<input id="pp-a" maxlength="30" value="${esc(store.get('foco.alias', ''))}"></label>
+    <button class="btn" type="submit">${T('Enviar')}</button></form>`);
+  $('#pp25').onsubmit = async e => { e.preventDefault(); const v = id => $('#' + id).value.trim(); const r = await api25('plan', { t: v('pp-t'), p: [v('pp-1'), v('pp-2'), v('pp-3')].filter(Boolean), d: v('pp-d'), a: v('pp-a') }); toast(r?.ok ? T('Gracias. Lo revisamos.') : T('No se ha podido enviar. Prueba otra vez.')); if (r?.ok) closeSheet() };
+}
+/* 40 · planes para visitantes: el enlace del grupo lleva el idioma de quien lo comparte y votar/ deja elegir el suyo */
+
+/* =====================================================================
+   NUEVO · CHOLLOS Y PAQUETES DE EXPERIENCIA
+   Solo ofertas reales: las que publica cada local desde su panel (55) y los
+   paquetes que da de alta la redacción. Todo marcado «Promoción» y medido.
+   Arranca con el pack real de Media Show BCN publicado en la revista (p. 38).
+   ===================================================================== */
+const PACK_MSB = { id: 'msb-fiesta', t: 'Fiesta privada con sonido, luz y música', d: '7 horas de sonido, luz y música para cumpleaños y celebraciones. Montaje, técnico en sala y desmontaje incluidos.', precio: '690 €', de: 'Media Show BCN', pag: 38, wa: 'Quiero el pack Fiesta privada de 690 € que vi en FOCO', nota: 'Precio según la oferta vigente de Media Show BCN; confírmalo al reservar.' };
+function chollos() {
+  const hoy = dayKey(new Date());
+  const of = (CFG.ofertas || []).filter(o => !o.hasta || o.hasta >= hoy).map(o => ({ ...o, k: 'of', loc: byId(o.l) }));
+  const pk = [...(CFG.packs || []).filter(p => !p.hasta || p.hasta >= hoy), PACK_MSB].map(p => ({ ...p, k: 'pk' }));
+  return { of, pk };
+}
+async function openChollos() {
+  const { of, pk } = chollos(), me = await whereAmI();
+  track('chollos');
+  const ofs = me ? of.sort((a, b) => (a.loc?.lat ? km(me, a.loc) : 99) - (b.loc?.lat ? km(me, b.loc) : 99)) : of;
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag adt">${T('Promoción')}</span><h2 id="s-title">${T('Chollos y experiencias')}</h2>
+    <p class="meta">${T('Ofertas que publican los propios locales y paquetes de experiencias. FOCO no cobra al lector.')}</p>
+    <h3 class="sh">${T('Ofertas de esta noche')}<small>${ofs.length}</small></h3>
+    ${ofs.length ? ofs.map(o => `<div class="ch25"><span class="tag adt">${T('Promoción')}</span><b>${esc(o.t)}</b><small>${o.loc ? `${esc(o.loc.n)} · ${esc(o.loc.b)}${me && o.loc.lat ? ' · ' + walk(me, o.loc) + ' min' : ''}` : ''}${o.hasta ? ' · ' + T('hasta') + ' ' + esc(o.hasta) : ''}</small>${o.cod ? `<p class="cod25">${T('Código')}: <b>${esc(o.cod)}</b></p>` : ''}${o.loc ? `<button type="button" class="chip" data-l="${esc(o.loc.id)}" data-chollo="${esc(o.id || o.l)}">${T('Ver el sitio')}</button>` : ''}</div>`).join('')
+      : `<p class="empty">${T('Todavía no hay ofertas activas. Los locales las publican desde su panel FOCO.')}</p>`}
+    <h3 class="sh">${T('Paquetes de experiencia')}</h3>
+    ${pk.map(p => `<div class="ch25 pk"><span class="tag adt">${p.de === 'Media Show BCN' ? T('De la casa') : T('Promoción')}</span><b>${esc(T(p.t))}</b><p>${esc(T(p.d))}</p><p class="pr25">${esc(p.precio || '')}</p><small>${esc(p.de || '')}${p.pag ? ` · ${T('Revista')} p. ${p.pag}` : ''}</small>${p.nota ? `<p class="note">${esc(T(p.nota))}</p>` : ''}<a class="btn" href="${p.u ? esc(p.u) : `https://wa.me/${WA}?text=${encodeURIComponent(p.wa || p.t)}`}" target="_blank" rel="noopener" data-chollo="${esc(p.id)}">${T('Lo quiero')}</a></div>`).join('')}
+    <p class="note">${T('¿Tienes un local? Publica tu oferta gratis desde tu panel FOCO: una activa a la vez.')}</p></div></div>`);
+  $('#sbody').addEventListener('click', e => { const c = e.target.closest('[data-chollo]'); if (c) track('chollo', c.dataset.chollo) });
+}
+
+/* =====================================================================
+   61–70 · INGRESOS (siempre marcados y medibles)
+   ===================================================================== */
+/* 61 · local destacado (29 €/mes, primer mes gratis para puntos FOCO): sale primero y con etiqueta */
+function destacados() { const hoy = dayKey(new Date()); return (CFG.destacados || []).filter(d => !d.hasta || d.hasta >= hoy).map(d => byId(d.l)).filter(Boolean) }
+/* 63 · patrocinio de una sección: «Cómo volver, presentado por…» */
+function patro(sec) { const p = CFG.patrocinio?.[sec]; return p ? `<a class="pat25" href="${esc(p.u || '#')}" target="_blank" rel="noopener sponsored" data-ad="pat-${esc(sec)}"><small>${T('Presentado por')}</small> <b>${esc(p.marca)}</b> <span class="tag adt">${T('Publicidad')}</span></a>` : '' }
+/* 62 · página «Anúnciate»: tarifas del dossier y cada solicitud registrada */
+{
+  const _of = openForm;
+  openForm = () => {
+    _of();
+    $('#sbody form, #sbody .bd')?.insertAdjacentHTML('afterbegin', `<div class="card25"><b>${T('Tarifas y dossier')}</b><p>${T('Destacado en la app: 29 € al mes, primer mes gratis para los puntos FOCO. Revista: del faldón a la contraportada.')}</p><a class="btn ghost" href="https://mediashowbcn.com/revista/" target="_blank" rel="noopener">${T('Ver el dossier comercial')}</a></div>`);
+    const f = $('#sbody form'); f?.addEventListener('submit', () => { const d = {}; $$('#sbody form input, #sbody form select, #sbody form textarea').forEach(i => { if (i.id) d[i.id] = i.value.slice(0, 200) }); api25('anunciate', d) }, true);
+  };
+}
+/* 64 · entradas de FOCO Session (proveedor externo; mientras no haya enlace, lista de espera) · 68 · FOCO Club · 70 · donaciones · 69 · marketplace de producción */
+function openApoyo() {
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">FOCO</span><h2 id="s-title">${T('Entradas, Club y apoyo')}</h2>
+    <div class="card25"><b>FOCO Session #01</b><p>${T('Marzo de 2027 · 90 personas · lugar secreto.')}</p>${CFG.entradas ? `<a class="btn" href="${esc(CFG.entradas)}" target="_blank" rel="noopener" data-track25="entradas">${T('Comprar entrada')}</a>` : `<button type="button" class="btn" data-lista="session">${T('Apuntarme a la lista de espera')}</button>`}</div>
+    <div class="card25"><b>FOCO Club</b><p>${T('Suscripción opcional: preventa de Session, revista en casa y ventajas en locales.')}</p>${CFG.club ? `<a class="btn ghost" href="${esc(CFG.club)}" target="_blank" rel="noopener">${T('Hacerme socio')}</a>` : `<button type="button" class="btn ghost" data-lista="club">${T('Avisadme cuando abra')}</button>`}</div>
+    ${CFG.donar ? `<div class="card25"><b>${T('Invita a FOCO a un café')}</b><p>${T('La revista es gratis. Si quieres apoyarla, aquí puedes.')}</p><a class="btn ghost" href="${esc(CFG.donar)}" target="_blank" rel="noopener" data-track25="donar">☕ ${T('Invitar')}</a></div>` : ''}
+    <div class="card25"><b>${T('¿Montas una fiesta o un evento?')}</b><p>${T('Media Show BCN pone sonido, luz, pantallas y técnico. Presupuesto en 24 h.')}</p><a class="btn ghost" href="https://wa.me/${WA}?text=${encodeURIComponent('Presupuesto de producción desde FOCO')}" data-track25="produccion">${T('Pedir presupuesto')}</a></div></div></div>`);
+  $('#sbody').addEventListener('click', async e => {
+    const t = e.target.closest('[data-track25]'); if (t) track(t.dataset.track25);
+    const l = e.target.closest('[data-lista]'); if (!l) return;
+    const c = prompt(T('Tu email (solo para avisarte; no lo compartimos)')); if (!c || !/.+@.+\..+/.test(c)) return;
+    const r = await api25('lista', { l: l.dataset.lista, c }); toast(r?.ok ? T('Apuntado. Te avisamos.') : T('No se ha podido enviar. Prueba otra vez.'));
+  });
+}
+/* 65 · códigos de descuento por campaña (?cod=XXX se cuenta sin datos personales) · 67 · afiliación: enlaces de entradas con utm de FOCO */
+{ const c = new URLSearchParams(location.search).get('cod'); if (c) track('codigo', c.slice(0, 30)) }
+document.addEventListener('click', e => { const a = e.target.closest('#sbody a[href^="http"]'); if (!a || a.dataset.aff) return; const ev = EV.find(x => x.u && a.href.startsWith(x.u)); if (ev) { a.dataset.aff = 1; const u = new URL(a.href); u.searchParams.set('utm_source', 'foco'); u.searchParams.set('utm_medium', 'app'); if (CFG.afiliado) u.searchParams.set(CFG.afiliado.k, CFG.afiliado.v); a.href = u; track('entradas', ev.id) } }, true);
+
+/* =====================================================================
+   71–80 · COMUNIDAD Y PASAPORTE 2.0
+   ===================================================================== */
+/* 71 · reto del Nº 01: 5 locales de la revista antes del 31 de marzo (la recompensa la fija la redacción) */
+function retoHTML() {
+  const rv = REV || [], ids = new Set(rv.flatMap(x => x.l)), got = [...ids].filter(id => sellos[id]).length;
+  const fin = '2027-03-31', vivo = dayKey(new Date()) <= fin;
+  return vivo ? `<div class="reto"><b>${T('Reto del Nº 01')}</b><span>${T('Sella 5 locales de la revista antes del 31 de marzo')}: ${Math.min(got, 5)}/5</span><i style="--p:${Math.min(got, 5) / 5 * 100}%"></i>${CFG.recompensa ? `<small>🎁 ${esc(CFG.recompensa)}</small>` : `<small>${T('La recompensa se anuncia en FOCO Session.')}</small>`}</div>` : '';
+}
+/* 73 · pasaporte compartible (imagen para historias) */
+async function pasaporteImg() {
+  const c = document.createElement('canvas'); c.width = 1080; c.height = 1920; const x = c.getContext('2d'); await document.fonts?.ready;
+  x.fillStyle = '#1B1A1F'; x.fillRect(0, 0, 1080, 1920); x.fillStyle = '#E65837'; x.font = '700 120px "Bebas Neue", Impact, sans-serif'; x.fillText(T('MI PASAPORTE'), 80, 220);
+  x.fillStyle = '#F4EFE6'; x.font = '700 70px "Bebas Neue", Impact, sans-serif'; x.fillText('FOCO BARCELONA', 80, 310);
+  const bs = [...new Set(L.filter(l => sellos[l.id]).map(l => l.b))], all = [...new Set(L.map(l => l.b))].filter(b => b !== 'Barcelona');
+  all.slice(0, 24).forEach((b, i) => { const col = i % 3, row = Math.floor(i / 3), X = 80 + col * 320, Y = 400 + row * 170, on = bs.includes(b); x.strokeStyle = on ? '#E65837' : '#3A3840'; x.lineWidth = 6; x.beginPath(); x.arc(X + 70, Y + 60, 56, 0, 7); x.stroke(); if (on) { x.fillStyle = '#E65837'; x.fill() } x.fillStyle = on ? '#F4EFE6' : '#77727C'; x.font = '500 30px "Work Sans", system-ui, sans-serif'; x.fillText(b.slice(0, 14), X + 140, Y + 72) });
+  x.fillStyle = '#F4EFE6'; x.font = '600 54px "Work Sans", system-ui, sans-serif'; x.fillText(`${bs.length} ${T('barrios')} · ${Object.keys(sellos).length} ${T('sellos')}`, 80, 1820);
+  const b = await new Promise(r => c.toBlob(r, 'image/png')); const f = new File([b], 'foco-pasaporte.png', { type: 'image/png' });
+  if (navigator.canShare?.({ files: [f] })) navigator.share({ files: [f], text: 'FOCO Barcelona' }).catch(() => {}); else { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'foco-pasaporte.png'; a.click() }
+  track('pasaporte-compartir');
+}
+/* 74 · rutas de sellos por barrio: 4 paradas cercanas entre sí */
+function rutasSellos() {
+  const by = L.reduce((o, l) => (l.lat && l.b !== 'Barcelona' && (o[l.b] = o[l.b] || []).push(l), o), {});
+  return Object.entries(by).filter(([, a]) => a.length >= 4).map(([b, a]) => { const c = a[0], st = a.sort((x, y) => km(c, x) - km(c, y)).slice(0, 4); return { b, st, mins: st.slice(1).reduce((s, x, i) => s + walk(st[i], x), 0) } });
+}
+/* 78 · insignias de temporada (solo existen unas semanas) */
+const TEMPORADA = [['invierno27', 'Invierno FOCO', '2027-02-03', '2027-03-20'], ['santjordi27', 'Sant Jordi', '2027-04-20', '2027-04-26'], ['terrazas27', 'Verano de terrazas', '2027-06-21', '2027-09-22'], ['merce27', 'La Mercè', '2027-09-20', '2027-09-27']];
+function insignias() { const ins = store.get('foco.ins25', {}); const hoy = dayKey(new Date()); for (const d of Object.values(sellos)) for (const [k, , a, b] of TEMPORADA) if (d >= a && d <= b) ins[k] = 1; store.set('foco.ins25', ins); return TEMPORADA.map(([k, n, a, b]) => `<span class="ins25${ins[k] ? ' on' : ''}" title="${esc(a)} – ${esc(b)}">${ins[k] ? '★' : hoy < a ? '◌' : '·'} ${esc(T(n))}</span>`).join('') }
+/* 75 · reseñas verificadas por sello: la reseña lleva la marca si sellaste en ese local */
+{ const _f = window.fetch; window.fetch = (u, o) => { try { if (o?.method === 'POST' && typeof u === 'string' && /resena|review/.test(u) && o.body) { const b = JSON.parse(o.body); if (b.local && sellos[b.local]) { b.sello = sellos[b.local]; o = { ...o, body: JSON.stringify(b) } } } } catch {} return _f(u, o) } }
+/* 76 · fotos de usuarios con permiso (la redacción revisa antes de publicar) */
+function subirFoto(l) {
+  const i = document.createElement('input'); i.type = 'file'; i.accept = 'image/*';
+  i.onchange = async () => {
+    const f = i.files[0]; if (!f) return; if (!confirm(T('Confirmo que la foto es mía, que no salen caras reconocibles sin permiso y que FOCO puede publicarla.'))) return;
+    const img = await createImageBitmap(f).catch(() => null); if (!img) return;
+    const s = Math.min(1, 1280 / Math.max(img.width, img.height)), c = document.createElement('canvas'); c.width = img.width * s; c.height = img.height * s; c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    const data = c.toDataURL('image/jpeg', .82);
+    const r = await api25('foto', { l: l.id, img: data, a: store.get('foco.alias', '') }); toast(r?.ok ? T('Gracias. La revisamos antes de publicarla.') : T('No se ha podido enviar. Prueba otra vez.')); track('foto', l.id);
+  };
+  i.click();
+}
+/* 77 · perfil opcional sin datos personales: alias + código de recuperación (copia en la nube) */
+async function perfil() {
+  const al = store.get('foco.alias', ''), cod = store.get('foco.cod25', '');
+  openSheet(`<form class="f" id="pf25"><h2 id="s-title">${T('Tu perfil (opcional)')}</h2><p class="meta">${T('Sin email ni teléfono. Un alias y un código para recuperar tus sellos y guardados en otro móvil.')}</p>
+    <label>${T('Alias')}<input id="pf-a" maxlength="24" value="${esc(al)}"></label>
+    ${cod ? `<p class="cod25">${T('Tu código de recuperación')}: <b>${esc(cod)}</b></p>` : ''}
+    <button class="btn" type="submit">${cod ? T('Guardar copia') : T('Crear mi código')}</button>
+    <label>${T('¿Tienes un código? Recupera tu pasaporte')}<input id="pf-c" maxlength="14" placeholder="XXXX-XXXX-XXXX"></label><button type="button" class="btn ghost" id="pf-r">${T('Recuperar')}</button></form>`);
+  $('#pf25').onsubmit = async e => { e.preventDefault(); store.set('foco.alias', $('#pf-a').value.trim()); const r = await api25('perfil', { cod: cod || '', a: $('#pf-a').value.trim(), d: { favs: [...favs], sellos, ins: store.get('foco.ins25', {}) } }); if (r?.cod) { store.set('foco.cod25', r.cod); toast(T('Copia guardada')); perfil() } else toast(T('No se ha podido guardar')) };
+  $('#pf-r').onclick = async () => { const r = await api25('perfil/' + encodeURIComponent($('#pf-c').value.trim().toUpperCase())); if (!r?.d) { toast(T('Código no encontrado')); return } sellos = { ...sellos, ...r.d.sellos }; store.set('foco.sellos', sellos); favs = new Set([...favs, ...(r.d.favs || [])]); store.set('foco.favs', [...favs]); store.set('foco.cod25', $('#pf-c').value.trim().toUpperCase()); store.set('foco.alias', r.a || ''); toast(T('Pasaporte recuperado')); closeSheet(); renderFavs() };
+}
+/* 79 · embajadores de barrio: proponer un local · 80 · encuentros FOCO para quien completa retos */
+function proponerLocal() {
+  openSheet(`<form class="f" id="pl25"><h2 id="s-title">${T('Propón un sitio')}</h2><p class="meta">${T('Si conoces un local que debería estar en FOCO, cuéntanoslo. La redacción decide.')}</p>
+    <label>${T('Nombre')}<input id="pl-n" required maxlength="70"></label><label>${T('Barrio')}<input id="pl-b" maxlength="40"></label><label>${T('Por qué')}<textarea id="pl-d" rows="3" maxlength="240"></textarea></label>
+    <button class="btn" type="submit">${T('Enviar')}</button></form>`);
+  $('#pl25').onsubmit = async e => { e.preventDefault(); const r = await api25('propuesta', { n: $('#pl-n').value, b: $('#pl-b').value, d: $('#pl-d').value, a: store.get('foco.alias', '') }); toast(r?.ok ? T('Gracias. Lo revisamos.') : T('No se ha podido enviar. Prueba otra vez.')); if (r?.ok) closeSheet() };
+}
+{
+  const _rf2 = renderFavs;
+  renderFavs = () => {
+    _rf2();
+    const rs = rutasSellos().slice(0, 6), retos = Object.keys(sellos).length;
+    $('.pass')?.insertAdjacentHTML('beforeend', `${retoHTML()}<div class="ins25w">${insignias()}</div>
+      <button type="button" class="btn ghost" id="ps-img">${T('Compartir mi pasaporte')}</button>
+      <h3 class="sh">${T('Rutas de sellos')}<small>${T('4 paradas por barrio')}</small></h3>
+      ${rs.map(r => `<button type="button" class="drow" data-rs="${esc(r.b)}"><span><b>${esc(r.b)}</b><small>${r.st.map(l => esc(l.n)).join(' → ')} · ≈ ${r.mins} min</small></span><em>${r.st.filter(l => sellos[l.id]).length}/4</em></button>`).join('')}
+      ${retos >= 5 ? `<div class="card25"><b>${T('Encuentros FOCO')}</b><p>${T('Has completado el reto: te avisamos de la próxima quedada en un local de la revista.')}</p><button type="button" class="btn ghost" data-lista="encuentros">${T('Quiero ir')}</button></div>` : ''}`);
+    $('#ps-img')?.addEventListener('click', pasaporteImg);
+    $$('#favs [data-rs]').forEach(b => b.onclick = () => { const r = rs.find(x => x.b === b.dataset.rs); onMap(() => showRoute({ id: 'sellos-' + r.b, t: T('Ruta de sellos') + ' · ' + r.b, para: '', dur: '', precio: '', img: 'cronica-amanecer', d: '', paradas: r.st.map((l, i) => ({ l: l.id, h: `${i + 1}ª`, q: '' })) })) });
+    $('#favs [data-lista="encuentros"]')?.addEventListener('click', async () => { const c = prompt(T('Tu email (solo para avisarte; no lo compartimos)')); if (c && /.+@.+\..+/.test(c)) { await api25('lista', { l: 'encuentros', c }); toast(T('Apuntado. Te avisamos.')) } });
+    $('#favs').insertAdjacentHTML('beforeend', `<section class="card prefs"><h3>${T('Más')}</h3><div class="vlinks">
+      <button type="button" class="btn ghost" data-go25="perfil">${T('Mi perfil y código')}</button><button type="button" class="btn ghost" data-go25="proplocal">${T('Propón un sitio')}</button><button type="button" class="btn ghost" data-go25="proplan">${T('Propón un plan')}</button><button type="button" class="btn ghost" data-go25="apoyo">${T('Entradas, Club y apoyo')}</button><button type="button" class="btn ghost" data-go25="ajustes">${T('Accesibilidad e idioma')}</button></div>${repetirHTML()}</section>`);
+  };
+}
+
+/* =====================================================================
+   81–90 · IDIOMAS, ACCESIBILIDAD Y VISITANTES
+   ===================================================================== */
+/* 83 · francés e italiano en la interfaz (i18n-v25.js) · 81 · contenidos traducidos (planes, artículos, categorías) */
+for (const k of ['ca', 'en', 'fr', 'it']) { I18N[k] = I18N[k] || {}; I18N.re = I18N.re || {}; I18N.re[k] = I18N.re[k] || [] }
+if (window.FOCO_I18N25) for (const [k, d] of Object.entries(window.FOCO_I18N25)) { Object.assign(I18N[k], d.s || {}); if (d.re) I18N.re[k].push(...d.re) }
+need('contenido-i18n').then(c => { if (!c) return; for (const k of ['ca', 'en', 'fr', 'it']) Object.assign(I18N[k], c[k] || {}); if (LANG !== 'es') trNode(document.body) });
+const IDIOMAS = [['es', 'Castellano'], ['ca', 'Català'], ['en', 'English'], ['fr', 'Français'], ['it', 'Italiano']];
+/* 85 · letra grande · 82 · contraste alto y toques grandes · 90 · leer la pantalla en voz alta */
+const A11Y = store.get('foco.a11y', {});
+const aplicaA11y = () => { const r = document.documentElement; r.classList.toggle('big25', !!A11Y.big); r.classList.toggle('hc25', !!A11Y.hc); r.classList.toggle('rm25', !!A11Y.rm) };
+aplicaA11y();
+function openAjustes() {
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Ajustes')}</span><h2 id="s-title">${T('Accesibilidad e idioma')}</h2>
+    <h3 class="sh">${T('Idioma')}</h3><div class="seg">${IDIOMAS.map(([k, n]) => `<button type="button" class="chip" data-lang="${k}" aria-pressed="${LANG === k}" data-notr>${n}</button>`).join('')}</div>
+    <h3 class="sh">${T('Leer mejor')}</h3>
+    <label class="chk25"><input type="checkbox" data-a11y="big" ${A11Y.big ? 'checked' : ''}> ${T('Letra grande')}</label>
+    <label class="chk25"><input type="checkbox" data-a11y="hc" ${A11Y.hc ? 'checked' : ''}> ${T('Más contraste')}</label>
+    <label class="chk25"><input type="checkbox" data-a11y="rm" ${A11Y.rm ? 'checked' : ''}> ${T('Sin animaciones')}</label>
+    <button type="button" class="btn ghost" id="aj-leer"><svg><use href="#i-music"/></svg>${T('Leer esta pantalla en voz alta')}</button>
+    <h3 class="sh">${T('Visitantes')}</h3>
+    <button type="button" class="btn ghost" data-go25="guia">${T('Barcelona para recién llegados')}</button>
+    <button type="button" class="btn ghost" data-go25="vocab">${T('Vocabulario de la noche')}</button>
+    <button type="button" class="btn ghost" data-go25="sinalcohol">${T('Planes sin alcohol')}</button></div></div>`);
+  $$('#sbody [data-a11y]').forEach(i => i.onchange = () => { A11Y[i.dataset.a11y] = i.checked; store.set('foco.a11y', A11Y); aplicaA11y(); track('a11y', i.dataset.a11y) });
+  $('#aj-leer').onclick = () => { closeSheet(); setTimeout(() => leer($('.view.on')?.innerText || ''), 350) };
+}
+/* 86 · Barcelona para recién llegados */
+const GUIA = [
+  ['Horarios', 'Se cena tarde: de 21:00 a 23:00. Los bares se llenan después de cenar y los clubs, a partir de la 1:00.'],
+  ['Metro', 'De domingo a jueves hasta medianoche, viernes y vísperas hasta las 2:00 y la noche del sábado, toda la noche. Después, Nitbus (líneas N).'],
+  ['Pagar', 'Casi todo se paga con tarjeta o con el móvil. La propina no es obligatoria; redondear está bien.'],
+  ['Convivencia', 'En la calle, voz baja de madrugada: los vecinos duermen. Beber en la vía pública puede multarse.'],
+  ['Idiomas', 'Catalán y castellano son oficiales. Un «bon vespre» (buenas noches) siempre se agradece.'],
+  ['Emergencias', '112 para todo. 016 para violencia machista. Guarda la ubicación de tu alojamiento en el móvil.'],
+  ['Bolsillos', 'En zonas con mucha gente, el móvil y la cartera en un bolsillo delantero o en el bolso cerrado.']];
+function openGuia() { openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Visitantes')}</span><h2 id="s-title">${T('Barcelona para recién llegados')}</h2>${GUIA.map(([t, d]) => `<h3 class="sh">${T(t)}</h3><p>${T(d)}</p>`).join('')}<button type="button" class="btn" data-go25="volver">${T('¿Cómo vuelvo?')}</button></div></div>`); track('guia') }
+/* 88 · vocabulario de la noche: catalán – castellano – inglés (y el glosario de la revista, p. 44) */
+const VOCAB = [['Bon vespre', 'Buenas noches (al llegar)', 'Good evening'], ['Una canya, si us plau', 'Una caña, por favor', 'A small beer, please'], ['Un got d\'aigua', 'Un vaso de agua', 'A glass of water'], ['Quant és?', '¿Cuánto es?', 'How much is it?'], ['On és el lavabo?', '¿Dónde está el baño?', 'Where is the toilet?'], ['Sense alcohol', 'Sin alcohol', 'Alcohol-free'], ['Puc pagar amb targeta?', '¿Puedo pagar con tarjeta?', 'Can I pay by card?'], ['L\'última!', '¡La última!', 'Last one!'], ['Bona nit', 'Buenas noches (al irse)', 'Good night'], ['Previa', 'Lo que se hace antes de salir', 'Pre-drinks'], ['Vermut', 'Ritual de mediodía', 'Vermouth hour'], ['Pista', 'Donde pasa todo', 'Dance floor'], ['Cabina', 'El sitio del DJ', 'DJ booth'], ['Afterhours', 'Cuando la noche no acepta un no', 'Afterparty']];
+function openVocab() { openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Visitantes')}</span><h2 id="s-title">${T('Vocabulario de la noche')}</h2><table class="voc25" data-notr><thead><tr><th>Català</th><th>Castellano</th><th>English</th></tr></thead><tbody>${VOCAB.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table><p class="note">${T('Las cinco últimas, del glosario de la revista (p. 44).')}</p></div></div>`); track('vocab') }
+/* 89 · planes sin alcohol: cafés, cultura, cine y directo con entrada */
+function openSinAlcohol() {
+  const ids = L.filter(l => ['cafes'].includes(groupOf(l.c).id) || /Cine|Teatro|cultura/i.test(l.c)).slice(0, 14);
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${T('Colección')}</span><h2 id="s-title">${T('Planes sin alcohol')}</h2><p class="meta">${T('Cafés con horario largo, cine, teatro y música. Pide tu bebida sin alcohol en cualquier barra: es lo normal.')}</p>${ids.map(l => `<button type="button" class="drow" data-l="${esc(l.id)}"><span><b>${esc(l.n)}</b><small>${esc(l.c)} · ${esc(l.b)}</small></span></button>`).join('')}</div></div>`); track('sin-alcohol');
+}
+/* 84 · ficha de accesibilidad: la confirma el local en su panel (se muestra en openLocal) */
+/* 87 · hoteles como puntos FOCO: ?h=HOTEL&lang=xx (ver revista) */
+
+/* =====================================================================
+   91–100 · TÉCNICA, DATOS Y RENDIMIENTO
+   ===================================================================== */
+/* 92 · alertas de errores: se registran (sin datos personales) y WordPress avisa si se repiten */
+{
+  let n = 0; const send = (m, s) => { if (++n > 5 || !A25) return; api25('error', { m: String(m).slice(0, 200), s: String(s || '').slice(0, 120), v: V25, ua: (navigator.userAgent.match(/(Android|iPhone|iPad|Windows|Mac)/) || [''])[0] }) };
+  addEventListener('error', e => send(e.message, e.filename + ':' + e.lineno));
+  addEventListener('unhandledrejection', e => send(e.reason?.message || e.reason, 'promise'));
+}
+/* 97 · velocidad real en móviles: tiempo de carga en tramos, anónimo */
+addEventListener('load', () => setTimeout(() => { const n = performance.getEntriesByType('navigation')[0]; if (!n) return; const ms = n.domContentLoadedEventEnd; const b = ms < 1000 ? '<1s' : ms < 2000 ? '1-2s' : ms < 4000 ? '2-4s' : '>4s'; track('velocidad', b + (navigator.connection?.effectiveType ? '·' + navigator.connection.effectiveType : '')) }, 0));
+/* 98 · notificaciones con permiso: el aviso del último metro lo lanza el service worker aunque cierres la pestaña (mientras el navegador lo mantenga) y, si hay soporte, la sincronización periódica revisa los grupos */
+async function avisos25() {
+  if (!('Notification' in window)) { toast(T('Tu navegador no permite avisos')); return }
+  const p = await Notification.requestPermission().catch(() => 'denied');
+  if (p !== 'granted') { toast(T('Avisos no activados')); return }
+  const r = await navigator.serviceWorker?.ready; try { await r?.periodicSync?.register('foco-grupos', { minInterval: 3 * 3600e3 }) } catch {}
+  sw25({ t: 'grupos', ids: store.get('foco.grupos', []).map(g => g.id), api: GAPI });
+  toast(T('Avisos activados')); track('avisos', 'si');
+}
+/* 99 · versión en Google Play: el APK (TWA) ya existe; assetlinks en .well-known (lo sube la sesión web) */
+/* 100 · datos abiertos de la noche: /wp-json/foco/v25/datos-abiertos (agregado por barrio y hora, sin datos personales) */
+
+/* =====================================================================
+   ARRANQUE v25: accesos nuevos, delegación de clics y pantalla inicial
+   ===================================================================== */
+STORIES.splice(0, 0, ['cerca', 'Cerca', '', 'i-go', 'c3'], ['chollos', 'Chollos', '', 'i-heart', 'c1']);
+STORIES.splice(3, 0, ['una', 'Decide por mí', '', 'i-dice', 'c5']);
+const GO25 = { cerca: openCerca, chollos: openChollos, una: unaCosa, volver: openVolver25, indice: openIndice, capa: capaRevista, reparto: openReparto, perfil, proplocal: proponerLocal, proplan: proponerPlan, apoyo: openApoyo, ajustes: openAjustes, guia: openGuia, vocab: openVocab, sinalcohol: openSinAlcohol, avisos: avisos25, llegado };
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-go25], #stories [data-go]'); if (!b) return;
+  const k = b.dataset.go25 || b.dataset.go;
+  if (k.startsWith('cat:') && b.dataset.go25) { e.stopPropagation(); closeSheet(); selCat = k.slice(4); $('#q').value = ''; renderExplorar(); location.hash = 'explorar'; return }
+  if (!GO25[k]) return;
+  e.stopPropagation(); e.preventDefault(); GO25[k]();
+}, true);
+document.addEventListener('click', e => { const a = e.target.closest('[data-art25]'); if (a) openArticle(AR.find(x => x.id === a.dataset.art25)) });
+openVolver = openVolver25;
+$('#metrobar button')?.addEventListener('click', e => { e.stopImmediatePropagation(); openVolver25() }, true);
+/* 53 y 60 · el kit del local y el informe trimestral se imprimen desde panel/ (ver panel/kit.html) */
+function init25() {
+  saludo25(); renderRevista25(); draftBar();
+  $('#ahora')?.insertAdjacentHTML('afterend', ultimaVez());
+  const ab = abiertoAhora();
+  if (ab.conf) $('#ahora')?.insertAdjacentHTML('beforeend', `<button type="button" class="ah1 ok" data-go25="cerca"><small>${T('Abierto ahora')}</small><b>${ab.n} ${T('sitios')}</b><span>${T('de')} ${ab.conf} ${T('con horario confirmado')} · ${T('orientativo')}</span></button>`);
+  $('#noche-planes')?.insertAdjacentHTML('afterend', topSemana());
+  const d = destacados(); if (d.length) $('#noche-planes')?.insertAdjacentHTML('beforebegin', `<h3 class="sh">${T('Destacados')}<small>${T('Publicidad')}</small></h3><div class="rail ads">${d.map(card).join('')}</div>`);
+  if ($('#pushcard')) $('#push').onclick = avisos25;
+  if (!store.get('foco.onb25', 0) && !location.hash.slice(1).includes('-') && !new URLSearchParams(location.search).get('qr')) setTimeout(primeraVisita, 1200);
+  document.addEventListener('foco:cfg', () => { saludo25() });
+  const go = new URLSearchParams(location.search).get('go'); if (GO25[go]) setTimeout(GO25[go], 700);
+  document.dispatchEvent(new Event('foco:ready'));
+}
+{ const _rn2 = renderNoche; renderNoche = () => { _rn2(); if (document.readyState !== 'loading' && L.length) { saludo25() } } }
+/* contadores propios de v25 para el panel del local y el resumen semanal (además de las estadísticas v12) */
+{
+  const _tr = track, H25 = new Set(['local', 'llegar', 'llamar', 'web', 'instagram', 'qr', 'anuncio', 'chollo', 'reserva', 'hotel', 'codigo', 'velocidad', 'cerca', 'volver25', 'entradas']);
+  track = (e, k = '') => { _tr(e, k); if (A25 && !EMBED && H25.has(e)) { const b = JSON.stringify({ e, k: String(k).slice(0, 60) }); try { navigator.sendBeacon?.(A25 + 'hit', new Blob([b], { type: 'application/json' })) || fetch(A25 + 'hit', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: b, keepalive: true }).catch(() => {}) } catch {} } };
+  const _tf3 = toggleFav; toggleFav = id => { _tf3(id); if (favs.has(id)) api25('guardado', { l: id }) };
+}
+/* 2 · enlace privado «sube tu evento»: #subir-LOCAL-CLAVE abre el formulario con el local ya puesto */
+function subirDesdeEnlace() {
+  const m = /^#subir-([a-z0-9-]+)-([a-f0-9]{16})$/.exec(location.hash); if (!m) return false;
+  const id = m[1], k = m[2]; if (!byId(id)) return false;
+  history.replaceState(null, '', '#noche'); route(); setTimeout(() => openEventForm({ l: id, k }), 80); track('subir-enlace', id); return true;
+}
+addEventListener('hashchange', subirDesdeEnlace);
+document.addEventListener('foco:ready', subirDesdeEnlace);
+
+load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner(); init25() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

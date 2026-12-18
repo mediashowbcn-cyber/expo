@@ -1,0 +1,60 @@
+<?php
+/**
+ * Plugin Name:       FOCO · App
+ * Description:       App FOCO Barcelona en /revista/app/ y su API (/wp-json/foco/v1/ y /wp-json/foco/v25/). Código y datos de la app; los archivos pesados (mapa, revista, fotos, vídeo) van en «FOCO · Recursos de la app».
+ * Version:           25.0.0
+ * Author:            Media Show BCN
+ * Requires at least: 6.2
+ * Requires PHP:      7.4
+ * Requires Plugins:  mediashow-bcn, foco-recursos
+ * Text Domain:       foco-app
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+define( 'FOCO_APP_VER', '25.0.0' );
+define( 'FOCO_APP_FILE', __FILE__ );
+define( 'FOCO_APP_DIR', plugin_dir_path( __FILE__ ) );
+define( 'FOCO_APP_URL', plugin_dir_url( __FILE__ ) );
+
+/*
+ * Se carga en plugins_loaded, cuando ya están cargados todos los plugins.
+ * Si «Media Show BCN» todavía trae su propia copia de la app (versión 7.41 o anterior), esta no se carga,
+ * para no definir dos veces las mismas funciones, y se avisa en el escritorio.
+ */
+add_action(
+	'plugins_loaded',
+	function () {
+		if ( function_exists( 'msb_foco_app_dir' ) ) {
+			add_action(
+				'admin_notices',
+				function () {
+					echo '<div class="notice notice-warning"><p><b>FOCO · App</b> está en pausa: el plugin «Media Show BCN» todavía incluye la app antigua. Actualiza «Media Show BCN» a la versión 7.42.0 o posterior.</p></div>';
+				}
+			);
+			return;
+		}
+		if ( ! function_exists( 'msb_email_avisos' ) ) {
+			add_action(
+				'admin_notices',
+				function () {
+					echo '<div class="notice notice-warning"><p><b>FOCO · App</b> está en pausa: necesita el plugin «Media Show BCN» activo.</p></div>';
+				}
+			);
+			return;
+		}
+		if ( ! defined( 'FOCO_RECURSOS_DIR' ) ) {
+			add_action(
+				'admin_notices',
+				function () {
+					echo '<div class="notice notice-error"><p><b>FOCO · App</b>: falta el plugin «FOCO · Recursos de la app». Sin él no se ven el mapa, la revista, las fotos ni el vídeo.</p></div>';
+				}
+			);
+		}
+		require_once FOCO_APP_DIR . 'includes/foco-app.php';
+		require_once FOCO_APP_DIR . 'includes/foco-api.php';
+		require_once FOCO_APP_DIR . 'includes/foco-v12.php';
+		require_once FOCO_APP_DIR . 'includes/foco-v25.php';
+	},
+	0
+);

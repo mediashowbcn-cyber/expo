@@ -7,7 +7,7 @@ $b    = MSB_URL . 'assets/foco/';
 $u    = get_permalink();
 $priv = add_query_arg( 'privacidad', '1', $u );
 $app  = home_url( '/revista/app/' );
-$vid  = MSB_URL . 'assets/foco-app/vid/';
+$vid  = home_url( '/revista/app/vid/' ); // el vídeo está en el plugin «FOCO · Recursos de la app»
 $adc  = msb_opt( 'adsense_client' );
 $ads  = msb_opt( 'adsense_slot' );
 $wa   = 'https://wa.me/34615782087?text=' . rawurlencode( 'Hola, quiero anunciar mi marca en la web de FOCO' );
