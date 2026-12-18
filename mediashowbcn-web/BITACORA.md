@@ -3,6 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
+- 2026-12-18 · Claude · 7.43.3 · SUBIDO (con el sí de Félix): compresión gzip, http→https, Dirección de WordPress en https y sitemap de Yoast en https · Félix: reenviar sitemap en Search Console; vaciar caché de Jetpack Boost (la portada y /presupuesto/ por http salen de la caché vieja)
 - 2026-12-18 · Claude · FOCO · App 25.0.1 · SUBIDO (con el sí de Félix): título limpio de cada página al escanear su QR; 42 QR de la revista en foco/qr-paginas-n01/ · —
 - 2026-12-18 · Claude · 7.42.0 + FOCO · App 25.0.0 + FOCO · Recursos 1.0.0 · SUBIDO (con el sí de Félix): la app FOCO v25 pasa a dos plugins propios; incluye la 7.41.1 · probar envío real de evento, email de aprobación y Herramientas › FOCO · v25
 - 2026-12-18 · Antigravity · 7.41.1 · SUBIDO dentro de la 7.42.0 (antes: LISTO PARA SUBIR): puente `X-WP-Authorization` en `includes/rest-auth.php` para API REST en IONOS sin tocar `.htaccess` · Claude sube la 7.41.1 y comprobamos 200 en `/wp-json/wp/v2/users/me`
@@ -10,4 +11,4 @@ Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 - 2026-12-18 · Claude · 7.41.0 · SUBIDO: app FOCO v12 (idiomas, eventos del público, grupos, paneles, informe) · probar un envío real de evento
 - 2026-12-17 · Claude · 7.40.0 · SUBIDO: app v11, mapa más claro · —
 - 2026-12-17 · Claude · 7.39.0 · SUBIDO: app v10, mapa por trozos (PMTiles) · —
-- PENDIENTE DE FÉLIX: https (3 cambios), compresión gzip/brotli, slot de AdSense, pago IONOS antes del 22/12, datos del render 3D
+- PENDIENTE DE FÉLIX: reenviar sitemap en Search Console, slot de AdSense, pago IONOS antes del 22/12, datos del render 3D

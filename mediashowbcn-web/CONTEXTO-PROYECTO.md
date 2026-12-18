@@ -137,8 +137,7 @@ mediashowbcn-web/
 
 ## 8. Tareas abiertas (diciembre 2026)
 
-- https: poner «Dirección de WordPress (URL)» en https, redirigir http→https desde el plugin y reenviar el sitemap de Yoast en Search Console. **Pendiente del sí de Félix.**
-- Activar compresión gzip/brotli para .js/.css/.json/.txt/.svg. **Pendiente del sí de Félix.**
+- https y compresión: HECHO en 7.43.3 (`includes/servidor.php`). Falta que Félix reenvíe el sitemap en Search Console.
 - Probar un envío real de evento desde la app y aprobarlo.
 - ID de bloque de AdSense.
 - Pagar IONOS antes del 22/12 (recordatorio el 20/12).

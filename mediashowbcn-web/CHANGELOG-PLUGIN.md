@@ -1,5 +1,13 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.43.3 (2026-12-18) — SUBIDO
+- Nuevo `includes/servidor.php`:
+  - Compresión gzip (y brotli si IONOS la tiene) para HTML, CSS, JS, JSON, SVG y XML: bloque «MediaShow Compresion» en .htaccess, dentro de `<IfModule>` de cada módulo y de mod_filter. No comprime text/plain (el .txt del mapa se pide por trozos).
+  - http → https con 301 (308 para POST) desde PHP, solo en mediashowbcn.com y www; /.well-known/ libre.
+  - «Dirección de WordPress» en https con un filtro de `option_siteurl` (IONOS la fija en wp-config.php con http).
+  - El índice de sitemaps de Yoast sale en https (filtro `wpseo_sitemap_index_links`); se vacía su caché una vez.
+- 7.43.0–7.43.2 fueron pasos intermedios de la misma subida (comprobación de https en el servidor antes de forzarlo).
+
 ## 7.42.0 (2026-12-18) — SUBIDO
 - La app FOCO sale de este plugin y pasa a dos plugins propios: «FOCO · App» 25.0.0 (código, datos y API /foco/v1/ y /foco/v25/) y «FOCO · Recursos de la app» 1.0.0 (mapa, revista, fotos, vídeo, librerías).
 - Se quitan assets/foco-app/ e includes/foco-app.php, foco-api.php, foco-v12.php y assetlinks.json. templates/revista.php pide el vídeo a /revista/app/vid/.
