@@ -129,7 +129,13 @@ add_filter(
 	function ( $rules ) {
 		/* Apache entrega el archivo del plugin que lo tenga; si ninguno lo tiene, responde WordPress (PHP). */
 		$app   = ltrim( wp_make_link_relative( FOCO_APP_URL ), '/' ) . 'app/';
-		$extra = "RewriteRule ^revista/app$ revista/app/ [R=301,L]\n"
+		/* Apache sirve la app sin pasar por WordPress, así que aquí también hay que mandar http a https. Solo en el dominio real y solo por el puerto 80, para no crear un bucle si el https llega por un proxy. */
+		$extra = "RewriteCond %{HTTPS} !=on\n"
+			. "RewriteCond %{HTTP:X-Forwarded-Proto} !=https\n"
+			. "RewriteCond %{SERVER_PORT} =80\n"
+			. "RewriteCond %{HTTP_HOST} ^(www\\.)?mediashowbcn\\.com$ [NC]\n"
+			. "RewriteRule ^revista/app(/.*)?$ https://mediashowbcn.com/revista/app\$1 [R=301,L]\n"
+			. "RewriteRule ^revista/app$ revista/app/ [R=301,L]\n"
 			. "RewriteRule ^revista/app/$ {$app}index.html [L]\n"
 			. "RewriteCond %{DOCUMENT_ROOT}/{$app}\$1 -f\n"
 			. "RewriteRule ^revista/app/(.+)$ {$app}\$1 [L]\n";
