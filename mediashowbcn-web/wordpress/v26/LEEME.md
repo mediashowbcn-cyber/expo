@@ -1,0 +1,19 @@
+# FOCO · App 26.0.0
+
+Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
+
+## Instalar
+Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.0.zip` › «Reemplazar la versión actual».
+
+## Qué trae
+- Menú nuevo (Hoy · Mapa · Chollos · Revista · Tú) y menú lateral por grupos en el ordenador.
+- Pestaña Chollos y experiencias (solo datos reales: panel, ofertas de locales, packs y el pack de Media Show BCN de la p. 38).
+- Noticias arriba en «Hoy» con «Nuevo»; Revista con pestañas Noticias · Nº 01 · Artículos.
+- Mapa: grupos de sitios, botones en fila en el móvil, «Tu ciudad» con los 73 barrios oficiales (Open Data BCN, CC BY 4.0), portada de barrio, rutas de la revista, Sorpréndeme con motivo, «Alrededor», capas de Bicing, Nitbus, farmacias y cultura.
+- Panel **FOCO › Redacción** (rol Editor o Administrador): noticias, chollos, locales (con mapa), planes, anuncios, destacados, eventos y pendientes. Rutas `/wp-json/foco/v26/admin/*` con nonce; cada guardado deja copia para deshacer.
+
+## Comprobar después de subir
+1. `/revista/app/` abre y el menú muestra Hoy · Mapa · Chollos · Revista · Tú.
+2. `/revista/app/data/barris.json` responde 200.
+3. Escritorio › FOCO › Redacción abre; crear un chollo de prueba, verlo en la pestaña Chollos y borrarlo.
+4. `/wp-json/foco/v26/admin/estado` sin sesión responde 401.

@@ -607,7 +607,7 @@ async function initMap() {
       const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
       map.addLayer({ id: 'edificios-3d', type: 'fill-extrusion', source: 'protomaps', 'source-layer': 'buildings', minzoom: 14.5,
         paint: { 'fill-extrusion-color': '#45434c', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, .85] } }, lbl);
-      addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo() });
+      addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterMaxZoom: 13.6, clusterRadius: 42 });
       map.addLayer({ id: 'cl', type: 'circle', source: 'v', filter: ['has', 'point_count'], paint: { 'circle-color': '#E65837', 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 26], 'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(230,88,55,.35)' } });
       map.addLayer({ id: 'cl-n', type: 'symbol', source: 'v', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 13 }, paint: { 'text-color': '#fff' } });
       // v11: iconos por tipo de sitio con su nombre; si se pisan, el mapa esconde los menos importantes (FOCO primero)
@@ -1213,7 +1213,7 @@ $('#metrobar button')?.addEventListener('click', () => onMap(openVolver));
    Fuentes abiertas: ATM/AMB GTFS, Open Data BCN, Dades Obertes de Catalunya, Bicing GBFS, Open-Meteo.
    Este bloque se inyecta dentro del bloque principal de app.js, antes de load().
    ===================================================================== */
-const V25 = '25.0.0';
+const V25 = '26.0.0';
 const A25 = window.FOCO_API ? window.FOCO_API.replace(/v1\/?$/, 'v25/') : null;
 const DATA = n => fetch('data/' + n + '.json').then(r => r.ok ? r.json() : Promise.reject(r.status)).catch(() => window.FOCO_API ? fetch(A25 + 'datos/' + n).then(r => r.ok ? r.json() : null).catch(() => null) : null);
 const DCACHE = {};
@@ -2017,7 +2017,436 @@ function subirDesdeEnlace() {
 addEventListener('hashchange', subirDesdeEnlace);
 document.addEventListener('foco:ready', subirDesdeEnlace);
 
-load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner(); init25() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
+/* =====================================================================
+   FOCO v26 · 1 · MENÚ NUEVO, CHOLLOS Y EXPERIENCIAS, NOTICIAS MÁS VISIBLES, «TÚ»
+   Solo datos reales: los chollos salen del panel de la redacción (CFG.chollos),
+   de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
+   y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
+   ===================================================================== */
+const V26 = '26.0.0';
+{ const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
+TABS.push('chollos');
+
+/* ---------- navegación: «Noticias» abre la revista en su pestaña ---------- */
+function revSeg(k) {
+  $$('#v-revista [data-rv]').forEach(b => b.setAttribute('aria-selected', b.dataset.rv === k));
+  ['news', 'n01', 'arts'].forEach(x => { const el = $('#rv-' + x); if (el) el.hidden = x !== k });
+  if (k === 'news') { renderNewsAll(); store.set('foco.news26', NW.map(n => n.id)); badges26() }
+}
+$('#v-revista .rseg')?.addEventListener('click', e => { const b = e.target.closest('[data-rv]'); if (b) { revSeg(b.dataset.rv); track('revista-seg', b.dataset.rv) } });
+{
+  const _route = route;
+  route = () => {
+    const h = location.hash.slice(1);
+    if (h === 'noticias') { history.replaceState(null, '', '#revista'); _route(); revSeg('news'); markNav('noticias'); return }
+    _route();
+    if (h === 'chollos') renderChollos();
+    if (h === 'guardados') renderTu();
+    if (h === 'revista' && !$$('#v-revista [data-rv][aria-selected="true"]').length) revSeg('n01');
+  };
+}
+function markNav(t) { $$('#tabs a').forEach(a => a.dataset.tab === t ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current')) }
+
+/* ---------- avisos en el menú: chollos activos, noticias nuevas, sellos ---------- */
+const isNew = n => n.f && (Date.now() - fromKey(n.f).getTime()) / 864e5 <= 7;
+function badges26() {
+  const nc = chollos26().filter(c => c.hoy).length, seen = new Set(store.get('foco.news26', [])), nn = NW.filter(n => isNew(n) && !seen.has(n.id)).length;
+  const set = (id, n) => { const el = $('#' + id); if (!el) return; el.hidden = !n; el.textContent = !n ? '' : n > 9 ? '9+' : n };
+  set('nb-chollos', nc); set('nb-news', nn);
+}
+
+/* ---------- NOTICIAS: arriba en «Hoy», grandes y con «Nuevo»; todas en Revista › Noticias ---------- */
+const newsAccion = n => /^#/.test(n.accion || '') ? n.cta : n.cta || T('Leer');
+const newsCard26 = (n, big) => `<button type="button" class="nc nc26${big ? ' big' : ''}" data-news="${esc(n.id)}"><img src="${esc(n.img)}" alt="" loading="lazy"><span class="ntags"><span class="tag">${T('Noticia FOCO')}</span>${isNew(n) ? `<span class="tag nw">${T('Nuevo')}</span>` : ''}</span><b>${esc(n.t)}</b><p>${esc(n.d || '')}</p><small>${n.f ? esc(fmtLong(fromKey(n.f))) + ' · ' : ''}${esc(newsAccion(n))}</small></button>`;
+const newsSorted = () => [...NW].sort((a, b) => (b.f || '').localeCompare(a.f || ''));
+function renderNews26() {
+  const el = $('#news'); if (!el) return;
+  const ns = newsSorted();
+  el.innerHTML = ns.slice(0, 6).map((n, i) => newsCard26(n, i === 0)).join('');
+  $('#h-news').hidden = !NW.length;
+}
+function renderNewsAll() {
+  const el = $('#news-all'); if (!el) return;
+  el.innerHTML = NW.length ? newsSorted().map((n, i) => newsCard26(n, i === 0)).join('') : `<p class="empty">${T('Todavía no hay noticias publicadas.')}</p>`;
+  if (LANG !== 'es') trNode(el);
+}
+{ const _rhe = renderHomeExtras; renderHomeExtras = () => { _rhe(); renderNews26() } }
+
+/* ---------- CHOLLOS Y EXPERIENCIAS ---------- */
+const CH_TIPOS = [['', 'Todo'], ['cena', 'Cenas'], ['copas', 'Copas'], ['musica', 'Música y fiesta'], ['experiencia', 'Experiencias'], ['privada', 'Fiestas privadas']];
+const CH_WHEN = [['hoy', 'Esta noche'], ['finde', 'Este finde'], ['todo', 'Todos']];
+let chTipo = '', chWhen = 'todo';
+const tipoDeLocal = l => ({ cenar: 'cena', cocteles: 'copas', bares: 'copas', salas: 'musica' }[groupOf(l?.c || '').id] || 'experiencia');
+function activo(c, d) { const k = dayKey(d); return (!c.desde || c.desde <= k) && (!c.hasta || c.hasta >= k) && (!c.dias || !c.dias.length || c.dias.includes(d.getDay())) }
+function chollos26() {
+  const now = new Date(), finde = [0, 1, 2, 3, 4, 5, 6].map(i => addD(today, i)).filter(d => [5, 6, 0].includes(d.getDay())).slice(0, 3);
+  const red = (CFG.chollos || []).map(c => ({ ...c, src: 'red', loc: byId(c.l), tipo: c.tipo || tipoDeLocal(byId(c.l)) }));
+  const of = (CFG.ofertas || []).map(o => ({ ...o, src: 'local', loc: byId(o.l), tipo: tipoDeLocal(byId(o.l)) }));
+  const pk = (CFG.packs || []).map(p => ({ ...p, src: 'pack', tipo: p.tipo || 'experiencia' }));
+  const msb = { ...PACK_MSB, src: 'casa', tipo: 'privada', siempre: true };
+  return [...red, ...of, ...pk, msb].filter(c => c.siempre || !c.hasta || c.hasta >= dayKey(now)).map(c => ({ ...c, hoy: c.siempre ? false : activo(c, now), finde: !c.siempre && finde.some(d => activo(c, d)) }));
+}
+function quedan(c) {
+  if (!c.hasta) return '';
+  const fin = fromKey(c.hasta); fin.setHours(23, 59, 59); const ms = fin - Date.now(); if (ms <= 0) return '';
+  const d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24;
+  return d >= 1 ? `${T('Acaba en')} ${d} ${d === 1 ? T('día') : T('días')}` : `${T('Último día')} · ${T('quedan')} ${h} h`;
+}
+const chImg = c => c.img || (c.loc ? imgOf(c.loc) : c.src === 'casa' ? 'img/backstage-720.webp' : 'img/planes-para-dos-720.webp');
+const chHref = c => c.u ? c.u : `https://wa.me/${WA}?text=${encodeURIComponent(c.wa || (T('Hola, quiero este chollo que vi en FOCO') + ': ' + c.t))}`;
+function chCard(c, me) {
+  const tag = c.src === 'casa' ? T('De la casa') : T('Promoción'), q = quedan(c), dist = me && c.loc?.lat ? ` · ≈ ${walk(me, c.loc)} min` : '';
+  return `<article class="chc">
+    <div class="chi"><img src="${esc(chImg(c))}" alt="" loading="lazy"><span class="tag adt">${esc(tag)}</span>${c.hoy ? `<span class="tag hoy">${T('Esta noche')}</span>` : ''}</div>
+    <div class="chb"><small class="chk">${esc(T((CH_TIPOS.find(x => x[0] === c.tipo) || ['', ''])[1]))}${c.loc ? ` · ${esc(c.loc.n)} · ${esc(c.loc.b)}` : c.de ? ` · ${esc(c.de)}` : ''}${dist}</small>
+    <h4>${esc(T(c.t))}</h4>${c.d ? `<p>${esc(T(c.d))}</p>` : ''}
+    <div class="chp">${c.precio ? `<b>${esc(c.precio)}</b>` : ''}${c.antes ? `<s>${esc(c.antes)}</s>` : ''}${q ? `<em>${esc(q)}</em>` : ''}${c.pag ? `<em>${T('Revista')} p. ${c.pag}</em>` : ''}</div>
+    ${c.cod ? `<p class="cod25">${T('Código')}: <b>${esc(c.cod)}</b></p>` : ''}${c.nota ? `<p class="note">${esc(T(c.nota))}</p>` : ''}
+    <div class="chbt">${c.src === 'local' && !c.u ? '' : `<a class="btn" href="${esc(chHref(c))}" target="_blank" rel="noopener sponsored" data-chollo="${esc(c.id || c.l || c.t)}">${T('Lo quiero')}</a>`}${c.loc ? `<button type="button" class="btn ghost" data-l="${esc(c.loc.id)}" data-chollo="${esc(c.id || c.l)}">${T('Ver el sitio')}</button>` : ''}</div></div></article>`;
+}
+async function renderChollos() {
+  const all = chollos26();
+  $('#ch-when').innerHTML = CH_WHEN.map(([k, n]) => `<button type="button" class="chip" role="tab" aria-pressed="${chWhen === k}" data-chw="${k}">${T(n)} <small>${k === 'todo' ? all.length : all.filter(c => c[k]).length}</small></button>`).join('');
+  $('#ch-tipo').innerHTML = CH_TIPOS.filter(([k]) => !k || all.some(c => c.tipo === k)).map(([k, n]) => `<button type="button" class="chip" aria-pressed="${chTipo === k}" data-cht="${k}">${T(n)}</button>`).join('');
+  const me = ME && Date.now() - ME.t < 30 * 6e4 ? ME : here;
+  let list = all.filter(c => (chWhen === 'todo' || c[chWhen]) && (!chTipo || c.tipo === chTipo));
+  list.sort((a, b) => (b.hoy - a.hoy) || (me && a.loc?.lat && b.loc?.lat ? km(me, a.loc) - km(me, b.loc) : 0) || (a.src === 'casa') - (b.src === 'casa'));
+  $('#nchollos').textContent = `${all.filter(c => c.hoy).length} ${T('esta noche')}`;
+  $('#ch-list').innerHTML = list.length ? list.map(c => chCard(c, me)).join('')
+    : `<div class="empty25"><p>${chWhen === 'hoy' ? T('Esta noche todavía no hay chollos publicados.') : T('No hay chollos de este tipo ahora mismo.')}</p><p>${T('Los publican los propios locales desde su panel FOCO y la redacción. Vuelve pronto o activa los avisos.')}</p></div>`;
+  if (LANG !== 'es') trNode($('#v-chollos'));
+  reveal($('#v-chollos'));
+}
+$('#v-chollos')?.addEventListener('click', e => {
+  const w = e.target.closest('[data-chw]'); if (w) { chWhen = w.dataset.chw; renderChollos(); return }
+  const t = e.target.closest('[data-cht]'); if (t) { chTipo = t.dataset.cht; renderChollos(); return }
+  const c = e.target.closest('[data-chollo]'); if (c) track('chollo', c.dataset.chollo);
+});
+openChollos = () => { closeSheet(); location.hash = 'chollos' };
+
+/* ---------- «TÚ»: guardados, tu ciudad (pasaporte de barrios), atajos y ajustes ---------- */
+function renderTu() {
+  const el = $('#tu26'); if (!el) return;
+  const ns = Object.keys(sellos).length, B = window.BARRIS26, lit = B ? B.features.filter(f => f.properties.L.some(id => sellos[id])).length : 0, tot = B ? B.features.filter(f => f.properties.L.length).length : 0;
+  el.innerHTML = `<div class="tu26">
+    <button type="button" class="tuc city" data-tu="ciudad"><span class="tun">${lit}<small>/${tot}</small></span><span><b>${T('Tu ciudad encendida')}</b><small>${ns ? `${ns} ${ns === 1 ? T('sitio sellado') : T('sitios sellados')} · ${T('enciende cada barrio que visitas')}` : T('Sella tu primer sitio en la puerta y tu barrio se enciende en el mapa')}</small></span></button>
+    <div class="tug">
+      <a class="tuc" href="#planes"><svg><use href="#i-route"/></svg><b>${T('Planes')}</b></a>
+      <a class="tuc" href="#explorar"><svg><use href="#i-search"/></svg><b>${T('Explorar')}</b></a>
+      <button type="button" class="tuc" data-go="volver"><svg><use href="#i-metro"/></svg><b>${T('Volver a casa')}</b></button>
+      <button type="button" class="tuc" data-go="safe"><svg><use href="#i-heart"/></svg><b>${T('Ocio seguro')}</b></button>
+    </div></div>`;
+  if (LANG !== 'es') trNode(el);
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-tu="ciudad"]'); if (b) { location.hash = 'mapa'; setTimeout(() => ciudad26(true), 350) } });
+$('#tu26')?.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g && !$('#stories')?.contains(g)) { e.stopPropagation(); const k = g.dataset.go; if (k === 'volver') onMap(openVolver); else if (k === 'safe') openSafe() } });
+
+function init26menu() {
+  renderNews26(); badges26();
+  if (location.hash === '#chollos') renderChollos();
+  if (location.hash === '#guardados') renderTu();
+  document.addEventListener('foco:cfg', () => { badges26(); if (location.hash === '#chollos') renderChollos() });
+}
+
+/* =====================================================================
+   FOCO v26 · 2 · EL MAPA PARA QUEDARSE A EXPLORAR
+   - grupos de sitios (clusters) y menos botones encima del mapa
+   - «Tu ciudad»: los 73 barrios oficiales (Open Data BCN, CC BY 4.0); cada barrio
+     se enciende cuando sellas un sitio suyo, el resto queda en penumbra
+   - portada de cada barrio, hecha solo con datos reales de la app
+   - deslizar para explorar: tarjetas grandes de sitios y de barrios que mueven el mapa
+   - rutas de la revista (Top 10 salas, 12 restaurantes, música en directo)
+   - Sorpréndeme con motivo (sitios donde no has estado, cerca, con plan esta noche)
+   - «Lo que hay alrededor»: a 5, 10 y 15 minutos andando, con metro, Bicing y farmacia
+   - capas: esta noche, chollos, Bicing en vivo, Nitbus, farmacias y cultura
+   ===================================================================== */
+let BAR = null, cityOn = false, barSel = null;
+const lay26 = { hoy: true, chollos: true, bicing: false, nitbus: false, farmacias: false, cultura: false, ...store.get('foco.capas26', {}) };
+const deart = s => s.replace(/^(el|la|els|les|l')\s*/i, '').replace(/^l'/i, '');
+const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) c = !c } return c };
+const inGeom = (g, lon, lat) => (g.type === 'Polygon' ? [g.coordinates] : g.coordinates).some(p => inRing(lon, lat, p[0]) && !p.slice(1).some(h => inRing(lon, lat, h)));
+const barOf = l => BAR?.features.find(f => f.properties.L.includes(l.id));
+async function loadBarris() {
+  if (BAR) return BAR; const b = await need('barris'); if (!b) return null;
+  BAR = window.BARRIS26 = b; return b;
+}
+function barStats(f) {
+  const P = f.properties, vs = P.L.map(byId).filter(Boolean), done = vs.filter(l => sellos[l.id]).length;
+  return { vs, done, n: vs.length, lit: done > 0 };
+}
+function barrisGeo() {
+  return { type: 'FeatureCollection', features: BAR.features.map(f => { const s = barStats(f); return { type: 'Feature', id: f.id, properties: { n: f.properties.n, nv: s.n, sv: s.done, lit: s.lit ? 1 : 0, sel: barSel === f.id ? 1 : 0 }, geometry: f.geometry } }) };
+}
+function barrisLbl() {
+  return { type: 'FeatureCollection', features: BAR.features.map(f => { const s = barStats(f); return { type: 'Feature', properties: { t: s.n ? `${f.properties.n}\n${s.done}/${s.n}` : f.properties.n, nv: s.n, lit: s.lit ? 1 : 0 }, geometry: { type: 'Point', coordinates: f.properties.c } } }) };
+}
+
+/* ---------- capas nuevas sobre el mapa ---------- */
+const fc = a => ({ type: 'FeatureCollection', features: a });
+const pt = (lon, lat, p) => ({ type: 'Feature', properties: p, geometry: { type: 'Point', coordinates: [lon, lat] } });
+async function mapa26() {
+  if (!map || map.getSource('barris')) return;
+  const before = map.getLayer('pie-f') ? 'pie-f' : 'cl';
+  // esta noche: un halo bajo los sitios que tienen plan hoy
+  map.addSource('hoy26', { type: 'geojson', data: fc([]) });
+  map.addLayer({ id: 'hoy26', type: 'circle', source: 'hoy26', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 12, 9, 16, 20], 'circle-color': '#E65837', 'circle-opacity': .22, 'circle-blur': .6, 'circle-stroke-width': 1.5, 'circle-stroke-color': 'rgba(230,88,55,.7)' } }, 'pt');
+  // chollos: etiqueta «€» sobre los sitios con oferta
+  map.addSource('ch26', { type: 'geojson', data: fc([]) });
+  map.addLayer({ id: 'ch26', type: 'symbol', source: 'ch26', minzoom: 12.5, layout: { 'text-field': '€', 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-offset': [1.05, -1.05], 'text-allow-overlap': true }, paint: { 'text-color': '#1B1A1F', 'text-halo-color': '#F2B84B', 'text-halo-width': 6 } });
+  // datos abiertos: aparecen al acercarte
+  const dot = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 3, 17, 7], 'circle-color': col, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#1B1A1F' } }, 'hoy26') };
+  dot('bicing', '#E3352B', 14); dot('nitbus', '#F2B84B', 13.5); dot('farmacias', '#4FD1A1', 13.5); dot('cultura', '#C88BFF', 13.8);
+  map.addLayer({ id: 'bicing-n', type: 'symbol', source: 'bicing', minzoom: 15.4, layout: { visibility: 'none', 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Medium'], 'text-size': 10.5, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': '#ffd2cf', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
+  // los barrios oficiales
+  await loadBarris(); if (!BAR) return;
+  map.addSource('barris', { type: 'geojson', data: barrisGeo() });
+  map.addSource('barris-c', { type: 'geojson', data: barrisLbl() });
+  map.addLayer({ id: 'bar-f', type: 'fill', source: 'barris', layout: { visibility: 'none' }, paint: { 'fill-color': ['case', ['==', ['get', 'lit'], 1], '#E65837', '#0c0b10'], 'fill-opacity': ['case', ['==', ['get', 'sel'], 1], .12, ['==', ['get', 'lit'], 1], .3, ['>', ['get', 'nv'], 0], .42, .66] } }, before);
+  map.addLayer({ id: 'bar-l', type: 'line', source: 'barris', layout: { visibility: 'none', 'line-join': 'round' }, paint: { 'line-color': ['case', ['==', ['get', 'sel'], 1], '#F6F2EA', ['==', ['get', 'lit'], 1], '#FF8A5C', '#6a6772'], 'line-width': ['case', ['==', ['get', 'sel'], 1], 3, ['==', ['get', 'lit'], 1], 2, .8] } }, before);
+  map.addLayer({ id: 'bar-n', type: 'symbol', source: 'barris-c', layout: { visibility: 'none', 'text-field': ['get', 't'], 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 11.5, ['case', ['>', ['get', 'nv'], 0], 11, 8.5], 14, 13], 'text-max-width': 7, 'symbol-sort-key': ['-', 0, ['get', 'nv']] }, paint: { 'text-color': ['case', ['==', ['get', 'lit'], 1], '#FFB08F', ['>', ['get', 'nv'], 0], '#F6F2EA', '#8d8a96'], 'text-halo-color': '#111015', 'text-halo-width': 1.6 } });
+  map.on('click', 'bar-f', e => { if (!cityOn) return; const f = BAR.features.find(x => x.id === e.features[0].id); if (f) portada26(f) });
+  map.on('mouseenter', 'bar-f', () => { if (cityOn) map.getCanvas().style.cursor = 'pointer' }); map.on('mouseleave', 'bar-f', () => map.getCanvas().style.cursor = '');
+  for (const id of ['bicing', 'nitbus', 'farmacias', 'cultura']) { map.on('click', id, e => infoPunto(id, e.features[0].properties)); map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') }
+  pintar26(); Object.keys(lay26).forEach(k => setLay26(k, lay26[k], true));
+}
+function pintar26() {
+  if (!map?.getSource('hoy26')) return;
+  const s = evToday(), vis = new Set(mapPts().map(l => l.id));
+  map.getSource('hoy26').setData(fc(L.filter(l => l.lat && s.has(l.id) && vis.has(l.id)).map(l => pt(l.lon, l.lat, { id: l.id }))));
+  const ch = new Set(chollos26().filter(c => c.loc && (c.hoy || c.finde)).map(c => c.loc.id));
+  map.getSource('ch26').setData(fc(L.filter(l => l.lat && ch.has(l.id) && vis.has(l.id)).map(l => pt(l.lon, l.lat, { id: l.id }))));
+  if (BAR && map.getSource('barris')) { map.getSource('barris').setData(barrisGeo()); map.getSource('barris-c').setData(barrisLbl()) }
+}
+async function setLay26(k, on, quiet) {
+  lay26[k] = on; store.set('foco.capas26', lay26);
+  $$(`#mlay26 [data-l26="${k}"]`).forEach(b => b.setAttribute('aria-pressed', on));
+  if (!map?.getSource('hoy26')) return;
+  const ids = { hoy: ['hoy26'], chollos: ['ch26'], bicing: ['bicing', 'bicing-n'], nitbus: ['nitbus'], farmacias: ['farmacias'], cultura: ['cultura'] }[k] || [];
+  ids.forEach(id => map.getLayer(id) && map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  if (!on) return;
+  if (k === 'bicing') {
+    const info = await need('bicing'); if (!info) return;
+    const st = await fetch('https://barcelona-sp.publicbikesystem.net/customer/gbfs/v2/en/station_status').then(r => r.json()).catch(() => null), by = {};
+    st?.data?.stations?.forEach(s => by[s.station_id] = s);
+    map.getSource('bicing').setData(fc(info.items.map(s => { const x = by[s.id]; return pt(s.lon, s.lat, { n: s.n, b: x ? x.num_bikes_available : -1, d: x ? x.num_docks_available : -1, k: x ? `🚲 ${x.num_bikes_available}` : '' }) })));
+    if (!quiet) toast(st ? T('Bicing en vivo: acércate para ver las bicis libres') : T('Bicing: sin datos en vivo ahora, se ven las estaciones'));
+  }
+  if (k === 'nitbus') { const nb = await need('nitbus'); nb && map.getSource('nitbus').setData(fc(nb.p.map(s => pt(s.lon, s.lat, { n: s.n, ls: s.s.map(x => x.l).join(' · ') })))); if (!quiet) toast(T('Paradas de Nitbus: acércate al mapa')) }
+  if (k === 'farmacias') { const fa = await need('farmacias'); fa && map.getSource('farmacias').setData(fc(fa.p.map(s => pt(s.lon, s.lat, { n: s.n, a: s.a || '', t: s.t || '' })))); if (!quiet) toast(T('Farmacias de guardia nocturna')) }
+  if (k === 'cultura') { const [c, o] = await Promise.all([need('cultura-cat'), need('ocio-bcn')]); map.getSource('cultura').setData(fc([...(c?.items || []), ...(o?.items || [])].filter(x => x.lat && !x.foco).map(s => pt(s.lon, s.lat, { n: s.n, a: s.a || '', t: s.t || '' })))); if (!quiet) toast(T('Salas, teatros, ateneos y bares musicales con licencia')) }
+}
+function infoPunto(k, p) {
+  const t = { bicing: p.b >= 0 ? `🚲 ${p.n} · ${p.b} ${T('bicis')} · ${p.d} ${T('anclajes libres')}` : `🚲 ${p.n}`, nitbus: `🚌 ${p.n} · ${p.ls}`, farmacias: `✚ ${p.n}${p.a ? ' · ' + p.a : ''}${p.t ? ' · ☎ ' + p.t : ''}`, cultura: `🎭 ${p.n}${p.t ? ' · ' + p.t : ''}${p.a ? ' · ' + p.a : ''}` }[k];
+  toast(t);
+}
+const L26 = [['hoy', '🔥 Con plan esta noche'], ['chollos', '€ Chollos'], ['bicing', '🚲 Bicing en vivo'], ['nitbus', '🚌 Nitbus'], ['farmacias', '✚ Farmacias de noche'], ['cultura', '🎭 Cultura y directo']];
+function panel26() {
+  const el = $('#mlay26'); if (!el) return;
+  el.innerHTML = L26.map(([k, n]) => `<button type="button" class="chip" data-l26="${k}" aria-pressed="${!!lay26[k]}">${T(n)}</button>`).join('') +
+    `<small class="mlh">${T('Rutas de la revista')}</small>` + RUTAS26.map(p => `<button type="button" class="chip" data-r26="${esc(p.id)}">${esc(p.t)}</button>`).join('');
+  // en el móvil los tipos de sitio pasan dentro de «Capas» para despejar el mapa
+  if (matchMedia('(max-width: 899px)').matches && $('#mapcats') && !$('#mlayers').contains($('#mapcats'))) $('#mlayers').prepend(Object.assign(document.createElement('small'), { className: 'mlh', textContent: T('Tipo de sitio') }), $('#mapcats'));
+}
+$('#mlayers').addEventListener('click', e => {
+  const b = e.target.closest('[data-l26]'); if (b) { setLay26(b.dataset.l26, !lay26[b.dataset.l26]); return }
+  const r = e.target.closest('[data-r26]'); if (r) { $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false'); ruta26(r.dataset.r26) }
+});
+
+/* ---------- TU CIUDAD: los barrios se encienden con tus sellos ---------- */
+function ciudad26(on) {
+  if (!map || !map.getSource('barris')) { if (on) onMap(() => setTimeout(() => ciudad26(true), 300)); return }
+  cityOn = on; $('#bciudad')?.setAttribute('aria-pressed', on); $('.mapwrap')?.classList.toggle('city', on);
+  ['bar-f', 'bar-l', 'bar-n'].forEach(id => map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none'));
+  map.setPaintProperty('pt', 'icon-opacity', on ? .55 : 1);
+  if (!on) { barSel = null; pintar26(); $('#city26')?.remove(); renderMapList(); return }
+  if (route.plan) clearRoute(); setMode('sitios');
+  pintar26(); track('ciudad');
+  const withV = BAR.features.filter(f => f.properties.L.length), lit = withV.filter(f => barStats(f).lit);
+  map.easeTo({ center: [2.165, 41.392], zoom: RM ? 12.4 : 12.2, pitch: 0, bearing: 0, duration: RM ? 0 : 1400 });
+  $('#city26')?.remove();
+  $('.mapwrap').insertAdjacentHTML('beforeend', `<div id="city26" class="city26"><div class="ctop"><span><b>${T('Tu ciudad')}</b><small>${lit.length} ${T('de')} ${withV.length} ${T('barrios encendidos')} · ${Object.keys(sellos).length} ${T('sellos')}</small></span><button type="button" class="x26" id="cityx" aria-label="${T('Salir')}">✕</button></div>
+    <div class="cbar"><i style="width:${withV.length ? Math.round(lit.length / withV.length * 100) : 0}%"></i></div>
+    <div class="rail crail" id="crail">${[...withV].sort((a, b) => barStats(b).lit - barStats(a).lit || b.properties.L.length - a.properties.L.length).map(f => { const s = barStats(f); return `<button type="button" class="bcard${s.lit ? ' lit' : ''}" data-bar="${f.id}"><b>${esc(f.properties.n)}</b><small>${esc(f.properties.d)}</small><span class="bprog"><i style="width:${s.n ? s.done / s.n * 100 : 0}%"></i></span><em>${s.done}/${s.n} ${T('sitios FOCO')}</em></button>` }).join('')}</div>
+    <p class="csrc">${T('Desliza para recorrer los barrios · toca uno para ver su portada')} · ${T('Límites')}: Ajuntament de Barcelona (CC BY 4.0)</p></div>`);
+  $('#maplist').hidden = true;
+  $('#cityx').onclick = () => ciudad26(false);
+  const cr = $('#crail');
+  cr.addEventListener('click', e => { const b = e.target.closest('[data-bar]'); if (b) portada26(BAR.features.find(f => f.id === +b.dataset.bar)) });
+  let tm; cr.addEventListener('scroll', () => { clearTimeout(tm); tm = setTimeout(() => { const r = cr.getBoundingClientRect(), mid = r.left + r.width / 2; let best = null, bd = 1e9; for (const c of cr.children) { const cc = c.getBoundingClientRect(), d = Math.abs(cc.left + cc.width / 2 - mid); if (d < bd) { bd = d; best = c } } if (best) volarBarrio(BAR.features.find(f => f.id === +best.dataset.bar), false) }, 180) }, { passive: true });
+  if (LANG !== 'es') trNode($('#city26'));
+}
+function volarBarrio(f, fuerte) {
+  if (!f || !map) return; barSel = f.id; pintar26();
+  $$('#crail [data-bar]').forEach(b => b.classList.toggle('on', +b.dataset.bar === f.id));
+  const [a, b, c, d] = f.properties.bb;
+  map.fitBounds([[a, b], [c, d]], { padding: { top: 90, bottom: fuerte ? 320 : 230, left: 40, right: 70 }, maxZoom: 15.6, pitch: fuerte ? 45 : 20, bearing: fuerte ? -12 : 0, duration: RM ? 0 : 1100 });
+}
+$('#bciudad')?.addEventListener('click', () => ciudad26(!cityOn));
+
+/* ---------- PORTADA DEL BARRIO: todo lo que hay, con datos reales ---------- */
+let PAGS = null;
+async function portada26(f) {
+  if (!f) return; volarBarrio(f, true); track('barrio', f.properties.n);
+  const s = barStats(f), P = f.properties, hoyK = dayKey(new Date()), ids = new Set(P.L);
+  const porTipo = GROUPS.map(g => [g, s.vs.filter(l => groupOf(l.c).id === g.id).length]).filter(x => x[1]);
+  const top = [...s.vs].sort((a, b) => (b.foco - a.foco) || a.n.localeCompare(b.n)).slice(0, 6);
+  const ev = EV.filter(e => e.f === hoyK && ids.has(e.l));
+  const ch = chollos26().filter(c => c.loc && ids.has(c.loc.id));
+  const portada = s.vs.find(l => l.img) || top[0];
+  openSheet(`<div class="sp bar26"><div class="ph"><img src="${esc(portada ? imgOf(portada, 1280) : 'img/reportaje-calle-1280.webp')}" alt=""><div class="phx"><span class="tag">${T('Portada del barrio')}</span><h2 id="s-title">${esc(P.n)}</h2><small>${esc(P.d)}</small></div></div><div class="bd">
+    <div class="bst"><span><b>${s.n}</b><small>${T('sitios FOCO')}</small></span><span><b>${ev.length}</b><small>${T('planes hoy')}</small></span><span><b>${ch.length}</b><small>${T('chollos')}</small></span><span class="${s.lit ? 'lit' : ''}"><b>${s.done}/${s.n}</b><small>${T('sellados')}</small></span></div>
+    ${porTipo.length ? `<div class="chips wrap">${porTipo.map(([g, n]) => `<span class="chip"><i class="dot" style="background:${COL[g.id]}"></i>${esc(T(g.n))} <small>${n}</small></span>`).join('')}</div>` : `<p class="note">${T('Aún no tenemos sitios FOCO en este barrio. ¿Conoces uno? Propónlo.')}</p>`}
+    ${ev.length ? `<h3 class="sh">${T('Esta noche aquí')}</h3>${ev.slice(0, 5).map(e => `<button type="button" class="drow" data-l="${esc(e.l)}"><span><b>${esc(e.h)} · ${esc(e.t)}</b><small>${esc(byId(e.l)?.n || '')}${e.ex ? ' · ' + T('ejemplo') : ''}</small></span></button>`).join('')}` : ''}
+    ${top.length ? `<h3 class="sh">${T('Los sitios del barrio')}<small>${s.n}</small></h3><div>${top.map(l => row(l)).join('')}</div>` : ''}
+    ${ch.length ? `<h3 class="sh">${T('Chollos aquí')}</h3>${ch.map(c => `<button type="button" class="drow" data-l="${esc(c.loc.id)}"><span><b>€ ${esc(T(c.t))}</b><small>${esc(c.loc.n)}${c.precio ? ' · ' + esc(c.precio) : ''}</small></span></button>`).join('')}` : ''}
+    <div id="bar26x"><p class="meta">${T('Buscando metro, cultura y la revista…')}</p></div>
+    <div class="rbtns">${s.n >= 2 ? `<button type="button" class="btn" id="bar26r"><svg><use href="#i-route"/></svg>${T('Ruta por el barrio')}</button>` : ''}<button type="button" class="btn ghost" id="bar26m">${T('Ver en el mapa')}</button></div>
+    <p class="src25">${T('Límites del barrio')}: Ajuntament de Barcelona · Open Data BCN (CC BY 4.0). ${T('Sitios y planes: guía FOCO.')}</p></div></div>`);
+  $('#bar26m').onclick = () => { closeSheet(); volarBarrio(f, true) };
+  $('#bar26r') && ($('#bar26r').onclick = () => { closeSheet(); ciudad26(false); const p = rutaDe(`barrio-${f.id}`, `${T('Ruta por')} ${P.n}`, s.vs.filter(l => l.lat).sort((a, b) => b.foco - a.foco).slice(0, 4), l => l.c); showRoute(p) });
+  // lo que tarda un poco: metro y último tren, cultura dentro del barrio y páginas de la revista
+  const [c, o, mu] = await Promise.all([need('cultura-cat'), need('ocio-bcn'), need('metro-ultimo')]);
+  if (!PAGS) PAGS = await need('revista-n01') || [];
+  if (!$('#bar26x')) return;
+  const ext = [...(c?.items || []), ...(o?.items || [])].filter(x => x.lat && inGeom(f.geometry, x.lon, x.lat));
+  const ctr = { lon: P.c[0], lat: P.c[1] }, { tipo, now } = svc25();
+  const st = mu ? Object.entries(mu.est).map(([n, a]) => ({ n, a, d: km(ctr, a[0]) })).sort((x, y) => x.d - y.d).slice(0, 2) : [];
+  const keys = [...new Set([deart(P.n), ...s.vs.map(l => l.b)])].map(norm).filter(k => k.length >= 4 && k !== 'barcelona');
+  const pags = PAGS.filter(p => p.h && keys.some(k => norm(p.x).includes(k))).slice(0, 4).map(p => { const t = norm(p.x), k = keys.find(k => t.includes(k)), i = t.indexOf(k); return { p, ex: p.x.slice(Math.max(0, i - 50), i + 90).trim() } });
+  $('#bar26x').innerHTML = `
+    ${st.length ? `<h3 class="sh">${T('Metro más cerca')}<small>${T('último tren de hoy')}</small></h3>${st.map(x => { const u = Math.max(...x.a.map(y => y.u[tipo]).filter(v => v > 0)); return `<div class="drow"><span><b>Ⓜ ${esc(x.n)}<span class="lbs">${[...new Set(x.a.map(y => y.l))].map(badge).join('')}</span></b><small>${u > 0 ? `${T('Último')}: ${hm(u)}${u - now > 0 && u - now < 180 ? ` · ${T('quedan')} ${fmtLeft(u - now)}` : ''}` : ''}</small></span></div>` }).join('')}` : ''}
+    ${ext.length ? `<h3 class="sh">${T('Más cultura y música')}<small>${ext.length} · ${T('datos oficiales')}</small></h3><p class="note">${ext.slice(0, 6).map(x => esc(x.n)).join(' · ')}${ext.length > 6 ? ' …' : ''}</p><button type="button" class="chip" id="bar26c">🎭 ${T('Verlos en el mapa')}</button>` : ''}
+    ${pags.length ? `<h3 class="sh">${T('En la revista')}<small>Nº 01</small></h3>${pags.map(({ p, ex }) => `<button type="button" class="drow" data-rp="${p.p - 1}"><span><b>p. ${p.p} · ${esc(p.h)}</b><small>«…${esc(ex)}…»</small></span></button>`).join('')}` : ''}`;
+  $('#bar26c') && ($('#bar26c').onclick = () => { closeSheet(); setLay26('cultura', true); volarBarrio(f, true) });
+  $$('#bar26x [data-rp]').forEach(b => b.onclick = () => { closeSheet(); openReader(+b.dataset.rp) });
+  if (LANG !== 'es') trNode($('#sbody'));
+}
+
+/* ---------- RUTAS DE LA REVISTA: las páginas del Nº 01 convertidas en recorridos ---------- */
+function rutaDe(id, t, vs, q, extra = {}) {
+  // orden por vecino más cercano, empezando por el más al oeste
+  const rest = vs.filter(l => l?.lat), out = []; if (!rest.length) return null;
+  let cur = rest.sort((a, b) => a.lon - b.lon).shift(); out.push(cur);
+  while (rest.length) { rest.sort((a, b) => km(cur, a) - km(cur, b)); cur = rest.shift(); out.push(cur) }
+  const mins = out.slice(1).reduce((s, l, i) => s + walk(out[i], l), 0);
+  return { id, t, d: extra.d || `${out.length} ${T('paradas')}`, para: T('De la revista'), dur: mins > 90 ? `${Math.round(mins / 60)} h ${T('andando')}` : `${mins} min`, precio: extra.precio || '€€', img: extra.img || 'agenda', revista: true,
+    paradas: out.map(l => ({ l: l.id, h: l.b, q: typeof q === 'function' ? q(l) : q })) };
+}
+const RUTAS26 = [];
+function rutasRevista() {
+  const P = id => PAGS?.find(p => p.p === id)?.l || [];
+  const def = [
+    ['rev-top10', 'Top 10 salas (p. 21)', 21, 'backstage', 'Las diez salas del Nº 01, de oeste a este. Mejor en metro entre barrios.'],
+    ['rev-12rest', '12 restaurantes (p. 28-29)', [28, 29], 'gastronomia', 'Los doce restaurantes de la revista, ordenados para ir de uno a otro.'],
+    ['rev-directo', 'Música en directo (p. 36)', 36, 'entrevista-tecnico', 'La guía de música en directo del Nº 01, parada a parada.']];
+  RUTAS26.length = 0;
+  for (const [id, t, pg, img, d] of def) {
+    const ids = [...new Set([].concat(pg).flatMap(P))], vs = ids.map(byId).filter(Boolean);
+    const r = vs.length >= 2 && rutaDe(id, t, vs, l => `${l.c} · ${T('en la revista')}, p. ${[].concat(pg).join('-')}`, { img, d });
+    if (r) RUTAS26.push(r);
+  }
+  // también salen en «Planes» con la etiqueta «De la revista»
+  for (const r of RUTAS26) if (!PL.some(p => p.id === r.id)) PL.push(r);
+}
+function ruta26(id) { const p = RUTAS26.find(r => r.id === id) || PL.find(r => r.id === id); if (!p) return; if (cityOn) ciudad26(false); track('ruta-revista', id); location.hash = 'mapa'; showRoute(p) }
+
+/* ---------- SORPRÉNDEME con motivo ---------- */
+surprise = async function () {
+  if (!map) return; if (cityOn) ciudad26(false);
+  const c = map.getCenter(), from = here || { lat: c.lat, lon: c.lng }, s = evToday();
+  const pool = mapPts().filter(l => l.lat && !sellos[l.id] && (!gustos || gustos.includes(groupOf(l.c).id)));
+  const arr = (pool.length ? pool : mapPts().filter(l => l.lat)); if (!arr.length) return;
+  const w = arr.map(l => { const d = km(from, l); return (.2 + actOf(l, clockH ?? nowH())) * (s.has(l.id) ? 2.2 : 1) * (d < 1.5 ? 2 : d < 3 ? 1.2 : .6) * (l.foco ? 1.4 : 1) });
+  let r = Math.random() * w.reduce((a, b) => a + b, 0), l = arr[0]; for (let i = 0; i < arr.length; i++) { r -= w[i]; if (r <= 0) { l = arr[i]; break } }
+  const why = [!sellos[l.id] && T('aún no has estado'), s.has(l.id) && T('tiene plan esta noche'), km(from, l) < 3 && `${T('a')} ${walk(from, l)} min ${T('andando')}${here ? '' : ' ' + T('del centro del mapa')}`, l.foco && T('sale en la revista'), actOf(l, nowH()) > .6 && T('a esta hora suele estar animado')].filter(Boolean);
+  const e = EV.find(x => x.l === l.id && x.f === dayKey(new Date()));
+  map.flyTo({ center: [l.lon, l.lat], zoom: 16.4, pitch: 58, bearing: Math.random() * 120 - 60, offset: [0, -150], duration: RM ? 0 : 2600, curve: 1.6, essential: true });
+  track('sorpresa', l.id);
+  setTimeout(() => {
+    selectVenue(l.id, false, true);
+    $('#sur26')?.remove();
+    $('.mapwrap').insertAdjacentHTML('beforeend', `<div id="sur26" class="sur26" role="status"><span class="tag">🎲 ${T('Te proponemos')}</span><h4>${esc(l.n)}</h4><p>${esc(l.c)} · ${esc(l.b)}</p>${e ? `<p class="e">${esc(e.h)} · ${esc(e.t)}</p>` : ''}<p class="why">${why.map(esc).join(' · ')}</p><div class="rbtns"><button type="button" class="btn" data-l="${esc(l.id)}">${T('Ver ficha')}</button><button type="button" class="btn ghost" id="sur26o">🎲 ${T('Otro')}</button><button type="button" class="x26" id="sur26x" aria-label="${T('Cerrar')}">✕</button></div></div>`);
+    $('#sur26o').onclick = () => surprise(); $('#sur26x').onclick = () => $('#sur26')?.remove();
+    if (LANG !== 'es') trNode($('#sur26'));
+  }, RM ? 0 : 2300);
+};
+$('#bdice2')?.addEventListener('click', () => surprise());
+$('#bdice').onclick = () => { $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false'); surprise() };
+
+/* ---------- LO QUE HAY ALREDEDOR: 5, 10 y 15 minutos andando ---------- */
+async function alrededor26() {
+  if (!map) return; if (cityOn) ciudad26(false); $('#sur26')?.remove();
+  const me = await whereAmI(), c = map.getCenter(), from = me || { lat: c.lat, lon: c.lng };
+  if (sel !== null) { map.setFeatureState({ source: 'v', id: sel }, { sel: false }); sel = null; pulse?.remove() }
+  setLayer('pie', true); drawPie(); track('alrededor', me ? 'gps' : 'mapa');
+  map.easeTo({ center: [from.lon, from.lat], zoom: 14.9, pitch: 35, duration: RM ? 0 : 1200 });
+  const vs = L.filter(l => l.lat).map(l => ({ l, w: walk(from, l) })).filter(x => x.w <= 15).sort((a, b) => a.w - b.w), s = evToday();
+  const by = m => vs.filter(x => x.w <= m && x.w > (m === 5 ? 0 : m - 5));
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><span class="tag">${me ? T('Desde donde estás') : T('Desde el centro del mapa')}</span><h2 id="s-title">${T('Lo que hay alrededor')}</h2>
+    <p class="meta">${vs.length} ${T('sitios FOCO a menos de 15 minutos andando')}${vs.filter(x => s.has(x.l.id)).length ? ` · ${vs.filter(x => s.has(x.l.id)).length} ${T('con plan esta noche')}` : ''}</p>
+    ${[5, 10, 15].map(m => { const a = by(m); return a.length ? `<h3 class="sh"><i class="ring26 r${m}"></i>${T('A')} ${m} min<small>${a.length}</small></h3>${a.slice(0, 6).map(({ l, w }) => `<button type="button" class="drow" data-l="${esc(l.id)}"><span><b>${esc(l.n)}${s.has(l.id) ? ' 🔥' : ''}${sellos[l.id] ? ' ✔' : ''}</b><small>${esc(l.c)} · ${esc(l.b)}</small></span><em>${w}′</em></button>`).join('')}` : '' }).join('') || `<p class="empty">${T('No hay sitios FOCO tan cerca. Prueba «Sorpréndeme» o mueve el mapa.')}</p>`}
+    <div id="alr26"><p class="meta">${T('Buscando metro, Bicing y farmacia…')}</p></div></div></div>`);
+  const [ln, bi, fa] = await Promise.all([lastNear(from), bicingNear(from, 2), need('farmacias')]);
+  if (!$('#alr26')) return; const { now } = svc25(), seen = new Set();
+  const lines = ln.filter(x => !seen.has(x.n + x.l) && seen.add(x.n + x.l)).slice(0, 3);
+  const f = fa?.p?.map(p => ({ p, d: km(from, p) })).sort((a, b) => a.d - b.d)[0];
+  $('#alr26').innerHTML = `${lines.length ? `<h3 class="sh">${T('Para volver')}</h3>${lines.map(x => `<div class="drow"><span><b>${MODO[x.m] || 'Ⓜ'} ${esc(x.n)}<span class="lbs">${badge(x.l)}</span></b><small>${T('hacia')} ${esc(x.dest)} · ${T('último')} ${hm(x.last)}${x.left > 0 && x.left < 300 ? ` · ${T('quedan')} ${fmtLeft(x.left)}` : ''}</small></span><em>${x.w}′</em></div>`).join('')}` : ''}
+    ${bi.length ? `<h3 class="sh">Bicing<small>${bi[0].live ? T('en vivo') : T('sin datos en vivo')}</small></h3>${bi.map(b => `<div class="drow"><span><b>🚲 ${esc(b.n)}</b><small>${b.live ? `${b.bikes} ${T('bicis')} · ${b.docks} ${T('anclajes')}` : ''}</small></span><em>${b.w}′</em></div>`).join('')}` : ''}
+    ${f ? `<h3 class="sh">${T('Farmacia de noche más cerca')}</h3><div class="drow"><span><b>✚ ${esc(f.p.n)}</b><small>${esc(f.p.a || '')}${f.p.t ? ` · <a href="tel:${esc(f.p.t)}">${esc(f.p.t)}</a>` : ''}</small></span><em>${walk(from, f.p)}′</em></div>` : ''}
+    ${srcNote('GTFS ATM · Bicing GBFS · Open Data BCN. Tiempos andando orientativos (≈ 80 m/min).')}`;
+  if (LANG !== 'es') trNode($('#sbody'));
+}
+$('#balr')?.addEventListener('click', () => alrededor26());
+
+/* ---------- DESLIZAR PARA EXPLORAR: tarjetas grandes con lo de esta noche ---------- */
+{
+  const _rml = renderMapList;
+  renderMapList = () => {
+    _rml(); if (cityOn) { $('#maplist').hidden = true; return }
+    const hoyK = dayKey(new Date()), ch = new Set(chollos26().filter(c => c.loc && c.hoy).map(c => c.loc.id));
+    $$('#maplist [data-near]').forEach(b => {
+      const id = b.dataset.near, e = EV.find(x => x.l === id && x.f === hoyK), d = b.querySelector('div');
+      if (!d || d.querySelector('.mx26')) return;
+      d.insertAdjacentHTML('beforeend', `<p class="mx26">${e ? `<span class="h">🔥 ${esc(e.h)} · ${esc(e.t)}</span>` : ''}${ch.has(id) ? `<span class="c">€ ${T('chollo')}</span>` : ''}${sellos[id] ? `<span class="s">✔ ${T('sellado')}</span>` : ''}</p>`);
+    });
+    if ($('#mrail') && !$('#mlist26')) $('#maplist').insertAdjacentHTML('afterbegin', `<button type="button" class="mlist26" id="mlist26">☰ ${T('Ver en lista')} · ${esc($('#nmapa').textContent)}</button>`);
+    pintar26();
+  };
+}
+$('#maplist').addEventListener('click', e => { if (e.target.closest('#mlist26')) { e.stopPropagation(); listaMapa26() } }, true);
+function listaMapa26() {
+  const bb = map?.getBounds(), pts = mapPts().filter(l => l.lat && (!bb || bb.contains([l.lon, l.lat]))), s = evToday();
+  pts.sort((a, b) => (s.has(b.id) - s.has(a.id)) || (b.foco - a.foco) || a.n.localeCompare(b.n));
+  openSheet(`<div class="sp"><div class="bd" style="padding-top:36px"><h2 id="s-title">${T('En esta zona del mapa')}</h2><p class="meta">${pts.length} ${T('sitios')}</p>${pts.slice(0, 80).map(l => row(l)).join('')}</div></div>`);
+}
+// al deslizar las tarjetas, el mapa se inclina un poco para dar sensación de recorrido
+{ const _sv = selectVenue; selectVenue = (id, open, sc) => { _sv(id, open, sc); if (!open && map && !RM && map.getPitch() < 30 && !route.plan) map.easeTo({ pitch: 40, duration: 700 }) } }
+// si cambian los sellos, la ciudad se vuelve a pintar
+{ const _ol2 = openLocal; openLocal = l => { _ol2(l); $('#bsello')?.addEventListener('click', () => setTimeout(() => { pintar26(); if (cityOn) ciudad26(true) }, 1500)) } }
+// el plan de la revista no tiene página propia de «Plan»: al final de la ruta abre la ficha de la última parada
+{ const _op = openPlan; openPlan = p => { _op(p); if (p?.revista) $('#sbody [data-share]')?.remove() } }
+
+async function init26mapa() {
+  if (!PAGS) PAGS = await need('revista-n01') || [];
+  rutasRevista(); panel26(); loadBarris();
+  try { renderPlanes() } catch {}
+  const go = () => { if (map && map.getSource('amb')) mapa26().catch(console.error); else setTimeout(go, 500) };
+  if (location.hash === '#mapa') go(); else addEventListener('hashchange', function h() { if (location.hash === '#mapa') { removeEventListener('hashchange', h); go() } });
+  document.addEventListener('foco:cfg', pintar26);
+  const q = new URLSearchParams(location.search).get('ver'); if (q === 'ciudad') onMap(() => setTimeout(() => ciudad26(true), 400));
+}
+
+/* =====================================================================
+   FOCO v26 · 3 · arranque
+   ===================================================================== */
+function init26() {
+  try { init26menu() } catch (e) { console.error(e) }
+  init26mapa().catch(console.error);
+  document.documentElement.dataset.v = V26;
+  try { Object.defineProperty(window, 'focoMap', { get: () => map }) } catch {} // para las pruebas automáticas
+}
+
+load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 }

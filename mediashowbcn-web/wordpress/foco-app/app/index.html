@@ -24,19 +24,24 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
-<link rel="stylesheet" href="app.css?v=25">
+<link rel="stylesheet" href="app.css?v=26">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
 <div id="app">
   <nav id="tabs" aria-label="Secciones">
     <div class="brand"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><span>Barcelona</span></div>
-    <a href="#noche" data-tab="noche"><svg><use href="#i-moon"/></svg><span>Esta noche</span></a>
-    <a href="#planes" data-tab="planes"><svg><use href="#i-route"/></svg><span>Planes</span></a>
+    <small class="nh side-only">Salir esta noche</small>
+    <a href="#noche" data-tab="noche"><svg><use href="#i-moon"/></svg><span>Hoy</span></a>
     <a href="#mapa" data-tab="mapa"><svg><use href="#i-map"/></svg><span>Mapa</span></a>
-    <a href="#explorar" data-tab="explorar"><svg><use href="#i-search"/></svg><span>Explorar</span></a>
-    <a href="#revista" data-tab="revista"><svg><use href="#i-book"/></svg><span>Revista</span></a>
-    <a href="#guardados" data-tab="guardados" class="side-only"><svg><use href="#i-heart"/></svg><span>Guardados</span></a>
+    <a href="#planes" data-tab="planes" class="side-only"><svg><use href="#i-route"/></svg><span>Planes</span></a>
+    <a href="#chollos" data-tab="chollos"><svg><use href="#i-tag"/></svg><span>Chollos</span><em class="nb" id="nb-chollos" hidden></em></a>
+    <small class="nh side-only">Descubrir</small>
+    <a href="#explorar" data-tab="explorar" class="side-only"><svg><use href="#i-search"/></svg><span>Explorar</span></a>
+    <a href="#revista" data-tab="revista"><svg><use href="#i-book"/></svg><span>Revista</span><em class="nb" id="nb-news" hidden></em></a>
+    <a href="#noticias" data-tab="noticias" class="side-only"><svg><use href="#i-news"/></svg><span>Noticias</span></a>
+    <small class="nh side-only">Tú</small>
+    <a href="#guardados" data-tab="guardados"><svg><use href="#i-user"/></svg><span>Tú</span><em class="nb" id="nb-tu" hidden></em></a>
     <button class="side-cta" data-open="anunciate" type="button">Anúnciate en FOCO</button>
   </nav>
 
@@ -48,6 +53,7 @@
         <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
         <div class="getapp" id="getapp" hidden><img src="icons/icon-192.png" alt=""><a href="descargar/" data-dl="banner"><b>FOCO en tu pantalla de inicio</b><span id="getapp-t">Descarga gratis la app</span></a><button type="button" aria-label="Cerrar">×</button></div>
         <div class="stories" id="stories" aria-label="Accesos rápidos"></div>
+        <section id="h-news" class="news26"><h3 class="sh">Lo último en FOCO<a href="#noticias">Todas</a></h3><div class="rail news" id="news"></div></section>
         <div class="feat"><div class="ftrack" id="ftrack" aria-label="Destacados"></div><div class="fdots" id="fdots"></div></div>
         <section id="h-agenda"><h3 class="sh">Agenda<small id="agn"></small></h3>
         <div class="chips" id="dias" role="tablist" aria-label="Cuándo"></div>
@@ -60,7 +66,6 @@
         <div class="rail" id="noche-planes"></div>
         <div id="parati"></div>
         <div id="ad-noche"></div>
-        <section id="h-news"><h3 class="sh">Lo último en FOCO<small>Noticias</small></h3><div class="rail news" id="news"></div></section>
         <section id="h-arts"><h3 class="sh">De la revista<a href="#revista">Ver todo</a></h3><div class="rail arts" id="arts"></div></section>
         <div id="ad-noche2"></div>
         <section id="h-desc"><h3 class="sh">Descubre<a href="#explorar">Explorar</a></h3>
@@ -86,13 +91,24 @@
       <div class="mapwrap">
         <div id="map" aria-label="Mapa de locales de Barcelona"></div>
         <div class="mtop"><label class="msearch"><svg><use href="#i-search"/></svg><input id="mq" type="search" placeholder="Busca un sitio o un barrio" autocomplete="off" aria-label="Buscar en el mapa"></label><div class="chips" id="mapcats"></div></div>
-        <div class="mapctl"><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button><button type="button" id="bmetro" class="t" aria-pressed="false"><svg><use href="#i-metro"/></svg><span>Metro</span></button><button type="button" id="blay" class="t" aria-expanded="false" aria-controls="mlayers"><svg><use href="#i-layers"/></svg><span>Más</span></button></div>
-        <div id="mlayers" class="mlayers" hidden><div class="mact"><button type="button" class="chip" id="bhome"><svg><use href="#i-metro"/></svg>¿Cómo vuelvo?</button><button type="button" class="chip" id="bdice">🎲 Sorpréndeme</button><button type="button" class="chip" id="b3d" aria-pressed="false">Vista 3D</button></div><small class="mlh">Ver en el mapa</small></div>
+        <div class="mapctl"><button type="button" id="bloc" hidden aria-label="Dónde estoy"><svg><use href="#i-loc"/></svg></button><button type="button" id="bciudad" class="t" aria-pressed="false"><svg><use href="#i-city"/></svg><span>Tu ciudad</span></button><button type="button" id="balr" class="t"><svg><use href="#i-around"/></svg><span>Alrededor</span></button><button type="button" id="bdice2" class="t"><svg><use href="#i-dice"/></svg><span>Sorpréndeme</span></button><button type="button" id="bmetro" class="t" aria-pressed="false"><svg><use href="#i-metro"/></svg><span>Metro</span></button><button type="button" id="blay" class="t" aria-expanded="false" aria-controls="mlayers"><svg><use href="#i-layers"/></svg><span>Capas</span></button></div>
+        <div id="mlayers" class="mlayers" hidden><div class="mact"><button type="button" class="chip" id="bhome"><svg><use href="#i-metro"/></svg>¿Cómo vuelvo?</button><button type="button" class="chip" id="bdice">🎲 Sorpréndeme</button><button type="button" class="chip" id="b3d" aria-pressed="false">Vista 3D</button></div><small class="mlh">Qué ver</small><div id="mlay26" class="mlay26"></div><small class="mlh">Mostrar</small></div>
         <div id="mapload" class="mapload"><div class="pbar"><i id="mapbar"></i></div><span id="maptxt">Cargando el mapa de Barcelona…</span></div>
         <div id="routebar" class="routebar" hidden></div>
         <div class="mbottom" id="mbottom"><div class="mseg" role="tablist" aria-label="Modo del mapa"><button type="button" role="tab" data-mm="sitios" aria-selected="true">Sitios</button><button type="button" role="tab" data-mm="noche" aria-selected="false">La noche en vivo</button></div>
         <div class="mclock" id="mclock" hidden><button type="button" id="mclk-p" aria-pressed="false" aria-label="Reproducir la noche">▶</button><div class="mclk-in"><div class="mclk-top"><b id="mclk-t">23:00</b><span class="est">ambiente estimado</span></div><small id="mclk-s"></small><input id="mclk-r" type="range" min="19" max="30" step=".5" value="23" aria-label="Hora de la noche"><div class="mclk-sc"><span>19h</span><span>22h</span><span>01h</span><span>04h</span><span>06h</span></div></div></div>
         <div id="maplist" class="maplist"></div></div>
+      </div>
+    </section>
+
+    <section id="v-chollos" class="view" aria-labelledby="t-chollos">
+      <header class="bar"><h1 id="t-chollos">Chollos</h1><span class="date" id="nchollos"></span></header>
+      <div class="pad">
+        <p class="lead">Ofertas que publican los propios locales y experiencias para salir. Siempre marcado como promoción. FOCO no cobra al lector.</p>
+        <div class="chips" id="ch-when" role="tablist" aria-label="Cuándo"></div>
+        <div class="chips" id="ch-tipo" aria-label="Tipo"></div>
+        <div id="ch-list" class="ch26"></div>
+        <div class="card promo"><h3>¿Tienes un local o una experiencia?</h3><p>Publica tu oferta gratis desde tu panel FOCO o escríbenos y la redacción la da de alta.</p><button type="button" class="btn" data-open="anunciate">Publicar un chollo</button></div>
       </div>
     </section>
 
@@ -109,6 +125,9 @@
     <section id="v-revista" class="view" aria-labelledby="t-revista">
       <header class="bar"><h1 id="t-revista">Revista</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
       <div class="pad">
+        <div class="dseg rseg" role="tablist" aria-label="Revista"><button type="button" role="tab" data-rv="news" aria-selected="false">Noticias</button><button type="button" role="tab" data-rv="n01" aria-selected="true">Nº 01</button><button type="button" role="tab" data-rv="arts" aria-selected="false">Artículos</button></div>
+        <div id="rv-news" hidden><div id="news-all" class="newsgrid"></div></div>
+        <div id="rv-n01">
         <div class="issue">
           <img src="p/01.webp" alt="Portada de FOCO Nº 01" class="cover">
           <div>
@@ -118,16 +137,18 @@
             <button type="button" class="btn" id="leer">Hojear la revista</button>
           </div>
         </div>
-        <h3 class="sh">Artículos<small>Para leer en el móvil</small></h3>
-        <div class="grid arts" id="rarts"></div>
         <h3 class="sh">Todas las páginas</h3>
         <div class="thumbs" id="thumbs"></div>
+        </div>
+        <div id="rv-arts" hidden><h3 class="sh">Artículos<small>Para leer en el móvil</small></h3>
+        <div class="grid arts" id="rarts"></div></div>
       </div>
     </section>
 
     <section id="v-guardados" class="view" aria-labelledby="t-guardados">
-      <header class="bar"><h1 id="t-guardados">Guardados</h1></header>
+      <header class="bar"><h1 id="t-guardados">Tú</h1></header>
       <div class="pad">
+        <div id="tu26"></div>
         <div id="favs"></div>
         <div class="card promo">
           <h3>¿Tienes un local?</h3>
@@ -184,6 +205,11 @@
   <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 3c-2 2-2.5 5-2.5 8h3V21"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="15" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/><circle cx="9" cy="15" r=".8" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z"/></symbol>
+  <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0l-8.3-8.3Z"/><circle cx="8.2" cy="8.2" r="1.6"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></symbol>
+  <symbol id="i-news" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="14" height="15" rx="2"/><path d="M17.5 8.5h3v9a2 2 0 0 1-2 2h-1M7 8.5h7M7 12h7M7 15.5h4"/></symbol>
+  <symbol id="i-city" viewBox="0 0 24 24"><path d="M3.5 20.5h17M5 20.5V10l4-2.5v13M9 20.5V4.5l6 3v13M15 20.5V11l4 2v7.5"/></symbol>
+  <symbol id="i-around" viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><circle cx="12" cy="12" r="5.5"/><circle cx="12" cy="12" r="9" stroke-dasharray="2 2.6"/></symbol>
 </svg>
 <!-- Google AdSense: cuando tengas la cuenta aprobada, quita los comentarios y pon tus códigos.
   <script>window.FOCO_ADSENSE = { client: 'ca-pub-XXXXXXXXXXXXXXXX', slot: 'XXXXXXXXXX' }</script> -->
@@ -191,8 +217,9 @@
 <script src="lib/maplibre-gl.js"></script>
 <script src="lib/pmtiles.js"></script>
 <script src="lib/basemaps.js"></script>
-<script src="i18n.js?v=25"></script>
-<script src="i18n-v25.js?v=25"></script>
-<script src="app.js?v=25"></script>
+<script src="i18n.js?v=26"></script>
+<script src="i18n-v25.js?v=26"></script>
+<script src="i18n-v26.js?v=26"></script>
+<script src="app.js?v=26"></script>
 </body>
 </html>
