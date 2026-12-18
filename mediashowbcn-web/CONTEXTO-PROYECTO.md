@@ -91,6 +91,8 @@ mediashowbcn-web/
 
 ## 4. La app FOCO
 
+> **Desde el 18/12/2026 (v25)** la app ya no está dentro de `mediashow-bcn`: vive en dos plugins propios, `wordpress/foco-app/` (código, datos, API `/foco/v1/` y `/foco/v25/`, versión 25.0.0) y `wordpress/foco-recursos/` (mapa, páginas, fotos, vídeo, librerías). Orden de dependencias: mediashow-bcn → foco-recursos → foco-app. Lo que se dice abajo sobre `assets/foco-app/` aplica ahora a `foco-app/app/`.
+
 - PWA en `/revista/app/` + APK Android (Trusted Web Activity) en `/revista/app/descargar/`. Versión actual: **v12** (plugin **7.41.0**).
 - Pestañas: Esta noche · Mapa · Revista · Planes · Explorar. Idiomas es/ca/en (`i18n.js`).
 - Mapa: MapLibre + `map/bcn.pmtiles` (OpenStreetMap/Protomaps) cargado por trozos (HTTP Range). El `.pmtiles` no está en git: el plugin lo genera desde `map/bcn.pmtiles.txt` (base64) la primera vez.

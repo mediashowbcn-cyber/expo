@@ -3,7 +3,8 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
-- 2026-12-18 · Antigravity · 7.41.1 · LISTO PARA SUBIR: puente `X-WP-Authorization` en `includes/rest-auth.php` para API REST en IONOS sin tocar `.htaccess` · Claude sube la 7.41.1 y comprobamos 200 en `/wp-json/wp/v2/users/me`
+- 2026-12-18 · Claude · 7.42.0 + FOCO · App 25.0.0 + FOCO · Recursos 1.0.0 · SUBIDO (con el sí de Félix): la app FOCO v25 pasa a dos plugins propios; incluye la 7.41.1 · probar envío real de evento, email de aprobación y Herramientas › FOCO · v25
+- 2026-12-18 · Antigravity · 7.41.1 · SUBIDO dentro de la 7.42.0 (antes: LISTO PARA SUBIR): puente `X-WP-Authorization` en `includes/rest-auth.php` para API REST en IONOS sin tocar `.htaccess` · Claude sube la 7.41.1 y comprobamos 200 en `/wp-json/wp/v2/users/me`
 - 2026-12-18 · Claude · — · Kit para Antigravity (CONTEXTO-PROYECTO, DELEGACION, ACCESO-WORDPRESS, GEMINI.md, .agent/, foco/) · —
 - 2026-12-18 · Claude · 7.41.0 · SUBIDO: app FOCO v12 (idiomas, eventos del público, grupos, paneles, informe) · probar un envío real de evento
 - 2026-12-17 · Claude · 7.40.0 · SUBIDO: app v11, mapa más claro · —

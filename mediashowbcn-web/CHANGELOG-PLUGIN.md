@@ -1,5 +1,11 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.42.0 (2026-12-18) — SUBIDO
+- La app FOCO sale de este plugin y pasa a dos plugins propios: «FOCO · App» 25.0.0 (código, datos y API /foco/v1/ y /foco/v25/) y «FOCO · Recursos de la app» 1.0.0 (mapa, revista, fotos, vídeo, librerías).
+- Se quitan assets/foco-app/ e includes/foco-app.php, foco-api.php, foco-v12.php y assetlinks.json. templates/revista.php pide el vídeo a /revista/app/vid/.
+- Incluye la 7.41.1 (rest-auth.php).
+- Probado con Apache real en local (reglas .htaccess con RewriteCond -f) y en producción: app, mapa (206), API v1 y v25, assetlinks y ads.txt responden.
+
 ## 7.41.1 (2026-12-18)
 - API REST en IONOS: añade `includes/rest-auth.php` para leer credenciales Basic desde `X-WP-Authorization` (o `HTTP_AUTHORIZATION`/`REDIRECT_HTTP_AUTHORIZATION`) solo en peticiones HTTPS a `/wp-json/`, sin tocar `.htaccess`. Resuelve el `401 rest_not_logged_in` cuando Apache recorta la cabecera `Authorization`.
 
