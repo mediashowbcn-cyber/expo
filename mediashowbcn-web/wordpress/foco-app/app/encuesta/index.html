@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>¿Qué tal la noche? · FOCO</title>
+<style>:root{--bg:#1B1A1F;--bg2:#26252B;--ink:#F6F2EA;--mute:#B2ACA3;--line:#3A3940;--o:#E65837}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.5 system-ui,sans-serif}main{max-width:520px;margin:0 auto;padding:24px 16px}h1{font:800 28px system-ui}.q{background:var(--bg2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:12px 0}.s{display:flex;gap:6px}.s button{flex:1;min-height:52px;border-radius:12px;border:1px solid var(--line);background:#111015;color:var(--ink);font-size:20px}.s button[aria-pressed=true]{background:var(--o);border-color:var(--o)}.b{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--o);color:#fff;font-weight:700;font-size:18px;margin-top:10px}.m{color:var(--mute);font-size:15px}</style></head>
+<body><main><p class="m">FOCO Barcelona</p><h1 id="t">¿Qué tal la noche?</h1><div id="f"></div><p class="m">Anónimo. Solo lo ve el local; FOCO no publica notas.</p></main>
+<script>
+const l = new URLSearchParams(location.search).get('l') || '', P = ['¿Volverías?', '¿Qué tal el ambiente?', '¿Y el servicio?'], r = [0, 0, 0];
+fetch('../data/locales.json').then(x => x.json()).then(ls => { const x = ls.find(y => y.id === l); if (x) document.getElementById('t').textContent = '¿Qué tal en ' + x.n + '?' }).catch(() => {});
+const f = document.getElementById('f');
+const draw = () => { f.innerHTML = P.map((p, i) => `<div class="q"><b>${p}</b><div class="s">${[1, 2, 3, 4, 5].map(n => `<button data-q="${i}" data-n="${n}" aria-pressed="${r[i] === n}" aria-label="${n} de 5">${n}</button>`).join('')}</div></div>`).join('') + '<button class="b" id="s">Enviar</button>' };
+draw();
+f.onclick = async e => { const b = e.target.closest('[data-q]'); if (b) { r[b.dataset.q] = +b.dataset.n; draw(); return } if (e.target.id === 's') { if (r.includes(0)) return; const ok = await fetch('/wp-json/foco/v25/encuesta', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ l, r }) }).then(x => x.ok).catch(() => false); f.innerHTML = `<p class="q">${ok ? '¡Gracias! 🙌' : 'Ya has respondido hoy o no hay conexión.'}</p>` } };
+</script></body></html>

@@ -1,0 +1,491 @@
+[
+{
+"id": "editorial",
+"tipo": "Editorial",
+"t": "Bienvenidos al foco",
+"d": "Por qué una productora de sonido se pone a hacer una revista.",
+"img": "portada",
+"pag": 3,
+"min": 2,
+"b": [
+{
+"p": "Llevamos años detrás de la mesa de sonido. Montamos el escenario a las cuatro de la tarde y lo desmontamos cuando la última persona sale por la puerta. Desde ahí hemos visto la Barcelona que casi nadie ve: la que se enciende cuando la ciudad se apaga."
+},
+{
+"p": "FOCO nace de esa mirada. No es una guía turística ni una lista de lo más visto. Es lo que la gente de la noche se cuenta entre sí: dónde suena bien, dónde se come a las dos, qué sala merece el viaje y qué noche no hay que perderse."
+},
+{
+"p": "Cada trimestre, en papel, gratis, en hoteles, bares y salas aliadas. Para leer de pie en una barra o en el último metro."
+},
+{
+"quote": "La producción no debe notarse, debe sentirse. Esta revista, tampoco."
+},
+{
+"p": "— El equipo de Media Show BCN"
+}
+]
+},
+{
+"id": "reportaje-barrios",
+"tipo": "Reportaje",
+"t": "La Barcelona que no ves de día",
+"d": "Cuatro barrios a la hora en que se encienden los focos: Raval, Poblenou, Born y Gràcia.",
+"img": "reportaje-calle",
+"pag": 6,
+"min": 4,
+"b": [
+{
+"p": "Hay una ciudad paralela que solo existe cuando baja el sol. No es la de las postales ni la de las colas en la Sagrada Família."
+},
+{
+"p": "Es la de los que se quedan, los que vuelven y los que nunca se van. Fuimos a buscarla con la luz de los focos."
+},
+{
+"p": "Cuando el sol se esconde detrás de Montjuïc, Barcelona no se va a dormir: cambia de piel. Recorrimos cuatro barrios a la hora en que se encienden los focos."
+},
+{
+"h": "El Raval"
+},
+{
+"p": "El barrio con peor prensa y mejor noche. Bares de veinte metros cuadrados, cocinas sin carta en inglés y salas donde la música importa más que el sitio. El turismo se queda en el MACBA; la vida sigue dos calles más abajo."
+},
+{
+"h": "Poblenou"
+},
+{
+"p": "Hace veinte años era una zona industrial dormida. Hoy las naves son estudios, salas y espacios de eventos. Llegaron los artistas, luego las marcas y luego los precios. En los márgenes todavía quedan los que llegaron primero."
+},
+{
+"h": "El Born"
+},
+{
+"p": "Demasiado bonito para su propio bien. Pero si sabes mirar, las calles de detrás, los bares sin nombre en la puerta y las plazas sin terraza siguen siendo de los vecinos y de la gente de la noche."
+},
+{
+"h": "Gràcia"
+},
+{
+"p": "Un pueblo dentro de la ciudad. Plazas llenas hasta tarde, salas pequeñas con programación valiente y la sensación de que todo el mundo se conoce. Aquí la noche empieza en la calle."
+},
+{
+"quote": "La noche que merece la pena nunca sale en Google."
+},
+{
+"h": "La noche en cifras"
+},
+{
+"li": [
+"23:00 · La hora a la que una cena en Barcelona se considera normal, no tarde.",
+"3 AM · Cuando las salas grandes viven su mejor momento.",
+"10 · Barrios en nuestro mapa de la noche, en el póster central.",
+"1 · Ciudad donde el último metro de los sábados es parte del plan."
+]
+},
+{
+"p": "Cifras orientativas de la redacción."
+}
+]
+},
+{
+"id": "entrevista-felix",
+"tipo": "Entrevista",
+"t": "Félix, Media Show BCN",
+"d": "La noche vista desde detrás de la mesa de sonido.",
+"img": "entrevista-tecnico",
+"pag": 12,
+"min": 4,
+"b": [
+{
+"p": "Lleva años montando escenarios en hoteles, salas, bodas y oficinas de Barcelona. Ha visto la noche desde donde nadie mira: detrás de la mesa de sonido. Hablamos con él de técnica, de ciudad y de por qué una productora se pone a hacer una revista."
+},
+{
+"q": "¿Qué hace Media Show BCN?"
+},
+{
+"p": "Producción técnica de eventos en Barcelona: sonido, iluminación, pantallas, DJ, streaming y foto y vídeo. Montamos, estamos en sala durante todo el evento y desmontamos. Un solo equipo en lugar de siete proveedores."
+},
+{
+"q": "¿Por qué una revista?"
+},
+{
+"p": "Porque pasamos más noches en salas, terrazas y hoteles que casi nadie. Conocemos la ciudad desde detrás del escenario y nos apetecía contarla. FOCO es nuestra forma de devolverle a la noche lo que nos da."
+},
+{
+"q": "¿Qué distingue una buena noche de una mala?"
+},
+{
+"p": "Casi nunca es el presupuesto. Es el sonido bien ajustado, una luz que acompaña y que nadie tenga que pensar en la técnica. Si el público se da cuenta de que hay un técnico, algo ha fallado."
+},
+{
+"q": "¿El error más común en una fiesta privada?"
+},
+{
+"p": "Alquilar un altavoz grande y pensar que ya está. Sin técnico, sin pruebas y sin pensar en la sala. Luego la música se oye mal y los discursos no se entienden."
+},
+{
+"q": "¿Y el futuro de la noche en BCN?"
+},
+{
+"p": "Más pequeño y más cuidado. Menos macrofiestas y más experiencias donde todo encaja: la música, el espacio, la luz y la gente. Ahí es donde queremos estar."
+},
+{
+"quote": "Si el público se da cuenta de que hay un técnico, algo ha fallado."
+}
+]
+},
+{
+"id": "backstage",
+"tipo": "Backstage",
+"t": "Anatomía de una noche",
+"d": "Lo que pasa entre que llega la furgoneta y se apaga la última luz, hora a hora.",
+"img": "backstage",
+"pag": 14,
+"min": 2,
+"b": [
+{
+"p": "Lo que pasa entre que llega la furgoneta y se apaga la última luz. Un evento real, hora a hora."
+},
+{
+"li2": [
+"14:00",
+"Carga",
+"La furgoneta sale del almacén. Todo revisado la víspera."
+]
+},
+{
+"li2": [
+"15:30",
+"Montaje",
+"Altavoces, mesa, luces y cableado. Nada a la vista que no deba estar."
+]
+},
+{
+"li2": [
+"18:00",
+"Prueba de sonido",
+"Se ajusta a la sala, no al manual. Cada espacio suena distinto."
+]
+},
+{
+"li2": [
+"20:30",
+"Puertas",
+"El técnico ya está en su sitio. Se queda hasta el final."
+]
+},
+{
+"li2": [
+"23:30",
+"Pico",
+"Luz y volumen acompañan a la pista. Ni un acople."
+]
+},
+{
+"li2": [
+"03:00",
+"Última canción",
+"Fundido, luces de sala y gracias."
+]
+},
+{
+"li2": [
+"04:30",
+"Desmontaje",
+"La sala queda como estaba. Mejor, si se puede."
+]
+}
+]
+},
+{
+"id": "top10-salas",
+"tipo": "Top 10",
+"t": "Diez sitios donde suena bien",
+"d": "Elegidas por cómo suenan, no por cuánta gente cabe.",
+"img": "arquitectura",
+"pag": 21,
+"min": 2,
+"top": [
+{
+"n": "Razzmatazz",
+"b": "Poblenou",
+"t": "Cinco salas en una nave industrial. El clásico.",
+"l": "razzmatazz"
+},
+{
+"n": "Sala Apolo",
+"b": "Paral·lel",
+"t": "Art déco, conciertos y fiestas de toda la vida.",
+"l": "sala-apolo"
+},
+{
+"n": "Jamboree",
+"b": "Plaça Reial",
+"t": "Jazz de tarde y hip-hop de noche, bajo los porches.",
+"l": "jamboree"
+},
+{
+"n": "MOOG",
+"b": "Raval",
+"t": "Pequeña, oscura y con techno del bueno.",
+"l": "moog"
+},
+{
+"n": "Macarena Club",
+"b": "Gòtic",
+"t": "Minúscula. El sonido, enorme.",
+"l": "macarena-club"
+},
+{
+"n": "Marula Café",
+"b": "Gòtic",
+"t": "Funk, soul y una pista que no se vacía.",
+"l": "marula-cafe"
+},
+{
+"n": "Sidecar",
+"b": "Plaça Reial",
+"t": "Rock e indie en un sótano con historia.",
+"l": "sidecar"
+},
+{
+"n": "Heliogàbal",
+"b": "Gràcia",
+"t": "Directo pequeño y valiente.",
+"l": "heliogabal"
+},
+{
+"n": "Luz de Gas",
+"b": "Sant Gervasi",
+"t": "Un teatro con lámparas para bailar con banda.",
+"l": "luz-de-gas"
+},
+{
+"n": "Bar Marsella",
+"b": "Raval",
+"t": "Absenta y paredes que lo han visto todo.",
+"l": "bar-marsella"
+}
+]
+},
+{
+"id": "top10-canciones",
+"tipo": "Top 10",
+"t": "Canciones para las 3 AM",
+"d": "La banda sonora de la madrugada, según la redacción.",
+"img": "cronica-amanecer",
+"pag": 20,
+"min": 2,
+"top": [
+{
+"n": "Glue",
+"b": "Bicep",
+"t": "Para cerrar los ojos a las tres."
+},
+{
+"n": "Delilah (pull me out of this)",
+"b": "Fred again..",
+"t": "Euforia con nudo en la garganta."
+},
+{
+"n": "(It Goes Like) Nanana",
+"b": "Peggy Gou",
+"t": "La que hace saltar a toda la pista."
+},
+{
+"n": "Baby",
+"b": "Four Tet",
+"t": "Electrónica que abraza."
+},
+{
+"n": "Can't Do Without You",
+"b": "Caribou",
+"t": "Sube despacio, no baja nunca."
+},
+{
+"n": "10% (feat. Kali Uchis)",
+"b": "Kaytranada",
+"t": "Para el primer baile de la noche."
+},
+{
+"n": "Despechá",
+"b": "Rosalía",
+"t": "Barcelona en verano, en pleno enero."
+},
+{
+"n": "LesAlpx",
+"b": "Floating Points",
+"t": "Para los que se quedan hasta el final."
+},
+{
+"n": "One More Time",
+"b": "Daft Punk",
+"t": "No falla. Nunca."
+},
+{
+"n": "Tití Me Preguntó",
+"b": "Bad Bunny",
+"t": "El momento en que todo el mundo canta."
+}
+],
+"nota": "Escúchalas en la lista «FOCO 3 AM» del perfil de Media Show BCN."
+},
+{
+"id": "horoscopo",
+"tipo": "Horóscopo",
+"t": "Lo que dicen los astros a las 2 AM",
+"d": "Predicciones sin base científica y con mucha experiencia de barra. Bajo cada signo, un sitio.",
+"img": "agenda",
+"pag": 16,
+"min": 3,
+"horo": [
+{
+"n": "Aries",
+"b": "21 mar – 19 abr",
+"t": "Energía para cinco. Llega antes de las once o improvisa en la puerta, como siempre.",
+"l": "razzmatazz",
+"x": "Razzmatazz"
+},
+{
+"n": "Tauro",
+"b": "20 abr – 20 may",
+"t": "Los astros piden que salgas. Tú pides una pizza. Si sales, la cena será memorable.",
+"l": "bar-del-pla",
+"x": "Bar del Pla"
+},
+{
+"n": "Géminis",
+"b": "21 may – 20 jun",
+"t": "Cambiarás de plan tres veces antes de medianoche. La cuarta es la buena.",
+"l": "jamboree",
+"x": "Jamboree"
+},
+{
+"n": "Cáncer",
+"b": "21 jun – 22 jul",
+"t": "Conocerás a alguien interesante en el sitio menos probable. Déjate.",
+"l": "bar-marsella",
+"x": "Bar Marsella"
+},
+{
+"n": "Leo",
+"b": "23 jul – 22 ago",
+"t": "La noche gira a tu alrededor. Esta vez con razón. Disfrútalo con moderación. O no.",
+"l": "sala-apolo",
+"x": "Sala Apolo"
+},
+{
+"n": "Virgo",
+"b": "23 ago – 22 sep",
+"t": "Traes un plan detallado. El universo trae otro. Gana el universo.",
+"l": "moog",
+"x": "MOOG"
+},
+{
+"n": "Libra",
+"b": "23 sep – 22 oct",
+"t": "Dos semanas sin decidir a qué bar ir. Esta noche decides en treinta segundos y aciertas.",
+"l": "sidecar",
+"x": "Sidecar"
+},
+{
+"n": "Escorpio",
+"b": "23 oct – 21 nov",
+"t": "Magnético e intimidante a partes iguales. Usa ese poder en la pista, no en el grupo de WhatsApp.",
+"l": "macarena-club",
+"x": "Macarena Club"
+},
+{
+"n": "Sagitario",
+"b": "22 nov – 21 dic",
+"t": "La aventura empieza cuando pierdes el último metro. Di que sí a todo después de las doce.",
+"l": null,
+"x": "Sin plan"
+},
+{
+"n": "Capricornio",
+"b": "22 dic – 19 ene",
+"t": "Dijiste «una horita». Tu historial dice otra cosa. Avisa en casa.",
+"l": "luz-de-gas",
+"x": "Luz de Gas"
+},
+{
+"n": "Acuario",
+"b": "20 ene – 18 feb",
+"t": "Tu plan raro convence al grupo y acaba siendo la noche del año.",
+"l": "heliogabal",
+"x": "Heliogàbal"
+},
+{
+"n": "Piscis",
+"b": "19 feb – 20 mar",
+"t": "Tres cócteles y ya tienes la conversación más profunda del año. Con quien menos esperabas.",
+"l": "marula-cafe",
+"x": "Marula Café"
+}
+]
+},
+{
+"id": "lado-b",
+"tipo": "Humor",
+"t": "El lado B",
+"d": "Humor de barra, de 1 a 6 AM.",
+"img": "planes-para-dos",
+"pag": 19,
+"min": 1,
+"b": [
+{
+"q": "¿Por qué los barceloneses nunca llegan tarde?"
+},
+{
+"p": "Porque llegan a su hora. El resto del mundo va dos horas adelantado."
+},
+{
+"q": "¿Cuánto tarda un grupo de cuatro en decidir a qué sala ir?"
+},
+{
+"p": "Más de lo que le queda de batería al móvil de quien tiene las entradas."
+},
+{
+"q": "Un portero mira a un grupo de cinco: «Solo entran dos»."
+},
+{
+"p": "Cuarenta minutos después siguen negociando quiénes son los dos."
+},
+{
+"q": "¿Cuántos técnicos hacen falta para cambiar una bombilla?"
+},
+{
+"p": "Uno. Pero antes la prueba, la mide y deja una de repuesto en la furgoneta."
+},
+{
+"q": "¿Qué hace un Virgo en una discoteca?"
+},
+{
+"p": "Pide agua, evalúa el sonido y concluye: «Bastante bien para ser jueves»."
+}
+]
+},
+{
+"id": "ultima-copa",
+"tipo": "Crónica",
+"t": "Las cinco de la mañana",
+"d": "La hora en que Barcelona cambia de turno.",
+"img": "cronica-amanecer",
+"pag": 42,
+"min": 2,
+"b": [
+{
+"p": "A las cinco de la mañana Barcelona huele a calle recién regada y a pan. Los camiones de limpieza pasan con la misma calma con la que la última pista de la noche se vacía. Nadie tiene prisa."
+},
+{
+"p": "En la puerta de una sala del Paral·lel, un grupo discute si ir a desayunar o a dormir. Gana el desayuno. Siempre gana el desayuno. Dos calles más arriba, un técnico enrolla cable en silencio, el gesto más repetido y menos visto de la noche."
+},
+{
+"p": "Es la hora en que la ciudad cambia de turno: los que vuelven se cruzan con los que se van a trabajar. Se miran sin juzgarse. Todos saben que mañana, o pasado, les tocará al revés."
+},
+{
+"p": "Esa es la Barcelona que nos gusta contar. La que no sale en las fotos porque a esa hora nadie saca el móvil."
+}
+]
+}
+]

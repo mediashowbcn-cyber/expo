@@ -1,0 +1,26 @@
+[
+{"id":"primera-cita-born","t":"Primera cita en el Born","d":"Vermut de los de siempre, cena de barra y un cóctel escondido. Todo a menos de 5 minutos andando.","para":"En pareja","precio":"€€","dur":"4 h","img":"planes-para-dos","paradas":[
+ {"l":"el-xampanyet","h":"20:00","q":"Cava de la casa y anchoas para empezar"},
+ {"l":"bar-del-pla","h":"21:30","q":"Cena de barra: pide lo que salga de la cocina ese día"},
+ {"l":"paradiso","h":"23:30","q":"El cóctel de la noche, tras la puerta de la nevera"}]},
+{"id":"jazz-gotic","t":"Noche de jazz en el Gòtic","d":"Cena clásica, directo en un sótano de la plaza Reial y la última en un club de jazz de toda la vida.","para":"Con amigos","precio":"€€","dur":"5 h","img":"reportaje-calle","paradas":[
+ {"l":"los-caracoles","h":"20:30","q":"Cocina catalana de las de antes"},
+ {"l":"jamboree","h":"22:30","q":"Directo de jazz; después, sesión de club"},
+ {"l":"harlem-jazz-club","h":"00:30","q":"Para alargar con música en vivo"}]},
+{"id":"raval-de-siempre","t":"El Raval de siempre","d":"La coctelería más antigua de la ciudad, absenta en un bar centenario y música en directo en un local de barrio.","para":"Con amigos","precio":"€","dur":"4 h","img":"cronica-amanecer","paradas":[
+ {"l":"boadas","h":"20:00","q":"Un clásico en la barra más antigua de Barcelona"},
+ {"l":"bar-marsella","h":"21:30","q":"Absenta con su terrón y su tenedor"},
+ {"l":"robadors-23","h":"23:00","q":"Jazz, flamenco o lo que toque esa noche"}]},
+{"id":"poble-sec-tapas-concierto","t":"Poble-sec: tapas y concierto","d":"Montaditos de lata, bodega de barrio y a bailar en una sala histórica del Paral·lel.","para":"Grupo","precio":"€€","dur":"6 h","img":"backstage","paradas":[
+ {"l":"quimet-quimet","h":"19:30","q":"Montaditos de pie, entre botellas"},
+ {"l":"gran-bodega-salto","h":"21:30","q":"Bodega con mucha personalidad"},
+ {"l":"sala-apolo","h":"00:00","q":"Concierto o club, según la noche"}]},
+{"id":"gracia-sin-postureo","t":"Gràcia sin postureo","d":"Cena informal, gin-tonic bien hecho y concierto pequeño en una de las salas más queridas del barrio.","para":"Para todos","precio":"€€","dur":"5 h","img":"planes-para-dos","paradas":[
+ {"l":"la-pepita","h":"20:30","q":"Cena de tapas para compartir"},
+ {"l":"bobby-gin","h":"22:30","q":"La casa de la ginebra"},
+ {"l":"heliogabal","h":"23:30","q":"Directo pequeño, público de verdad"}]},
+{"id":"barceloneta-hasta-tarde","t":"De la Barceloneta al Born","d":"Bombas en la taberna de siempre, cava rosado en barra y un cóctel de laboratorio en el Born.","para":"Si vienes de fuera","precio":"€","dur":"4 h","img":"gastronomia","paradas":[
+ {"l":"la-cova-fumada","h":"19:30","q":"Las bombas originales"},
+ {"l":"can-paixano","h":"21:00","q":"Cava rosado y bocadillos, a codazos"},
+ {"l":"dr-stravinsky","h":"23:00","q":"Cócteles de laboratorio para cerrar"}]}
+]
