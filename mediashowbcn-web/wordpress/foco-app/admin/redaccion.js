@@ -3,7 +3,7 @@
   const C = window.FOCO26, api = wp.apiFetch, root = document.getElementById('foco26');
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hoy = () => new Date().toISOString().slice(0, 10);
-  let E = null, col = 'noticias', items = [], q = '', edit = null, dirty = false;
+  let E = null, col = 'noticias', items = [], q = '', edit = null, dirty = false, cintaEv = true;
 
   const CATS = ['Sala / club', 'Espacio de eventos', 'Teatro / espacio', 'Cine / cultura', 'Coctelería', 'Bar', 'Bar de vinos', 'Bar / restaurante', 'Restaurante', 'Mercado', 'Café', 'Café / galería', 'Hotel', 'Hostel', 'Tienda de discos', 'Tatuaje'];
   const DIAS = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];
@@ -12,6 +12,10 @@
   const COLS = {
     noticias: { n: 'Noticias', h: 'Salen arriba del todo en «Hoy» y en Revista › Noticias. Las de menos de 7 días llevan la etiqueta «Nuevo».', t: x => x.t, s: x => `${x.f || 'sin fecha'} · ${x.cta || ''}`, img: x => x.img, orden: (a, b) => (b.f || '').localeCompare(a.f || ''),
       f: [['t', 'Titular', 'text', { req: 1 }], ['f', 'Fecha', 'date', { def: hoy }], ['d', 'Texto', 'area'], ['img', 'Foto', 'img'], ['cta', 'Texto del botón', 'text', { ph: 'Leer más' }], ['accion', 'Qué hace el botón', 'accion']] },
+    cinta: { n: 'Cinta de abajo', h: 'Los mensajes que pasan de derecha a izquierda abajo del todo en «Hoy». Salen primero, por orden; los que tienen botón se pueden tocar. Fuera de sus fechas no salen.', t: x => x.t, s: x => `${x.desde || '…'} → ${x.hasta || '…'}${(x.dias || []).length ? ' · solo algunos días' : ''}${x.accion ? ' · con enlace' : ''}`, img: () => '',
+      f: [['t', 'Mensaje', 'text', { req: 1, ph: 'Ya en la calle FOCO Nº 01 · gratis en 120 locales' }], ['accion', 'Al tocarlo (opcional)', 'accion'], ['desde', 'Desde', 'date'], ['hasta', 'Hasta', 'date'], ['dias', 'Solo estos días de la semana', 'dias']] },
+    redes: { n: 'Redes de FOCO', h: 'Los perfiles oficiales de FOCO. Salen en el bloque «Síguenos» de la app (pestaña Tú, Revista y al final de cada artículo). Pon solo cuentas que existan y sean vuestras; sin ninguna, el bloque no sale.', t: x => (({ instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X', youtube: 'YouTube', threads: 'Threads', telegram: 'Telegram', whatsapp: 'Canal de WhatsApp', spotify: 'Spotify' })[x.red] || x.red) + (x.t ? ' · ' + x.t : ''), s: x => x.u || '', img: () => '',
+      f: [['red', 'Red', 'sel', { req: 1, o: [['instagram', 'Instagram'], ['tiktok', 'TikTok'], ['facebook', 'Facebook'], ['x', 'X'], ['youtube', 'YouTube'], ['threads', 'Threads'], ['telegram', 'Telegram'], ['whatsapp', 'Canal de WhatsApp'], ['spotify', 'Spotify']] }], ['u', 'Enlace del perfil', 'url', { req: 1 }], ['t', 'Nombre que se ve (opcional)', 'text', { ph: '@usuario' }]] },
     chollos: { n: 'Chollos y experiencias', h: 'Ofertas reales con precio. Salen en la pestaña Chollos, en el mapa (con «€») y en la portada del barrio. Se ocultan solos al pasar la fecha «hasta».', t: x => x.t, s: x => `${x.precio || ''}${x.antes ? ' (antes ' + x.antes + ')' : ''} · ${x.hasta ? 'hasta ' + x.hasta : 'sin fecha de fin'}`, img: x => x.img,
       f: [['t', 'Título', 'text', { req: 1, ph: 'Menú de noche para dos con vino' }], ['tipo', 'Tipo', 'sel', { o: [['cena', 'Cena'], ['copas', 'Copas'], ['musica', 'Música y fiesta'], ['experiencia', 'Experiencia'], ['privada', 'Fiesta privada']] }], ['l', 'Local (si es de un local de la guía)', 'local'], ['de', 'Lo ofrece (si no es un local de la guía)', 'text'], ['d', 'Qué incluye', 'area'], ['precio', 'Precio', 'text', { ph: '35 €' }], ['antes', 'Precio normal (para tacharlo)', 'text', { ph: '50 €' }], ['desde', 'Desde', 'date'], ['hasta', 'Hasta', 'date'], ['dias', 'Solo estos días de la semana', 'dias'], ['u', 'Enlace para reservar', 'url'], ['wa', 'O mensaje de WhatsApp a Media Show BCN', 'text'], ['cod', 'Código de descuento', 'text'], ['img', 'Foto', 'img']] },
     locales: { n: 'Locales', h: 'La guía de sitios: mapa, Explorar, barrios y planes. Si no conoces el sitio, no lo añadas: todo lo de la guía tiene que ser verificable.', t: x => x.n, s: x => `${x.c || ''} · ${x.b || ''}${x.foco ? ' · En FOCO Nº 01' : ''}`, img: x => x.img, orden: (a, b) => (a.n || '').localeCompare(b.n || ''),
@@ -41,7 +45,9 @@
     root.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col === c));
     const m = document.getElementById('f26m'); m.innerHTML = '<p>Cargando…</p>';
     if (c === 'pendientes') return pendientes();
-    const r = await api({ path: C.api + c }); items = r.items || []; lista(r.editado);
+    const r = await api({ path: C.api + c }); items = r.items || [];
+    if (c === 'cinta') { try { cintaEv = (await api({ path: C.api + 'cinta-modo' })).eventos } catch (e) { cintaEv = true } }
+    lista(r.editado);
   }
   function lista(editado) {
     const D = COLS[col], m = document.getElementById('f26m');
@@ -50,6 +56,12 @@
     m.innerHTML = `<header class="f26h"><div><h2>${esc(D.n)}</h2><p>${esc(D.h)}</p></div><button type="button" class="button button-primary button-hero" id="f26add">+ Añadir</button></header>
       <div class="f26bar"><input type="search" id="f26q" placeholder="Buscar en ${esc(D.n.toLowerCase())}…" value="${esc(q)}"><span>${vis.length} de ${items.length}</span>${editado === false ? '<em>Ahora se usan los datos de serie del plugin. Al guardar, pasan a ser los vuestros.</em>' : ''}<button type="button" class="button" id="f26undo" title="Vuelve a la versión anterior al último guardado">Deshacer el último guardado</button></div>
       <div class="f26list">${vis.map(({ x, i }) => { const im = D.img(x); return `<article class="f26it${caduca(x) ? ' old' : ''}" data-i="${i}">${im ? `<img src="${esc(/^(img|p)\//.test(im) ? C.app + im : im)}" alt="" loading="lazy">` : '<span class="ph"></span>'}<div><b>${esc(D.t(x) || '(sin título)')}</b><small>${esc(D.s(x))}${caduca(x) ? ' · caducado' : ''}</small></div><button type="button" class="button" data-ed="${i}">Editar</button><button type="button" class="button-link-delete" data-del="${i}">Borrar</button></article>` }).join('') || '<p class="f26empty">Todavía no hay nada aquí. Pulsa «+ Añadir».</p>'}</div>`;
+    if (col === 'cinta') {
+      const bx = document.createElement('label'); bx.className = 'f26modo';
+      bx.innerHTML = `<input type="checkbox" id="f26cev"${cintaEv ? ' checked' : ''}> Mostrar también los próximos eventos de la agenda detrás de vuestros mensajes <small>${items.length ? '' : '(sin mensajes, la cinta enseña solo la agenda)'}</small>`;
+      m.querySelector('.f26bar').after(bx);
+      bx.querySelector('input').onchange = async e => { try { cintaEv = (await api({ path: C.api + 'cinta-modo', method: 'POST', data: { eventos: e.target.checked } })).eventos; aviso(cintaEv ? 'La agenda vuelve a salir en la cinta.' : 'La cinta enseña solo vuestros mensajes.') } catch (err) { e.target.checked = !e.target.checked; aviso('No se ha guardado: ' + err.message, 1) } };
+    }
     m.querySelector('#f26q').oninput = e => { q = e.target.value.toLowerCase(); lista(editado); const i = document.getElementById('f26q'); i.focus(); i.setSelectionRange(i.value.length, i.value.length) };
     m.querySelector('#f26add').onclick = () => form(null);
     m.querySelector('#f26undo').onclick = async () => { if (!confirm('¿Volver a la versión anterior al último guardado?')) return; try { const r = await api({ path: C.api + col + '/deshacer', method: 'POST' }); items = r.items; lista(true); aviso('Hecho: se ha vuelto a la versión anterior.') } catch (e) { aviso(e.message, 1) } };

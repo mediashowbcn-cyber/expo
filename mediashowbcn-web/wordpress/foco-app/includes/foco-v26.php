@@ -9,15 +9,17 @@
  */
 if (!defined('ABSPATH')) exit;
 
-const FOCO26_VER = '26.0.1';
+const FOCO26_VER = '26.1.0';
 const FOCO26_CAP = 'edit_pages';
-const FOCO26_COLS = ['locales', 'noticias', 'chollos', 'planes', 'anuncios', 'destacados', 'eventos'];
+const FOCO26_COLS = ['locales', 'noticias', 'cinta', 'redes', 'chollos', 'planes', 'anuncios', 'destacados', 'eventos'];
 
 /* ---------- qué campos tiene cada cosa y cómo se limpian ---------- */
 function foco26_schema($c) {
   $S = [
     'locales'    => ['id' => 'id', 'n' => 's', 'c' => 's', 'b' => 's', 'a' => 's', 't' => 's', 'w' => 'url', 'ig' => 's', 'lat' => 'num', 'lon' => 'num', 'foco' => 'bool', 'img' => 'url', 'f' => 's'],
     'noticias'   => ['id' => 'id', 'f' => 'date', 't' => 's', 'd' => 't', 'img' => 'url', 'cta' => 's', 'accion' => 's'],
+    'cinta'      => ['id' => 'id', 't' => 's', 'accion' => 's', 'desde' => 'date', 'hasta' => 'date', 'dias' => 'dias'],
+    'redes'      => ['id' => 'id', 'red' => 'sel:instagram,tiktok,facebook,x,youtube,threads,telegram,whatsapp,spotify', 'u' => 'url', 't' => 's'],
     'chollos'    => ['id' => 'id', 't' => 's', 'd' => 't', 'tipo' => 'sel:cena,copas,musica,experiencia,privada', 'precio' => 's', 'antes' => 's', 'l' => 'id', 'de' => 's', 'img' => 'url', 'desde' => 'date', 'hasta' => 'date', 'dias' => 'dias', 'u' => 'url', 'wa' => 's', 'cod' => 's'],
     'planes'     => ['id' => 'id', 't' => 's', 'd' => 't', 'para' => 's', 'precio' => 's', 'dur' => 's', 'img' => 's', 'paradas' => 'paradas'],
     'anuncios'   => ['id' => 'id', 'marca' => 's', 'tipo' => 'sel:nativo,banner,video,lista,pin,contraportada', 't' => 's', 'd' => 't', 'img' => 'url', 'video' => 'url', 'url' => 'url', 'cta' => 's', 'donde' => 'lista', 'lista' => 's', 'desde' => 'date', 'hasta' => 'date', 'lat' => 'num', 'lon' => 'num', 'titulo' => 's', 'texto' => 't'],
@@ -64,6 +66,8 @@ function foco26_conservar($antes, $nuevo, $c) {
 function foco26_leer($c) {
   switch ($c) {
     case 'chollos': return array_values((array) get_option('foco_v26_chollos', []));
+    case 'cinta': return array_values((array) get_option('foco_v26_cinta', []));
+    case 'redes': return array_values((array) get_option('foco_v26_redes', []));
     case 'destacados': return array_values((array) (foco25_get('cfg', [])['destacados'] ?? []));
     case 'eventos': $ok = get_option('foco_eventos_ok', []); return array_values(is_array($ok) ? $ok : []);
     default: return array_values((array) foco25_json($c));
@@ -76,16 +80,19 @@ function foco26_guardar($c, $items) {
   foreach ((array) $items as $x) {
     $y = foco26_limpiar($c, $x); if (!$y) continue;
     if (isset(foco26_schema($c)['id'])) {
-      if (empty($y['id'])) $y['id'] = substr(sanitize_title(($y['t'] ?? $y['n'] ?? $y['marca'] ?? 'item') . '-' . wp_generate_password(4, false, false)), 0, 60);
+      if (empty($y['id'])) $y['id'] = substr(sanitize_title(remove_accents($y['t'] ?? $y['n'] ?? $y['marca'] ?? $y['red'] ?? 'item') . '-' . wp_generate_password(4, false, false)), 0, 60);
       if (isset($ids[$y['id']])) return new WP_Error('foco26_dup', 'Hay dos elementos con el mismo identificador: ' . $y['id'], ['status' => 400]);
       $ids[$y['id']] = 1; $y = foco26_conservar($byId[$y['id']] ?? null, $y, $c);
     }
     if ($c === 'locales' && empty($y['n'])) return new WP_Error('foco26_campos', 'Cada local necesita un nombre (' . $y['id'] . ').', ['status' => 400]);
-    if (in_array($c, ['noticias', 'chollos', 'planes', 'eventos'], true) && empty($y['t'])) return new WP_Error('foco26_campos', 'Falta el título en uno de los elementos.', ['status' => 400]);
+    if (in_array($c, ['noticias', 'cinta', 'chollos', 'planes', 'eventos'], true) && empty($y['t'])) return new WP_Error('foco26_campos', 'Falta el título en uno de los elementos.', ['status' => 400]);
+    if ($c === 'redes' && (empty($y['red']) || empty($y['u']) || strpos($y['u'], 'https://') !== 0)) return new WP_Error('foco26_campos', 'Cada red necesita el tipo y el enlace completo del perfil (https://…).', ['status' => 400]);
     if ($c === 'eventos' && (empty($y['f']) || empty($y['h']))) return new WP_Error('foco26_campos', 'Cada evento necesita fecha y hora.', ['status' => 400]);
     $clean[] = $y;
   }
   switch ($c) {
+    case 'redes': update_option('foco_v26_redes_ant', get_option('foco_v26_redes', []), false); update_option('foco_v26_redes', $clean, false); break;
+    case 'cinta': update_option('foco_v26_cinta_ant', get_option('foco_v26_cinta', []), false); update_option('foco_v26_cinta', $clean, false); break;
     case 'chollos': update_option('foco_v26_chollos_ant', get_option('foco_v26_chollos', []), false); update_option('foco_v26_chollos', $clean, false); break;
     case 'destacados': $cfg = foco25_get('cfg', []); update_option('foco_v25_cfg_ant', $cfg, false); $cfg['destacados'] = $clean; foco25_set('cfg', $cfg); break;
     case 'eventos': $old = get_option('foco_eventos_ok', []); update_option('foco_eventos_ok_ant', $old, false); $m = [];
@@ -110,13 +117,16 @@ add_action('rest_api_init', function () {
   register_rest_route($ns, '/admin/' . $col, $priv + ['methods' => 'GET', 'callback' => function ($r) { return ['items' => foco26_leer($r['c']), 'editado' => foco26_editado($r['c'])]; }]);
   register_rest_route($ns, '/admin/' . $col, $priv + ['methods' => 'POST', 'callback' => function ($r) { $p = $r->get_json_params(); $res = foco26_guardar($r['c'], $p['items'] ?? []); return is_wp_error($res) ? $res : ['ok' => true, 'items' => $res, 'editado' => foco26_editado($r['c'])]; }]);
   register_rest_route($ns, '/admin/' . $col . '/deshacer', $priv + ['methods' => 'POST', 'callback' => 'foco26_deshacer']);
+  register_rest_route($ns, '/admin/cinta-modo', $priv + ['methods' => 'GET', 'callback' => function () { return ['eventos' => foco26_cinta_eventos()]; }]);
+  register_rest_route($ns, '/admin/cinta-modo', $priv + ['methods' => 'POST', 'callback' => function ($r) { $p = $r->get_json_params(); update_option('foco_v26_cinta_eventos', !empty($p['eventos']) ? '1' : '0', false); foco26_log('cinta (agenda ' . (!empty($p['eventos']) ? 'sí' : 'no') . ')', 0); return ['ok' => true, 'eventos' => foco26_cinta_eventos()]; }]);
   register_rest_route($ns, '/admin/pendientes', $priv + ['methods' => 'GET', 'callback' => function () { return array_values(array_map(function ($e) { unset($e['tok']); return $e; }, foco25_get('eventos_q', []))); }]);
   register_rest_route($ns, '/admin/pendientes', $priv + ['methods' => 'POST', 'callback' => function ($r) { $p = $r->get_json_params(); return ['ok' => foco25_decidir(foco25_s($p['id'] ?? '', 20), !empty($p['si']))]; }]);
 });
+function foco26_cinta_eventos() { return get_option('foco_v26_cinta_eventos', '1') !== '0'; }
 function foco26_editado($c) { return in_array($c, FOCO25_EDITABLES, true) ? is_array(get_option('foco_v25_datos_' . $c, null)) : true; }
 function foco26_deshacer($r) {
   $c = $r['c'];
-  $opt = $c === 'chollos' ? 'foco_v26_chollos' : ($c === 'destacados' ? 'foco_v25_cfg' : ($c === 'eventos' ? 'foco_eventos_ok' : 'foco_v25_datos_' . $c));
+  $opt = $c === 'chollos' ? 'foco_v26_chollos' : ($c === 'cinta' ? 'foco_v26_cinta' : ($c === 'redes' ? 'foco_v26_redes' : ($c === 'destacados' ? 'foco_v25_cfg' : ($c === 'eventos' ? 'foco_eventos_ok' : 'foco_v25_datos_' . $c))));
   $ant = get_option($opt . '_ant', null); if (!is_array($ant)) return new WP_Error('foco26_sin_copia', 'No hay una versión anterior guardada.', ['status' => 404]);
   update_option($opt . '_ant', get_option($opt, []), false); update_option($opt, $ant, false); foco26_log($c . ' (deshacer)', 0);
   return ['ok' => true, 'items' => foco26_leer($c)];
@@ -134,6 +144,10 @@ add_filter('rest_request_after_callbacks', function ($res, $handler, $req) {
   if ($req->get_route() !== '/foco/v25/config' || is_wp_error($res)) return $res;
   $r = rest_ensure_response($res); $d = $r->get_data(); $hoy = current_time('Y-m-d');
   $d['chollos'] = array_values(array_filter((array) get_option('foco_v26_chollos', []), function ($c) use ($hoy) { return empty($c['hasta']) || $c['hasta'] >= $hoy; }));
+  $act = function ($x) use ($hoy) { return (empty($x['desde']) || $x['desde'] <= $hoy) && (empty($x['hasta']) || $x['hasta'] >= $hoy); };
+  $d['cinta'] = array_values(array_filter((array) get_option('foco_v26_cinta', []), $act));
+  $d['cinta_eventos'] = foco26_cinta_eventos();
+  $d['redes'] = array_values((array) get_option('foco_v26_redes', []));
   $r->set_data($d); return $r;
 }, 20, 3);
 

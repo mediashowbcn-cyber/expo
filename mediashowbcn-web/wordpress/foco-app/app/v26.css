@@ -123,3 +123,20 @@
 .mtop.rhide~.mapctl,.mapwrap.city .mapctl #balr,.mapwrap.city .mapctl #bdice2{display:none}
 #v-guardados .pass{display:none}
 @media (max-width:899px){.mapctl #blay{order:-1}.mapctl #bmetro{order:5}}
+/* v26.1 · mensajes de la redacción en la cinta de abajo */
+.ticker.links{pointer-events:auto}
+.tk .tkm{color:var(--ink);font-weight:600;text-decoration:none}
+.tk a.tkm{text-decoration:underline;text-decoration-color:var(--o);text-underline-offset:3px}
+.ticker.links:hover .tk,.ticker.links:focus-within .tk{animation-play-state:paused}
+/* v26.1 · compartir en redes y «Síguenos» */
+.sh26{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}
+.sh26 small{width:100%;color:var(--mute);font-size:12px;letter-spacing:.08em;text-transform:uppercase}
+.sh26 button{appearance:none;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--ink);border-radius:999px;padding:9px 14px;font:600 13px/1 inherit;cursor:pointer;min-height:40px}
+.sh26 button:hover,.sh26 button:focus-visible{border-color:var(--o);color:#fff}
+.sig26{margin:22px 0;padding:18px;border:1px solid var(--line);border-radius:18px;background:linear-gradient(135deg,rgba(230,88,55,.14),rgba(255,255,255,.02))}
+.sig26 b{display:block;font-size:18px}.sig26 p{margin:4px 0 12px;color:var(--mute);font-size:14px}
+.sig26>div{display:flex;flex-wrap:wrap;gap:8px}
+.sig26 a{display:inline-flex;gap:6px;align-items:center;padding:10px 14px;border-radius:999px;background:var(--ink);color:#1B1A1F;font-weight:700;font-size:14px;text-decoration:none;min-height:40px}
+.sig26 a span{font-weight:500;opacity:.7}
+#sig26-rev,#sig26-tu{padding:0 20px}
+@media (min-width:900px){#sig26-rev,#sig26-tu{padding:0}}

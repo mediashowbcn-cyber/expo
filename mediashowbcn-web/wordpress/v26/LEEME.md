@@ -24,3 +24,9 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 ## 26.0.3 (sobre 26.0.2)
 - La página de Herramientas «FOCO · v25» pasa a llamarse «FOCO · Estadísticas y avanzado» (título, menú y textos de los correos). La dirección sigue siendo tools.php?page=foco-v25 para no romper enlaces.
 - El zip incluye app/descargar/FOCO-Barcelona-v9.apk.
+
+## 26.1.0 (sobre 26.0.3)
+- Redacción › Cinta de abajo: mensajes propios en la cinta de «Hoy» (texto, botón opcional, fechas y días) e interruptor para mostrar o no los próximos eventos de la agenda.
+- Redacción › Redes de FOCO: perfiles oficiales (solo https). Salen en «Síguenos» (Tú, Revista y final de cada artículo). Sin redes dadas de alta, no sale nada.
+- Fila «Compartir en» en artículos, noticias, locales, planes y eventos: WhatsApp, Instagram/TikTok (menú del móvil o enlace copiado), Telegram, X, Facebook y copiar enlace.
+- Textos nuevos traducidos (ca/en/fr/it). app.js?v=26.1, sw foco-app-v26.1.0. El zip incluye el APK.

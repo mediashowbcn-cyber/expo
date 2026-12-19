@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.0.0';
+const V26 = '26.1.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2445,6 +2445,105 @@ function init26() {
   document.documentElement.dataset.v = V26;
   try { Object.defineProperty(window, 'focoMap', { get: () => map }) } catch {} // para las pruebas automáticas
 }
+
+/* v26.1 · la cinta de abajo en «Hoy» se edita desde Redacción › Cinta de abajo.
+   CFG.cinta: mensajes de la redacción { id, t, accion, desde, hasta, dias }.
+   CFG.cinta_eventos: false para quitar los próximos eventos de la agenda de la cinta. */
+const cintaActivos = () => {
+  const hoy = dayKey(new Date()), wd = new Date().getDay();
+  return (CFG.cinta || []).filter(m => m && m.t && (!m.desde || m.desde <= hoy) && (!m.hasta || m.hasta >= hoy) && (!m.dias || !m.dias.length || m.dias.includes(wd)));
+};
+function cinta26() {
+  const tk = $('#ticker'); if (!tk) return;
+  const msgs = cintaActivos(), conEventos = CFG.cinta_eventos !== false;
+  if (!msgs.length && conEventos) return; // sin mensajes: la cinta de siempre, con la agenda
+  const up = conEventos ? EV.filter(e => e.f >= dayKey(today)).slice(0, 8) : [];
+  const parts = [
+    ...msgs.map((m, i) => m.accion ? `<a class="tkm" href="#" data-cinta="${i}">${esc(m.t)}</a>` : `<span class="tkm">${esc(m.t)}</span>`),
+    ...up.map(e => { const l = byId(e.l); return `<span>${esc(e.f === dayKey(today) ? T('Hoy') : DIAS[fromKey(e.f).getDay()])} ${esc(e.h)} · ${esc(e.t)}${l ? ' · ' + esc(l.n) : ''}</span>` })
+  ];
+  if (!parts.length) { tk.innerHTML = ''; return }
+  const s = parts.join('<i>✦</i>');
+  tk.innerHTML = `<div class="tk">${s}<i>✦</i>${s}<i>✦</i></div>`;
+  tk.classList.toggle('links', msgs.some(m => m.accion));
+}
+function cintaAccion(m) {
+  const a = m.accion || '';
+  if (/^https?:\/\//.test(a)) open(a, '_blank', 'noopener');
+  else newsAction({ accion: a });
+}
+{
+  const _rnc = renderNoche;
+  renderNoche = () => { _rnc(); try { cinta26() } catch (e) {} };
+  document.addEventListener('foco:cfg', () => { try { cinta26() } catch (e) {} });
+  document.addEventListener('click', e => {
+    const a = e.target.closest('[data-cinta]'); if (!a) return;
+    e.preventDefault(); const m = cintaActivos()[+a.dataset.cinta]; if (m) cintaAccion(m);
+  });
+}
+
+/* v26.1 · compartir en redes y «Síguenos».
+   - Cada ficha con «Compartir» (artículos, noticias, locales, planes, eventos) lleva una fila:
+     WhatsApp · Telegram · X · Facebook · Instagram/TikTok (historia) · Copiar enlace.
+   - «Síguenos» sale solo con las redes que la redacción da de alta en Redacción › Redes de FOCO
+     (CFG.redes). Sin redes dadas de alta no se enseña nada: no se inventan perfiles. */
+const RED26 = { instagram: 'Instagram', tiktok: 'TikTok', facebook: 'Facebook', x: 'X', youtube: 'YouTube', threads: 'Threads', telegram: 'Telegram', whatsapp: 'Canal de WhatsApp', spotify: 'Spotify' };
+function shareInfo(k, id) {
+  const o = k === 'l' ? byId(id) : k === 'p' ? PL.find(p => p.id === id) : k === 'a' ? AR.find(x => x.id === id) : k === 'n' ? NW.find(x => x.id === id) : EV.find(x => x.id === id);
+  if (!o) return null;
+  const hash = k === 'l' ? '#local-' + id : k === 'p' ? '#plan-' + id : k === 'a' ? '#art-' + id : (k === 'e' && o.l) ? '#local-' + o.l : '';
+  return { t: o.n || o.t, d: k === 'l' ? `${o.c} en ${o.b}, en la app FOCO` : (o.d || 'En la app FOCO'), u: location.href.split('#')[0] + hash };
+}
+const shareRow26 = (k, id) => `<div class="sh26" role="group" aria-label="${esc(T('Compartir en'))}"><small>${esc(T('Compartir en'))}</small>
+  <button type="button" data-sh26="wa" data-k="${k}" data-id="${esc(id)}">WhatsApp</button>
+  <button type="button" data-sh26="ig" data-k="${k}" data-id="${esc(id)}">Instagram · TikTok</button>
+  <button type="button" data-sh26="tg" data-k="${k}" data-id="${esc(id)}">Telegram</button>
+  <button type="button" data-sh26="x" data-k="${k}" data-id="${esc(id)}">X</button>
+  <button type="button" data-sh26="fb" data-k="${k}" data-id="${esc(id)}">Facebook</button>
+  <button type="button" data-sh26="copy" data-k="${k}" data-id="${esc(id)}">${esc(T('Copiar enlace'))}</button></div>`;
+const redes26 = () => (CFG.redes || []).filter(r => r && r.u && /^https:\/\//.test(r.u));
+function siguenos26(cls = '') {
+  const R = redes26(); if (!R.length) return '';
+  return `<div class="sig26 ${cls}"><b>${esc(T('Síguenos'))}</b><p>${esc(T('La noche de Barcelona, también en redes.'))}</p><div>${R.map(r => `<a href="${esc(r.u)}" target="_blank" rel="noopener" data-red="${esc(r.red || '')}">${esc(RED26[r.red] || r.red || 'Web')}${r.t ? ` <span>${esc(r.t)}</span>` : ''}</a>`).join('')}</div></div>`;
+}
+async function copiar26(txt, ok) {
+  try { await navigator.clipboard.writeText(txt); toast(ok); return true } catch {}
+  const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;opacity:0'; document.body.append(ta); ta.select();
+  let r = false; try { r = document.execCommand('copy') } catch {} ta.remove(); if (r) toast(ok); return r;
+}
+function compartir26(red, k, id) {
+  const s = shareInfo(k, id); if (!s) return;
+  const u = encodeURIComponent(s.u), tx = encodeURIComponent(`${s.t} · FOCO Barcelona`);
+  try { track('compartir', `${k}:${id}:${red}`) } catch {}
+  if (red === 'wa') open(`https://wa.me/?text=${encodeURIComponent(`${s.t} · FOCO Barcelona ${s.u}`)}`, '_blank', 'noopener');
+  else if (red === 'tg') open(`https://t.me/share/url?url=${u}&text=${tx}`, '_blank', 'noopener');
+  else if (red === 'x') open(`https://x.com/intent/post?text=${tx}&url=${u}`, '_blank', 'noopener');
+  else if (red === 'fb') open(`https://www.facebook.com/sharer/sharer.php?u=${u}`, '_blank', 'noopener');
+  else if (red === 'copy') copiar26(s.u, T('Enlace copiado'));
+  else if (red === 'ig') {
+    // Instagram y TikTok no tienen botón web para compartir: se abre el menú del móvil o se copia el enlace para la historia
+    if (navigator.share && !EMBED) navigator.share({ title: s.t, text: s.d, url: s.u }).catch(() => {});
+    else copiar26(s.u, T('Enlace copiado: pégalo en tu historia de Instagram o TikTok'));
+  }
+}
+function redesSheet26() {
+  const b = $('#sbody'); if (!b || b.querySelector('.sh26')) return;
+  const sh = b.querySelector('[data-share]');
+  if (sh) { const [k, id] = sh.dataset.share.split(':'); (sh.closest('.acts') || sh).insertAdjacentHTML('afterend', shareRow26(k, id)) }
+  if (b.querySelector('.abody')) { const s = siguenos26('in-sheet'); if (s) (b.querySelector('.src') || b.lastElementChild).insertAdjacentHTML('beforebegin', s) }
+}
+function siguenosVistas26() {
+  const s = siguenos26();
+  let t = $('#sig26-tu'); if (!t && $('#tu26')) { t = document.createElement('div'); t.id = 'sig26-tu'; $('#tu26').after(t) } if (t) t.innerHTML = s;
+  let r = $('#sig26-rev'); if (!r && $('#v-revista')) { r = document.createElement('div'); r.id = 'sig26-rev'; $('#v-revista').append(r) } if (r) r.innerHTML = s;
+}
+{
+  const _os = openSheet; openSheet = html => { _os(html); try { redesSheet26() } catch (e) {} };
+  document.addEventListener('click', e => { const b = e.target.closest('[data-sh26]'); if (b) compartir26(b.dataset.sh26, b.dataset.k, b.dataset.id) });
+  document.addEventListener('foco:cfg', () => { try { siguenosVistas26() } catch (e) {} });
+  const _rt = renderTu; renderTu = () => { _rt(); try { siguenosVistas26() } catch (e) {} };
+}
+{ const _i26 = init26; init26 = () => { _i26(); try { siguenosVistas26() } catch (e) {} } }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
