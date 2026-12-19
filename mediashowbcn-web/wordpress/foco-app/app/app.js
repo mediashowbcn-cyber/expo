@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.1.0';
+const V26 = '26.1.2';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2555,6 +2555,17 @@ const ENLACE26 = !!HASH26 && HASH26 !== 'noche' || new URLSearchParams(location.
     if (ENLACE26) return;               // vino por un enlace: no tapar lo que viene a ver
     if (!$('#sheet').hidden) return;    // ya hay una ficha abierta
     _pv();
+  };
+}
+
+/* v26.1.2 · el botón de una noticia con un enlace https:// lo abre en otra pestaña (antes no hacía nada).
+   Lo demás (leer, form, #sección, wa:texto) sigue igual. */
+{
+  const _na = newsAction;
+  newsAction = n => {
+    const a = (n && n.accion || '').trim();
+    if (/^https:\/\//i.test(a)) { open(a, '_blank', 'noopener'); return }
+    _na(n);
   };
 }
 

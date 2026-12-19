@@ -33,3 +33,7 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 
 ## 26.1.1 (sobre 26.1.0)
 - Quien abre un enlace compartido (#art-, #local-, #plan-, #chollos…) ve primero lo que le han enviado; el cuestionario «¿Con quién sales?» no se abre encima y queda para la siguiente visita sin enlace. Antes el aviso miraba la dirección después de que deep() la cambiara.
+
+## 26.1.2 (sobre 26.1.1)
+- Noticias: el botón con un enlace https:// (campo «Qué hace el botón») ahora abre ese enlace en otra pestaña. Antes no hacía nada; leer, form, #sección y wa: siguen igual.
+- app.js?v=26.1.2, v26.css?v=26.1.2, sw foco-app-v26.1.2. El zip incluye el APK.
