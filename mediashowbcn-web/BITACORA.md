@@ -3,6 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
+- 2026-12-19 · Claude · FOCO · App 26.0.3 · SUBIDO (con el sí de Félix): el panel «FOCO · v25» pasa a llamarse «FOCO · Estadísticas y avanzado» (misma dirección tools.php?page=foco-v25) · —
 - 2026-12-18 · Claude · FOCO · App 26.0.2 · SUBIDO (con el sí de Félix): /revista/app/ por http redirige a https (regla en .htaccess, solo dominio real y puerto 80); zip con el APK incluido · —
 - 2026-12-18 · Claude · FOCO · App 26.0.1 · SUBIDO (con el sí de Félix): menú Hoy · Mapa · Chollos · Revista · Tú, pestaña Chollos, mapa «Tu ciudad» con barrios, agrupado de pines y panel FOCO › Redacción (26.0.0 no se subió: mapa sin locales) · Félix: vaciar caché de Jetpack Boost y probar en el móvil
 - 2026-12-18 · Claude · 7.43.3 · SUBIDO (con el sí de Félix): compresión gzip, http→https, Dirección de WordPress en https y sitemap de Yoast en https · Félix: reenviar sitemap en Search Console; vaciar caché de Jetpack Boost (la portada y /presupuesto/ por http salen de la caché vieja)
