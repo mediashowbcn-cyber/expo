@@ -37,3 +37,15 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 ## 26.1.2 (sobre 26.1.1)
 - Noticias: el botón con un enlace https:// (campo «Qué hace el botón») ahora abre ese enlace en otra pestaña. Antes no hacía nada; leer, form, #sección y wa: siguen igual.
 - app.js?v=26.1.2, v26.css?v=26.1.2, sw foco-app-v26.1.2. El zip incluye el APK.
+
+## 26.2.0 (sobre 26.1.2)
+- Agenda de la ciudad en «Hoy»: conciertos, humor, danza y fiestas de la agenda del Ayuntamiento (Open Data BCN, CC BY 4.0) que empiezan entre las 19:00 y las 6:00. Salen con la etiqueta «Agenda BCN», su categoría y su precio, y entran en el filtro «Música y clubs» y «Gratis». La ficha tiene «Entradas e información», «Cómo llegar», calendario, compartir y la fuente.
+- La agenda de partida (359 eventos del 19/12 al 19/02) sale del conjunto curado de Félix (agenda ampliada). WordPress intenta actualizarla cada noche a las 04:40 (includes/foco-v26-ciudad.php): primero la agenda ampliada, si no la diaria. Si falla, se queda la última buena; nunca guarda menos de 20 eventos.
+- Herramientas › «FOCO · Agenda BCN»: estado, «Actualizar ahora» y subida manual del CSV. Ruta pública GET /wp-json/foco/v26/agenda-bcn.
+- Mapa › Capas: «Música en directo» (48 salas con licencia de música en viu) y «Miradores» (19). Datos en data/salas-directo.json y data/miradores.json.
+- Textos nuevos traducidos (ca/en/fr/it). app.js?v=26.2.0, i18n-v26.js?v=26.2, sw foco-app-v26.2.0. El zip incluye el APK.
+
+### Comprobar después de subir
+1. /revista/app/ → «Hoy» enseña eventos con la etiqueta «Agenda BCN».
+2. /wp-json/foco/v26/agenda-bcn responde 200 (lista vacía hasta la primera actualización; la app usa entonces data/agenda-bcn.json).
+3. Herramientas › FOCO · Agenda BCN → «Actualizar ahora» y mirar «Último intento».

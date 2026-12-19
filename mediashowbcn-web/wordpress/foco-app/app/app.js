@@ -164,7 +164,7 @@ function renderNoche() {
   $('#dias').innerHTML = WHEN.map(([k, n]) => `<button class="chip" role="tab" type="button" aria-selected="${selWhen === k}" data-w="${k}">${n}</button>`).join('');
   $('#tipos').innerHTML = TIPOS.map(([k, n]) => `<button class="chip sm" type="button" aria-pressed="${selTipo === k}" data-t="${k}">${n}</button>`).join('');
   const [a, b] = whenRange(selWhen).map(dayKey);
-  const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (selTipo === 'gratis' ? isFree(e) : byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
+  const evs = EV.filter(e => e.f >= a && e.f <= b && (!selTipo || (selTipo === 'gratis' ? isFree(e) : selTipo === 'salas' && e.mus || byId(e.l) && groupOf(byId(e.l).c).id === selTipo)));
   let lastF = '';
   let nI = 0;
   $('#agenda').innerHTML = evs.length ? evs.map(e => { const adh = ++nI === 4 ? adSlot('agenda', false, true) : ''; const l = byId(e.l), head = a !== b && e.f !== lastF ? `<h4 class="dayh">${esc(fmtLong(fromKey(e.f)))}</h4>` : ''; lastF = e.f; return `${head}<div class="slot" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${l ? esc(l.n) + ' · ' + esc(l.b) : esc(e.d || '')}</p><div class="tags">${l ? `<span class="tag dim">${esc(groupOf(l.c).n)}</span>` : ''}${e.p ? `<span class="tag dim">${esc(e.p)}</span>` : ''}${e.s ? `<span class="tag dim">${esc(e.s)}</span>` : ''}${e.ex ? '<span class="tag ex">Ejemplo</span>' : '<span class="tag">FOCO</span>'}</div></div></div>${adh}` }).join('') : '<p class="empty">No hay planes con esos filtros. Prueba con «7 días» o «Todo».</p>';
@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.1.2';
+const V26 = '26.2.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2566,6 +2566,87 @@ const ENLACE26 = !!HASH26 && HASH26 !== 'noche' || new URLSearchParams(location.
     const a = (n && n.accion || '').trim();
     if (/^https:\/\//i.test(a)) { open(a, '_blank', 'noopener'); return }
     _na(n);
+  };
+}
+
+/* v26.2 · agenda de la ciudad (Open Data BCN), música en directo y miradores.
+   La agenda llega de /foco/v26/agenda-bcn (WordPress la actualiza cada noche). Si no hay, sale la de data/agenda-bcn.json.
+   Solo entra lo que aún no ha pasado. Los eventos de la ciudad llevan bcn: true y no van al feed ICS de FOCO. */
+const A26 = window.FOCO_API ? window.FOCO_API.replace(/v1\/?$/, 'v26/') : null;
+const NO_MUS26 = new Set(['Humor', 'Danza', 'Espectáculo']);
+const precio26 = p => p === 'Gratis' ? T('Gratis') : p.replace(/^Desde/, T('Desde'));
+function agendaBcn26() {
+  const api = A26 ? fetch(A26 + 'agenda-bcn').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null);
+  const espera = new Promise(r => setTimeout(() => r(null), 4000));
+  return Promise.race([api, espera]).then(a => a?.items?.length ? a : DATA('agenda-bcn')).then(a => {
+    const hoy = dayKey(today);
+    return (a?.items || []).filter(i => i && i.f >= hoy && i.t && /^\d{1,2}:\d{2}$/.test(i.h || '')).map(i => ({
+      id: String(i.id), f: i.f, h: i.h, t: i.t, d: [i.lugar || i.a, i.b].filter(Boolean).join(' · '), p: i.p || '', s: i.cat || '',
+      u: /^https?:\/\//.test(i.u || '') ? i.u : '', lugar: i.lugar || '', a: i.a || '', b: i.b || '', lat: i.lat, lon: i.lon, bcn: true, mus: !NO_MUS26.has(i.cat) }));
+  }).catch(() => []);
+}
+{
+  const _ld = load;
+  load = async () => {
+    const [, bcn] = await Promise.all([_ld(), agendaBcn26()]);
+    if (bcn.length) EV = [...EV, ...bcn].sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h));
+  };
+}
+{
+  const _rn = renderNoche;
+  renderNoche = () => {
+    _rn();
+    $$('#agenda .slot').forEach(s => { const e = EV.find(x => x.id === s.dataset.e); if (!e?.bcn) return; const t = [...s.querySelectorAll('.tag')].find(x => x.textContent === 'FOCO'); if (t) { t.textContent = T('Agenda BCN'); t.className = 'tag dim bcn26' } s.querySelectorAll('.tag.dim:not(.bcn26)').forEach(x => { if (x.textContent === e.p) x.textContent = precio26(e.p); else if (x.textContent === e.s) x.textContent = T(e.s) }) });
+  };
+}
+{
+  const _oe = openEvent;
+  openEvent = ev => {
+    if (!ev?.bcn) return _oe(ev);
+    const dest = ev.lat ? `${ev.lat},${ev.lon}` : encodeURIComponent([ev.lugar, ev.a, 'Barcelona'].filter(Boolean).join(', '));
+    openSheet(`<div class="sp"><div class="ph"><img src="img/agenda-1280.webp" alt=""></div><div class="bd"><span class="tag dim">${esc(T('Agenda de la ciudad'))}</span>${ev.s ? ` <span class="tag dim">${esc(T(ev.s))}</span>` : ''}
+      <h2 id="s-title">${esc(ev.t)}</h2><p class="meta">${esc(fmtLong(fromKey(ev.f)))} · ${esc(ev.h)} h${ev.p ? ' · ' + esc(precio26(ev.p)) : ''}</p>
+      <p>${ev.lugar ? `<b>${esc(ev.lugar)}</b><br>` : ''}${esc([ev.a, ev.b].filter(Boolean).join(' · '))}</p>
+      ${ev.u ? `<a class="btn" target="_blank" rel="noopener" href="${esc(ev.u)}">${T('Entradas e información')}</a>` : ''}
+      <div class="acts">${act(`https://www.google.com/maps/dir/?api=1&destination=${dest}`, 'go', T('Cómo llegar'))}<button type="button" class="act" data-ics="${esc(ev.id)}"><svg><use href="#i-cal"/></svg>${T('Al calendario')}</button><button type="button" class="act" data-share="e:${esc(ev.id)}"><svg><use href="#i-share"/></svg>${T('Compartir')}</button></div>
+      <p class="src">${T('Fuente: Ajuntament de Barcelona · Open Data BCN (CC BY 4.0). Confirma la hora y el precio en la web del organizador.')}</p></div></div>`);
+  };
+}
+/* capas «Música en directo» (salas con licencia de música en viu) y «Miradores» */
+lay26.directo = !!lay26.directo; lay26.miradores = !!lay26.miradores;
+L26.push(['directo', '🎸 Música en directo'], ['miradores', '🌃 Miradores']);
+{
+  const _m26 = mapa26;
+  mapa26 = async () => {
+    const nuevo = map && !map.getSource('barris');
+    await _m26();
+    if (!nuevo || !map || map.getSource('directo')) return;
+    const capa = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 4, 17, 9], 'circle-color': col, 'circle-stroke-width': 2, 'circle-stroke-color': '#1B1A1F' } }, map.getLayer('hoy26') ? 'hoy26' : undefined); map.on('click', id, e => infoPunto(id, e.features[0].properties)); map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') };
+    capa('directo', '#FF5FA2', 11.5); capa('miradores', '#7FD3FF', 11);
+    ['directo', 'miradores'].forEach(k => lay26[k] && setLay26(k, true, true));
+  };
+}
+{
+  const _sl = setLay26;
+  setLay26 = async (k, on, quiet) => {
+    if (k !== 'directo' && k !== 'miradores') return _sl(k, on, quiet);
+    lay26[k] = on; store.set('foco.capas26', lay26);
+    $$(`#mlay26 [data-l26="${k}"]`).forEach(b => b.setAttribute('aria-pressed', on));
+    if (!map?.getLayer(k)) return;
+    map.setLayoutProperty(k, 'visibility', on ? 'visible' : 'none');
+    if (!on) return;
+    const d = await need(k === 'directo' ? 'salas-directo' : 'miradores'); if (!d) return;
+    const hoy = dayKey(today), conPlan = [...new Set(EV.filter(e => e.bcn && e.f === hoy).map(e => (e.lugar || '').toLowerCase()).filter(Boolean))];
+    map.getSource(k).setData(fc(d.items.map(s => { const n = s.n.toLowerCase(); return pt(s.lon, s.lat, { n: s.n, b: s.b || '', a: s.a || '', hoy: conPlan.some(x => x.includes(n) || n.includes(x)) ? 1 : 0 }) })));
+    if (!quiet) toast(k === 'directo' ? T('Salas con licencia de música en directo') : T('Miradores de la ciudad. Algunos parques cierran de noche.'));
+  };
+}
+{
+  const _ip = infoPunto;
+  infoPunto = (k, p) => {
+    if (k === 'directo') return toast(`🎸 ${p.n}${p.b ? ' · ' + p.b : ''}${+p.hoy ? ' · ' + T('hoy hay concierto en la agenda') : ''}`);
+    if (k === 'miradores') return toast(`🌃 ${p.n}${p.a ? ' · ' + p.a : ''}${p.b ? ' · ' + p.b : ''}`);
+    return _ip(k, p);
   };
 }
 

@@ -2,7 +2,7 @@
 /**
  * Plugin Name:       FOCO · App
  * Description:       App FOCO Barcelona en /revista/app/ y su API (/wp-json/foco/v1/, /foco/v25/ y /foco/v26/) y el panel «FOCO › Redacción». Código y datos de la app; los archivos pesados (mapa, revista, fotos, vídeo) van en «FOCO · Recursos de la app».
- * Version:           26.1.2
+ * Version:           26.2.0
  * Author:            Media Show BCN
  * Requires at least: 6.2
  * Requires PHP:      7.4
@@ -12,7 +12,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'FOCO_APP_VER', '26.1.2' );
+define( 'FOCO_APP_VER', '26.2.0' );
 define( 'FOCO_APP_FILE', __FILE__ );
 define( 'FOCO_APP_DIR', plugin_dir_path( __FILE__ ) );
 define( 'FOCO_APP_URL', plugin_dir_url( __FILE__ ) );
@@ -56,6 +56,9 @@ add_action(
 		require_once FOCO_APP_DIR . 'includes/foco-v12.php';
 		require_once FOCO_APP_DIR . 'includes/foco-v25.php';
 		require_once FOCO_APP_DIR . 'includes/foco-v26.php';
+		require_once FOCO_APP_DIR . 'includes/foco-v26-ciudad.php';
 	},
 	0
 );
+
+register_deactivation_hook( __FILE__, function () { wp_clear_scheduled_hook( 'foco26_agenda_bcn' ); } );
