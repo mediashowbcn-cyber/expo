@@ -2545,6 +2545,19 @@ function siguenosVistas26() {
 }
 { const _i26 = init26; init26 = () => { _i26(); try { siguenosVistas26() } catch (e) {} } }
 
+/* v26.1.1 · quien llega por un enlace compartido (#art-…, #local-…, #plan-…, #chollos…) ve primero lo que le han enviado.
+   El cuestionario de primera visita no se abre encima: se guarda para la siguiente vez que abra la app sin enlace. */
+const HASH26 = decodeURIComponent(location.hash.slice(1));
+const ENLACE26 = !!HASH26 && HASH26 !== 'noche' || new URLSearchParams(location.search).has('qr');
+{
+  const _pv = primeraVisita;
+  primeraVisita = () => {
+    if (ENLACE26) return;               // vino por un enlace: no tapar lo que viene a ver
+    if (!$('#sheet').hidden) return;    // ya hay una ficha abierta
+    _pv();
+  };
+}
+
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
 if ('serviceWorker' in navigator && !EMBED && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

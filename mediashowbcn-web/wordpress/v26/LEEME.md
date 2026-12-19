@@ -30,3 +30,6 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 - Redacción › Redes de FOCO: perfiles oficiales (solo https). Salen en «Síguenos» (Tú, Revista y final de cada artículo). Sin redes dadas de alta, no sale nada.
 - Fila «Compartir en» en artículos, noticias, locales, planes y eventos: WhatsApp, Instagram/TikTok (menú del móvil o enlace copiado), Telegram, X, Facebook y copiar enlace.
 - Textos nuevos traducidos (ca/en/fr/it). app.js?v=26.1, sw foco-app-v26.1.0. El zip incluye el APK.
+
+## 26.1.1 (sobre 26.1.0)
+- Quien abre un enlace compartido (#art-, #local-, #plan-, #chollos…) ve primero lo que le han enviado; el cuestionario «¿Con quién sales?» no se abre encima y queda para la siguiente visita sin enlace. Antes el aviso miraba la dirección después de que deep() la cambiara.
