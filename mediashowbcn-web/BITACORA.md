@@ -3,6 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
+- 2026-12-19 · Claude · FOCO · App 26.1.2 · SUBIDO (con el sí de Félix; incluye 26.1.1): los enlaces compartidos ya no quedan tapados por el cuestionario de bienvenida, y el botón de una noticia con enlace https lo abre en otra pestaña. Comprobado en producción: app.js?v=26.1.2, sw foco-app-v26.1.2, mapa, APK, http→https, admin 401 · —
 - 2026-12-19 · Claude · FOCO · App 26.1.0 · SUBIDO (con el sí de Félix): Redacción › «Cinta de abajo» y «Redes de FOCO», botones de compartir en redes y bloque «Síguenos» (solo si hay redes dadas de alta). Comprobado en producción: app, mapa, APK, http→https, rutas de admin protegidas (401) · —
 - 2026-12-19 · Claude · FOCO · App 26.0.3 · SUBIDO (con el sí de Félix): el panel «FOCO · v25» pasa a llamarse «FOCO · Estadísticas y avanzado» (misma dirección tools.php?page=foco-v25) · —
 - 2026-12-18 · Claude · FOCO · App 26.0.2 · SUBIDO (con el sí de Félix): /revista/app/ por http redirige a https (regla en .htaccess, solo dominio real y puerto 80); zip con el APK incluido · —
