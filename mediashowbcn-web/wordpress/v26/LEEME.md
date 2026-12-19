@@ -49,3 +49,13 @@ Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemp
 1. /revista/app/ → «Hoy» enseña eventos con la etiqueta «Agenda BCN».
 2. /wp-json/foco/v26/agenda-bcn responde 200 (lista vacía hasta la primera actualización; la app usa entonces data/agenda-bcn.json).
 3. Herramientas › FOCO · Agenda BCN → «Actualizar ahora» y mirar «Último intento».
+
+## 26.3.0 (sobre 26.2.0)
+Subir `foco-app-26.3.0.zip` con «Reemplazar la versión actual».
+- Mapa: arriba solo el buscador y «Capas»; tres modos (Esta noche · Explorar · Volver) que encienden sus capas solos.
+- Panel de abajo que se arrastra en tres alturas: resumen, tarjetas y lista. Botones flotantes «Dónde estoy» y «¿Cómo vuelvo?».
+- Tarjetas con foto arriba y el tipo de sitio encima de la foto; al elegir un sitio sale una etiqueta con su nombre en el mapa.
+- Los grupos de puntos toman el color del tipo de sitio que más hay. «Tu ciudad», «Alrededor» y «La noche en vivo» pasan a «Capas».
+- Chollos: «Gratis esta noche» (o «los próximos días») con los planes de entrada libre de la agenda. No llevan la etiqueta de promoción.
+
+Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`, los tres modos del mapa, el panel de abajo y la pestaña Chollos.

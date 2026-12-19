@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.2.0';
+const V26 = '26.3.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2647,6 +2647,186 @@ L26.push(['directo', '🎸 Música en directo'], ['miradores', '🌃 Miradores']
     if (k === 'directo') return toast(`🎸 ${p.n}${p.b ? ' · ' + p.b : ''}${+p.hoy ? ' · ' + T('hoy hay concierto en la agenda') : ''}`);
     if (k === 'miradores') return toast(`🌃 ${p.n}${p.a ? ' · ' + p.a : ''}${p.b ? ' · ' + p.b : ''}`);
     return _ip(k, p);
+  };
+}
+
+
+/* v26.3 · mapa limpio y «Gratis esta noche».
+   Mapa: arriba solo el buscador y «Capas»; tres modos (Esta noche · Explorar · Volver) que encienden sus capas;
+   abajo un panel que se arrastra en tres alturas (resumen, tarjetas, lista); los grupos de puntos toman el color del tipo que más hay.
+   Chollos: arriba salen los planes gratis de esta noche (agenda FOCO + Agenda BCN). No son promociones y no llevan esa etiqueta. */
+const MODOS263 = [['noche', 'Esta noche'], ['explorar', 'Explorar'], ['volver', 'Volver']];
+const PRESET263 = {
+  noche: { metro: false, l26: { hoy: true, chollos: true, directo: true, miradores: false, cultura: false, bicing: false, nitbus: false, farmacias: false } },
+  explorar: { metro: false, l26: { hoy: true, chollos: true, directo: false, miradores: true, cultura: true, bicing: false, nitbus: false, farmacias: false } },
+  volver: { metro: true, l26: { hoy: false, chollos: false, directo: false, miradores: false, cultura: false, bicing: true, nitbus: true, farmacias: true } }
+};
+let modo263 = store.get('foco.modo263', 'noche'), hoja263 = 'mid';
+if (!PRESET263[modo263]) modo263 = 'noche';
+// los grupos de puntos cuentan cuántos sitios hay de cada tipo (para pintarlos del color del tipo dominante)
+{
+  const _as = maplibregl.Map.prototype.addSource;
+  maplibregl.Map.prototype.addSource = function (id, src) {
+    if (id === 'v' && src && src.cluster && !src.clusterProperties) src = { ...src, clusterProperties: Object.fromEntries(GROUPS.map(g => [g.id, ['+', ['case', ['==', ['get', 'grp'], g.id], 1, 0]]])) };
+    return _as.call(this, id, src);
+  };
+}
+function colorGrupos263() {
+  if (!map?.getLayer('cl')) return;
+  const ex = ['case']; for (const g of GROUPS) ex.push(['all', ...GROUPS.filter(o => o !== g).map(o => ['>=', ['get', g.id], ['get', o.id]])], COL[g.id]); ex.push('#E65837');
+  map.setPaintProperty('cl', 'circle-color', ex); map.setPaintProperty('cl', 'circle-stroke-color', 'rgba(27,26,31,.85)'); map.setPaintProperty('cl', 'circle-stroke-width', 3);
+  map.setPaintProperty('cl-n', 'text-color', '#1B1A1F');
+}
+function aplicarModo263(m, quiet) {
+  modo263 = m; store.set('foco.modo263', m);
+  $$('#modos263 [data-m263]').forEach(b => b.setAttribute('aria-selected', b.dataset.m263 === m));
+  $('.mapwrap')?.setAttribute('data-modo', m);
+  const p = PRESET263[m];
+  if (!!lay.metro !== p.metro) setLayer('metro', p.metro);
+  for (const [k, on] of Object.entries(p.l26)) if (!!lay26[k] !== on) setLay26(k, on, true);
+  if (mmode === 'noche') setMode('sitios');
+  if (cityOn) ciudad26(false);
+  if (!quiet) { track('modo-mapa', m); toast(T({ noche: 'Esta noche: planes, conciertos y chollos', explorar: 'Explorar: sitios, miradores y cultura', volver: 'Volver: metro, Nitbus, Bicing y farmacias' }[m])) }
+  if (m === 'volver' && hoja263 === 'full') hoja263Set('mid');
+  peek263(); ordenar263();
+}
+function hoja263Set(s) {
+  hoja263 = s; const h = $('#mbottom'); if (!h) return;
+  h.dataset.s = s; $('#mgrab263')?.setAttribute('aria-expanded', s !== 'peek');
+  if (s === 'full') lista263();
+  peek263();
+}
+function enVista263() {
+  const bb = map?.loaded() ? map.getBounds() : null;
+  return mapPts().filter(l => l.lat && (!bb || bb.contains([l.lon, l.lat])));
+}
+function peek263() {
+  const el = $('#mpeek263'); if (!el) return;
+  if (modo263 === 'volver') {
+    const m = metroAt(nowHH()), toda = m.txt === 'metro toda la noche';
+    el.innerHTML = `<span><b>${esc(T(!m.open ? 'Metro cerrado' : toda ? 'Metro toda la noche' : 'Metro abierto'))}</b><small>${esc(toda ? T('Noche del sábado al domingo') : T(m.txt))}</small></span><button type="button" class="btn" id="bvolver263">${T('¿Cómo vuelvo?')}</button>`;
+  } else {
+    const vs = enVista263(), s = evToday(), n = vs.filter(l => s.has(l.id)).length;
+    if ($('#nmapa')) $('#nmapa').textContent = `${vs.length} ${T(vs.length === 1 ? 'sitio aquí' : 'sitios aquí')}`;
+    el.innerHTML = `<span><b>${vs.length} ${T(vs.length === 1 ? 'sitio aquí' : 'sitios aquí')}</b><small>${n ? `🔥 ${n} ${T('con plan esta noche')}` : T(mmode === 'noche' ? 'Mueve la hora para ver el ambiente' : { peek: 'Desliza hacia arriba para verlos', mid: 'Desliza hacia arriba para ver la lista', full: 'Desliza hacia abajo para ver el mapa' }[hoja263])}</small></span>`;
+  }
+  if (LANG !== 'es') trNode(el);
+}
+function ordenar263() {
+  // en «Esta noche» van primero las tarjetas de sitios con plan hoy
+  const r = $('#mrail'); if (!r || modo263 !== 'noche') return;
+  [...r.children].filter(c => c.querySelector('.mx26 .h')).reverse().forEach(c => r.prepend(c));
+}
+// tarjetas con foto arriba y datos claros (estilo guía de experiencias), con los colores de FOCO
+function deco263() {
+  $$('#maplist [data-near]').forEach(b => {
+    if (b.querySelector('.cat263')) return; const l = byId(b.dataset.near); if (!l) return;
+    b.classList.add('g263');
+    b.insertAdjacentHTML('afterbegin', `<span class="cat263"><i style="background:${COL[groupOf(l.c).id]}"></i>${esc(T(groupOf(l.c).n))}</span>${favs.has(l.id) ? '<span class="fav263" aria-label="' + T('Guardado') + '">♥</span>' : ''}${l.foco ? `<span class="rev263">${T('En la revista')}</span>` : ''}`);
+  });
+}
+function fila263(l, s) {
+  const me = here, w = me ? `≈ ${walk(me, l)} min · ` : '';
+  return `<button class="row g263f" type="button" data-l="${esc(l.id)}"><img src="${esc(imgOf(l))}" alt="" loading="lazy"><div><small class="k263"><i style="background:${COL[groupOf(l.c).id]}"></i>${esc(T(groupOf(l.c).n))}${l.foco ? ' · ' + T('En la revista') : ''}</small><h4>${esc(l.n)}</h4><p>${w}${esc(l.c)} · ${esc(l.b)}</p>${s.has(l.id) || favs.has(l.id) ? `<p class="mx26">${s.has(l.id) ? `<span class="h">🔥 ${T('Plan esta noche')}</span>` : ''}${favs.has(l.id) ? `<span class="s">♥ ${T('Guardado')}</span>` : ''}</p>` : ''}</div></button>`;
+}
+function lista263() {
+  const el = $('#mfull263'); if (!el) return;
+  const s = evToday(), pts = enVista263().sort((a, b) => (s.has(b.id) - s.has(a.id)) || (b.foco - a.foco) || a.n.localeCompare(b.n));
+  el.innerHTML = pts.length ? pts.slice(0, 80).map(l => fila263(l, s)).join('') : `<p class="mempty">${T('Nada por aquí. Aleja el mapa o cambia de tipo de sitio.')}</p>`;
+}
+function montarMapa263() {
+  const top = $('.mtop'), lab = top?.querySelector('.msearch'), wrap = $('.mapwrap'), hoja = $('#mbottom');
+  if (!top || !lab || !hoja || $('#modos263')) return;
+  // fila de arriba: buscador + «Capas»
+  $('#mq').placeholder = T('Busca sitio o barrio');
+  const fila = document.createElement('div'); fila.className = 'mrow263'; lab.before(fila); fila.append(lab, $('#blay'));
+  top.insertAdjacentHTML('beforeend', `<div class="modos263" id="modos263" role="tablist" aria-label="${T('Modo del mapa')}">${MODOS263.map(([k, n]) => `<button type="button" role="tab" data-m263="${k}" aria-selected="${k === modo263}">${T(n)}</button>`).join('')}</div>`);
+  // botones flotantes: dónde estoy y cómo vuelvo
+  hoja.insertAdjacentHTML('afterbegin', `<div class="mfab263" id="mfab263"><button type="button" id="bvolverf263" aria-label="${T('¿Cómo vuelvo?')}"><svg><use href="#i-metro"/></svg></button></div>`);
+  $('#mfab263').prepend($('#bloc'));
+  // lo que había en la fila de botones pasa al panel de capas
+  $('#mlayers .mact')?.insertAdjacentHTML('afterbegin', `<button type="button" class="chip" data-x263="ciudad"><svg><use href="#i-city"/></svg>${T('Tu ciudad')}</button><button type="button" class="chip" data-x263="alrededor"><svg><use href="#i-around"/></svg>${T('Lo que hay alrededor')}</button><button type="button" class="chip" data-x263="vivo">🌙 ${T('La noche en vivo')}</button>`);
+  // el panel de abajo: asa, resumen, tarjetas y lista
+  hoja.classList.add('msheet263'); hoja.dataset.s = hoja263;
+  $('#mfab263').insertAdjacentHTML('afterend', `<button type="button" class="mgrab263" id="mgrab263" aria-label="${T('Mostrar u ocultar la lista')}" aria-expanded="true"><i></i></button><div class="mpeek263" id="mpeek263"></div>`);
+  hoja.insertAdjacentHTML('beforeend', `<div class="mfull263" id="mfull263"></div>`);
+  wrap.dataset.modo = modo263;
+  // arrastrar el panel
+  let y0 = null, t0 = 0;
+  const down = e => { y0 = e.clientY; t0 = Date.now(); try { e.currentTarget.setPointerCapture(e.pointerId) } catch {} };
+  const up = e => {
+    if (y0 === null) return; const dy = e.clientY - y0; y0 = null;
+    const order = ['peek', 'mid', 'full'], i = order.indexOf(hoja263);
+    if (Math.abs(dy) < 8 && Date.now() - t0 < 400) { if (e.target.closest('#mgrab263')) hoja263Set(hoja263 === 'peek' ? 'mid' : hoja263 === 'mid' ? (modo263 === 'volver' ? 'peek' : 'full') : 'mid'); return }
+    if (dy < -30) hoja263Set(order[Math.min(i + 1, modo263 === 'volver' ? 1 : 2)]); else if (dy > 30) hoja263Set(order[Math.max(i - 1, 0)]);
+  };
+  for (const el of [$('#mgrab263'), $('#mpeek263')]) { el.addEventListener('pointerdown', down); el.addEventListener('pointerup', up); el.addEventListener('pointercancel', () => y0 = null) }
+  $('#mgrab263').addEventListener('keydown', e => { if (e.key === 'ArrowUp') hoja263Set(hoja263 === 'peek' ? 'mid' : 'full'); if (e.key === 'ArrowDown') hoja263Set(hoja263 === 'full' ? 'mid' : 'peek') });
+  $('#mgrab263').addEventListener('click', e => { if (e.detail === 0) hoja263Set(hoja263 === 'peek' ? 'mid' : 'peek') });
+  $('#modos263').addEventListener('click', e => { const b = e.target.closest('[data-m263]'); if (b && b.dataset.m263 !== modo263) aplicarModo263(b.dataset.m263) });
+  hoja.addEventListener('click', e => { if (e.target.closest('#bvolver263')) openVolver() });
+  $('#bvolverf263').onclick = () => openVolver();
+  $('#mlayers').addEventListener('click', e => {
+    const x = e.target.closest('[data-x263]'); if (!x) return;
+    $('#mlayers').hidden = true; $('#blay').setAttribute('aria-expanded', 'false');
+    const k = x.dataset.x263;
+    if (k === 'ciudad') ciudad26(!cityOn); else if (k === 'alrededor') alrededor26(); else if (k === 'vivo') { setMode(mmode === 'noche' ? 'sitios' : 'noche'); hoja263Set('mid') }
+  });
+  if (LANG !== 'es') trNode(wrap);
+}
+montarMapa263();
+{
+  const _rml = renderMapList;
+  renderMapList = () => { _rml(); $('#mlist26')?.remove(); deco263(); ordenar263(); peek263(); if (hoja263 === 'full') lista263() };
+}
+{
+  const _sv = selectVenue;
+  let pin263 = null;
+  selectVenue = (id, open, sc) => {
+    if (!open && hoja263 === 'peek') hoja263Set('mid'); _sv(id, open, sc);
+    const l = byId(id); if (!map || !l?.lat) return;
+    if (!pin263) { const el = document.createElement('div'); el.className = 'pin263'; pin263 = new maplibregl.Marker({ element: el, anchor: 'bottom', offset: [0, -20] }) }
+    const el = pin263.getElement(); el.style.setProperty('--pc', COL[groupOf(l.c).id]);
+    el.innerHTML = `<i></i>${esc(l.n)}`; pin263.setLngLat([l.lon, l.lat]).addTo(map);
+  };
+  const _cr = clearRoute; clearRoute = () => { pin263?.remove(); _cr() };
+}
+{
+  const _m26 = mapa26;
+  mapa26 = async () => { await _m26(); colorGrupos263(); aplicarModo263(modo263, true); $('.maplibregl-ctrl-attrib')?.classList.remove('maplibregl-compact-show') };
+}
+{
+  // la noche en vivo tiene su propio botón para salir
+  const _sm = setMode;
+  setMode = m => { _sm(m); $('.mapwrap')?.classList.toggle('vivo263', m === 'noche'); peek263(); $$('#mlayers [data-x263="vivo"]').forEach(b => b.setAttribute('aria-pressed', m === 'noche')) };
+  $('#mclock')?.insertAdjacentHTML('beforeend', `<button type="button" class="x26" id="mclkx263" aria-label="${T('Salir de la noche en vivo')}">✕</button>`);
+  $('#mclkx263')?.addEventListener('click', () => setMode('sitios'));
+}
+
+/* ---------- Chollos: «Gratis esta noche» ---------- */
+function gratis263() {
+  const hoy = dayKey(new Date()), ahora = new Date(), hh = ahora.getHours() * 60 + ahora.getMinutes();
+  const futuro = e => { const [h, m] = (e.h || '0:0').split(':').map(Number), t = h * 60 + m; return e.f !== hoy || t >= hh - 90 || t < 6 * 60 };
+  const libres = EV.filter(e => isFree(e) && !e.ex && futuro(e));
+  let lista = libres.filter(e => e.f === hoy), cuando = 'hoy';
+  if (!lista.length) { const fin = dayKey(addD(today, 3)); lista = libres.filter(e => e.f > hoy && e.f <= fin); cuando = 'pronto' }
+  return { lista: lista.sort((a, b) => (a.f + a.h).localeCompare(b.f + b.h)).slice(0, 8), cuando, total: lista.length };
+}
+{
+  const _rc = renderChollos;
+  renderChollos = async () => {
+    await _rc();
+    $('#ch-gratis263')?.remove();
+    const { lista, cuando, total } = gratis263(); if (!lista.length) return;
+    const fila = e => { const l = byId(e.l), donde = l ? `${l.n} · ${l.b}` : e.d || ''; return `<div class="slot gr263" role="button" tabindex="0" data-e="${esc(e.id)}"><time>${esc(e.h)}</time><div><h3>${esc(e.t)}</h3><p>${cuando === 'pronto' ? esc(fmtLong(fromKey(e.f))) + ' · ' : ''}${esc(donde)}</p><div class="tags"><span class="tag gratis263">${T('Gratis')}</span>${e.s ? `<span class="tag dim">${esc(T(e.s))}</span>` : ''}<span class="tag dim">${e.bcn ? T('Agenda BCN') : 'FOCO'}</span></div></div></div>` };
+    $('#ch-when').insertAdjacentHTML('beforebegin', `<section class="gr263w" id="ch-gratis263" aria-labelledby="gr263t"><h2 id="gr263t" class="sh">${T(cuando === 'hoy' ? 'Gratis esta noche' : 'Gratis los próximos días')}<small>${total}</small></h2>
+      <p class="note">${T('Planes con entrada libre de la agenda. No son promociones.')}</p>${lista.map(fila).join('')}
+      ${cuando === 'hoy' && total > lista.length ? `<a class="btn ghost" href="#noche" id="gr263m">${T('Ver todos en la agenda')}</a>` : ''}</section>`);
+    $('#ch-gratis263').addEventListener('click', e => { const s = e.target.closest('[data-e]'); if (s) { track('gratis', s.dataset.e); openEv(s) } });
+    $('#ch-gratis263').addEventListener('keydown', e => { const s = e.target.closest('[data-e]'); if (s && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); openEv(s) } });
+    $('#gr263m')?.addEventListener('click', () => { selTipo = 'gratis'; setTimeout(() => { try { renderNoche() } catch {} }, 50) });
+    const n = $('#nchollos'); if (n && cuando === 'hoy') n.textContent = `${n.textContent} · ${total} ${T('gratis')}`;
+    if (LANG !== 'es') trNode($('#ch-gratis263'));
   };
 }
 

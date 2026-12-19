@@ -9,7 +9,8 @@ defined( 'ABSPATH' ) || exit;
 
 const MSB_FOCO_DATOS  = array( 'locales', 'eventos', 'planes', 'articulos', 'noticias', 'metro', 'anuncios' );
 const MSB_FOCO_EVENTS = array( 'vista', 'qr', 'local', 'plan', 'articulo', 'noticia', 'volver', 'anuncio', 'anunciate', 'compartir', 'noche-en-vivo', 'descarga', 'llamar', 'llegar', 'instagram', 'web', 'guardar', 'sello', 'grupo', 'idioma', 'ocio-seguro', 'metro-aviso', 'evento-envio',
-	/* v25 */ 'a11y', 'audio', 'avisos', 'cerca', 'cerca-ir', 'chollo', 'chollos', 'codigo', 'entradas', 'foto', 'guia', 'hotel', 'instalar', 'llegado', 'onboarding', 'pasaporte-compartir', 'reserva', 'revista-busca', 'sin-alcohol', 'subir-enlace', 'una-cosa', 'velocidad', 'vocab', 'volver25' );
+	/* v25 */ 'a11y', 'audio', 'avisos', 'cerca', 'cerca-ir', 'chollo', 'chollos', 'codigo', 'entradas', 'foto', 'guia', 'hotel', 'instalar', 'llegado', 'onboarding', 'pasaporte-compartir', 'reserva', 'revista-busca', 'sin-alcohol', 'subir-enlace', 'una-cosa', 'velocidad', 'vocab', 'volver25',
+	/* v26.3 */ 'gratis', 'modo-mapa' );
 
 /* Freno por visitante sin guardar su IP: solo un resumen con sal que caduca en una hora. */
 function msb_foco_freno( $tipo, $max ) {
