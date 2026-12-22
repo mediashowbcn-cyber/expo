@@ -59,3 +59,9 @@ Subir `foco-app-26.3.0.zip` con «Reemplazar la versión actual».
 - Chollos: «Gratis esta noche» (o «los próximos días») con los planes de entrada libre de la agenda. No llevan la etiqueta de promoción.
 
 Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`, los tres modos del mapa, el panel de abajo y la pestaña Chollos.
+
+## 26.4.0 (sobre 26.3.0)
+- «Barcelona ahora»: tarjeta flotante en Hoy (abajo a la derecha). Cerrada enseña hora, tiempo y tráfico; abierta: hora, tiempo actual con máx./mín. y probabilidad de lluvia (Open-Meteo), salida y puesta del sol, estado del metro, tráfico de la ciudad ahora y en 15 min y el dato del día (festivos de Barcelona, vísperas, Nochevieja/Sant Joan/Reyes o los planes de hoy en la agenda). Recuerda si la dejaste abierta.
+- Nueva ruta pública GET /wp-json/foco/v26/trafico (includes/foco-v26-dia.php): lee «Estat del trànsit per trams» de Open Data BCN, resume toda la ciudad y lo guarda 5 min. Si la fuente falla, enseña el último dato bueno; si tiene más de 1 h, la app no muestra la fila de tráfico.
+- Festivos de 2027 orientativos: revisar cuando la Generalitat publique el calendario oficial (array FEST26 en app.js).
+- Traducido a ca/en/fr/it. app.js?v=26.4.0, i18n-v26.js?v=26.4, v26.css?v=26.4.0, sw foco-app-v26.4.0. El zip incluye el APK.
