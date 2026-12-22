@@ -283,7 +283,7 @@ function msb_credito_al_pagar( $order_id ) {
 		return;
 	}
 	$prop  = msb_propuesta_product_id();
-	$lista = (array) get_user_meta( $uid, 'msb_creditos', true );
+	$lista = msb_creditos( $uid );
 	foreach ( $order->get_items() as $item ) {
 		if ( ! $prop || (int) $item->get_product_id() !== $prop ) {
 			continue;
@@ -308,8 +308,13 @@ function msb_credito_al_pagar( $order_id ) {
 	$order->save();
 }
 
+/* get_user_meta() devuelve '' si el cliente no tiene créditos: se descartan las entradas que no son un crédito. */
+function msb_creditos( $uid ) {
+	return array_filter( (array) get_user_meta( $uid, 'msb_creditos', true ), 'is_array' );
+}
+
 function msb_credito_disponible( $uid ) {
-	foreach ( (array) get_user_meta( $uid, 'msb_creditos', true ) as $i => $c ) {
+	foreach ( msb_creditos( $uid ) as $i => $c ) {
 		if ( empty( $c['usado'] ) && (int) $c['hasta'] > time() ) {
 			return $i;
 		}
@@ -340,7 +345,7 @@ add_action(
 			WC()->session->__unset( 'msb_credito_idx' );
 			return;
 		}
-		$lista   = (array) get_user_meta( $uid, 'msb_creditos', true );
+		$lista   = msb_creditos( $uid );
 		$importe = min( (float) $lista[ $i ]['importe'], $deposit );
 		$cart->add_fee( 'Crédito por tu propuesta técnica', -$importe );
 		WC()->session->set( 'msb_credito_idx', $i );

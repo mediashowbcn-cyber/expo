@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.44.1 (2026-12-22) — LISTO PARA SUBIR
+- Arregla el error fatal en el carrito de un cliente con cuenta sin créditos: `get_user_meta()` devolvía '' y `(array) ''` daba una entrada que no era un crédito. Nueva `msb_creditos()` que solo devuelve créditos (`includes/acceso.php`).
+
 ## 7.44.0 (2026-12-22) — SUBIDO
 - Descripción para buscadores (meta, Open Graph y Twitter) en /tienda/ y /presupuesto/ cuando Yoast no tiene una (`includes/servidor.php`).
 - Productos sin precio muestran «Precio a consultar» en lugar de un hueco (`woocommerce_empty_price_html`, `includes/catalog.php`).
