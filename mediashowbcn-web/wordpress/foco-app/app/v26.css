@@ -212,3 +212,17 @@
 .gr263w .slot{margin:0 0 8px}
 .tag.gratis263{background:rgba(79,209,161,.18);color:#8fe0bd}
 .gr263w .btn{display:block;text-align:center;margin-top:6px}
+/* v26.4 · «Barcelona ahora» (tarjeta flotante en Hoy) */
+#ah26{position:fixed;right:12px;bottom:calc(var(--tab) + var(--sab) + 54px);z-index:30;max-width:calc(100vw - 24px)}
+.ah26c{display:flex;align-items:center;gap:10px;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:rgba(38,37,43,.92);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);color:var(--ink);font:500 13px/1 'Work Sans',sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.35);cursor:pointer;min-height:44px}
+.ah26c b{font-variant-numeric:tabular-nums;font-size:14px}.ah26c i{font-style:normal;color:var(--mute);font-size:18px;line-height:1}
+.ah26p{width:min(340px,calc(100vw - 24px));border-radius:var(--r);border:1px solid var(--line);background:rgba(38,37,43,.96);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);box-shadow:0 16px 40px rgba(0,0,0,.45);padding:14px 16px 10px;color:var(--ink)}
+.ah26p header{display:flex;justify-content:space-between;align-items:flex-start}.ah26p header small{color:var(--mute);font-size:12px}.ah26p .fe{text-transform:capitalize}
+.ah26p .hora{display:block;font:400 40px/1 'Bebas Neue',sans-serif;letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.ah26p .x{background:var(--bg3);border:0;color:var(--ink);width:36px;height:36px;border-radius:50%;font-size:20px;cursor:pointer}
+.ah26p ul{list-style:none;margin:8px 0 0;padding:0}.ah26p li{display:flex;gap:10px;padding:8px 0;border-top:1px solid var(--line)}
+.ah26p li .i{width:24px;text-align:center;font-size:17px}.ah26p li b{display:block;font-size:14px;font-weight:600}.ah26p li small{display:block;color:var(--mute);font-size:12px;margin-top:2px;line-height:1.35}
+.ah26p .src{margin:6px 0 0;font-size:10.5px;color:#8a857e}
+@media (min-width:900px){#ah26{bottom:24px;right:24px}}
+@media (prefers-reduced-motion:no-preference){.ah26p{animation:ah26in .25s var(--ease)}@keyframes ah26in{from{opacity:0;transform:translateY(8px) scale(.98)}}}
+.view:not(.on) #ah26{display:none}

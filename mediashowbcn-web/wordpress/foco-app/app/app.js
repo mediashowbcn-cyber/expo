@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.3.0';
+const V26 = '26.4.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2569,6 +2569,7 @@ const ENLACE26 = !!HASH26 && HASH26 !== 'noche' || new URLSearchParams(location.
   };
 }
 
+
 /* v26.2 · agenda de la ciudad (Open Data BCN), música en directo y miradores.
    La agenda llega de /foco/v26/agenda-bcn (WordPress la actualiza cada noche). Si no hay, sale la de data/agenda-bcn.json.
    Solo entra lo que aún no ha pasado. Los eventos de la ciudad llevan bcn: true y no van al feed ICS de FOCO. */
@@ -2828,6 +2829,91 @@ function gratis263() {
     const n = $('#nchollos'); if (n && cuando === 'hoy') n.textContent = `${n.textContent} · ${total} ${T('gratis')}`;
     if (LANG !== 'es') trNode($('#ch-gratis263'));
   };
+}
+
+/* v26.4 · «Barcelona ahora»: tarjeta flotante en Hoy con hora, tiempo, sol, metro, tráfico y el dato del día.
+   Tiempo: Open-Meteo (sin clave). Tráfico: /foco/v26/trafico (Open Data BCN, resumen de toda la ciudad, ahora y en ~15 min).
+   Festivos: calendario de Barcelona; los de 2027 son orientativos hasta que la Generalitat publique el oficial. */
+const FEST26 = {
+  '2026-12-25': 'Navidad', '2026-12-26': 'Sant Esteve',
+  '2027-01-01': 'Año Nuevo', '2027-01-06': 'Reyes', '2027-03-26': 'Viernes Santo', '2027-03-29': 'Lunes de Pascua',
+  '2027-05-01': 'Fiesta del Trabajo', '2027-05-17': 'Segunda Pascua', '2027-06-24': 'Sant Joan', '2027-08-15': 'La Asunción',
+  '2027-09-11': 'Diada', '2027-09-24': 'La Mercè', '2027-10-12': 'Fiesta Nacional', '2027-11-01': 'Todos los Santos',
+  '2027-12-06': 'Constitución', '2027-12-08': 'La Inmaculada', '2027-12-25': 'Navidad', '2027-12-26': 'Sant Esteve',
+};
+const VISP26 = { '12-31': 'Nochevieja: metro toda la noche', '06-23': 'Revetlla de Sant Joan: verbenas y petardos', '01-05': 'Cabalgata de Reyes por la tarde' };
+let DIA26 = store.get('foco.dia26', null), TRAF26 = null, ah26open = store.get('foco.ah26', false);
+
+const wmo26 = (c, noche) => c <= 1 ? [noche ? '🌙' : '☀️', c ? 'Poco nuboso' : 'Despejado'] : c === 2 ? ['⛅', 'Poco nuboso'] : c === 3 ? ['☁️', 'Nublado']
+  : c <= 48 ? ['🌫', 'Niebla'] : c <= 57 ? ['🌦', 'Llovizna'] : c <= 67 ? ['🌧', 'Lluvia'] : c <= 77 ? ['🌨', 'Nieve'] : c <= 82 ? ['🌧', 'Chubascos'] : ['⛈', 'Tormenta'];
+const hm26 = s => s ? s.slice(11, 16) : '';
+function tiempo26() {
+  if (DIA26 && Date.now() - DIA26.at < 30 * 6e4) return Promise.resolve(DIA26);
+  return fetch('https://api.open-meteo.com/v1/forecast?latitude=41.39&longitude=2.17&current=temperature_2m,weather_code,is_day&hourly=temperature_2m,precipitation_probability&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,precipitation_probability_max&forecast_days=2&timezone=Europe%2FMadrid')
+    .then(r => r.json()).then(j => {
+      const k = dayKey(new Date()), i23 = j.hourly.time.indexOf(k + 'T23:00');
+      DIA26 = { at: Date.now(), t: j.current.temperature_2m, c: j.current.weather_code, dia: j.current.is_day,
+        max: j.daily.temperature_2m_max[0], min: j.daily.temperature_2m_min[0], lluvia: j.daily.precipitation_probability_max[0],
+        sale: j.daily.sunrise[0], pone: j.daily.sunset[0], t23: i23 >= 0 ? j.hourly.temperature_2m[i23] : null, ll23: i23 >= 0 ? j.hourly.precipitation_probability[i23] : null };
+      store.set('foco.dia26', DIA26); return DIA26;
+    }).catch(() => DIA26);
+}
+function trafico26() {
+  if (!A26) return Promise.resolve(null);
+  if (TRAF26 && Date.now() - TRAF26.got < 5 * 6e4) return Promise.resolve(TRAF26);
+  return fetch(A26 + 'trafico').then(r => r.ok ? r.json() : null).then(d => {
+    if (!d || !d.ok || !d.ahora || (d.at && Date.now() - Date.parse(d.at) > 60 * 6e4)) return TRAF26 = null; // sin dato o de hace más de 1 h: no se enseña
+    return TRAF26 = { ...d, got: Date.now() };
+  }).catch(() => null);
+}
+function datoDia26() {
+  const d = new Date(), k = dayKey(d), m = new Date(d.getTime() + 864e5), km = dayKey(m), md = k.slice(5);
+  if (FEST26[k]) return `🎉 ${T('Hoy es festivo')}: ${FEST26[k]}. ${T('Muchas tiendas cierran; bares y salas, abiertos')}`;
+  if (VISP26[md]) return `✨ ${T(VISP26[md])}`;
+  if (FEST26[km]) return `📅 ${T('Mañana es festivo')}: ${FEST26[km]}. ${T('Noche de víspera')}`;
+  const n = EV.filter(e => e.f === k).length;
+  return n ? `🔥 ${n} ${T(n === 1 ? 'plan hoy en la agenda' : 'planes hoy en la agenda')}` : '';
+}
+const ICO_TR = { 'fluido': '🟢', 'moderado': '🟡', 'denso': '🟠', 'muy denso': '🔴' };
+function ahora26() {
+  const sec = $('#v-noche'); if (!sec) return;
+  let el = $('#ah26');
+  if (!el) {
+    el = document.createElement('div'); el.id = 'ah26'; el.setAttribute('role', 'region'); el.setAttribute('aria-label', 'Barcelona ahora');
+    sec.appendChild(el);
+    el.addEventListener('click', e => {
+      if (e.target.closest('[data-ah26]')) { ah26open = !ah26open; store.set('foco.ah26', ah26open); pinta26(); if (ah26open) { tiempo26().then(pinta26); trafico26().then(pinta26) } }
+    });
+  }
+  pinta26();
+}
+function pinta26() {
+  const el = $('#ah26'); if (!el) return;
+  const d = new Date(), hora = d.toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' });
+  const fecha = d.toLocaleDateString(LANG === 'es' ? 'es-ES' : LANG, { weekday: 'long', day: 'numeric', month: 'short' });
+  const W = DIA26, noche = W && !W.dia, [ic, tx] = W ? wmo26(W.c, noche) : ['', ''];
+  const tr = TRAF26, m = metroAt(nowHH()), dato = datoDia26();
+  el.classList.toggle('open', ah26open);
+  if (!ah26open) {
+    el.innerHTML = `<button type="button" class="ah26c" data-ah26 aria-expanded="false"><b>${hora}</b>${W ? `<span>${ic} ${Math.round(W.t)}°</span>` : ''}${tr ? `<span>${ICO_TR[tr.ahora] || '🚗'} ${esc(T('Tráfico'))}</span>` : ''}<i aria-hidden="true">›</i></button>`;
+  } else {
+    const fila = (i, t, s) => `<li><span class="i">${i}</span><span><b>${t}</b>${s ? `<small>${s}</small>` : ''}</span></li>`;
+    el.innerHTML = `<div class="ah26p"><header><div><small>${esc(T('Barcelona ahora'))} · <span class="fe">${esc(fecha)}</span></small><b class="hora">${hora}</b></div><button type="button" class="x" data-ah26 aria-label="${esc(T('Cerrar'))}" aria-expanded="true">×</button></header><ul>
+      ${W ? fila(ic, `${Math.round(W.t)} °C · ${esc(T(tx))}`, `${esc(T('Máx.'))} ${Math.round(W.max)}° · ${esc(T('mín.'))} ${Math.round(W.min)}° · ${esc(T('lluvia'))} ${W.lluvia ?? 0} %${W.t23 != null && d.getHours() >= 12 && d.getHours() < 22 ? ` · ${esc(T('a las 23 h'))} ${Math.round(W.t23)}°` : ''}`) : ''}
+      ${W ? fila('🌅', `${esc(T('Se pone el sol'))} ${hm26(W.pone)}`, `${esc(T('Sale'))} ${hm26(W.sale)}`) : ''}
+      ${fila('🚇', esc(T(m.txt)), '')}
+      ${tr ? fila(ICO_TR[tr.ahora] || '🚗', `${esc(T('Tráfico'))}: ${esc(T(tr.ahora))}`, `${tr.ahora_pct ?? 0} % ${esc(T('de calles densas o atascadas'))} · ${esc(T('en 15 min'))}: ${esc(T(tr.luego || tr.ahora))}${tr.cortados ? ` · ${tr.cortados} ${esc(T('tramos cortados'))}` : ''}`) : ''}
+      ${dato ? fila('📌', esc(T('Dato del día')), esc(dato)) : ''}
+    </ul><p class="src">${esc(T('Fuentes'))}: Open-Meteo${tr ? ' · Ajuntament de Barcelona (Open Data BCN)' : ''}</p></div>`;
+  }
+  if (LANG !== 'es') trNode(el);
+}
+{
+  const _rn = renderNoche;
+  renderNoche = () => { _rn(); try { ahora26() } catch (e) {} };
+  tiempo26().then(() => { try { pinta26() } catch (e) {} });
+  trafico26().then(() => { try { pinta26() } catch (e) {} });
+  setInterval(() => { if (!document.hidden && $('#ah26')) { pinta26(); if (ah26open) { tiempo26().then(pinta26); trafico26().then(pinta26) } } }, 60e3);
 }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
