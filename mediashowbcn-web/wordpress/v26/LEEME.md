@@ -65,3 +65,10 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - Nueva ruta pública GET /wp-json/foco/v26/trafico (includes/foco-v26-dia.php): lee «Estat del trànsit per trams» de Open Data BCN, resume toda la ciudad y lo guarda 5 min. Si la fuente falla, enseña el último dato bueno; si tiene más de 1 h, la app no muestra la fila de tráfico.
 - Festivos de 2027 orientativos: revisar cuando la Generalitat publique el calendario oficial (array FEST26 en app.js).
 - Traducido a ca/en/fr/it. app.js?v=26.4.0, i18n-v26.js?v=26.4, v26.css?v=26.4.0, sw foco-app-v26.4.0. El zip incluye el APK.
+
+## 26.5.0 (sobre 26.4.0)
+- Compartir lleva a lo compartido. Antes, al compartir una noticia se mandaba el enlace de la portada de la app.
+- Nuevos enlaces /revista/app/compartir/{n|a|l|p}/{id} (includes/foco-v26-compartir.php) para noticias, artículos, locales y planes. Cada uno da a WhatsApp, Facebook, X y Telegram su propio título, texto y foto, y abre la app directamente en esa noticia, artículo, local o plan. Un id que no existe manda a la portada de la app. Las páginas llevan noindex y se guardan en caché 10 min.
+- La app abre las noticias con #noticia-{id}.
+- La página de compartir se engancha a init con prioridad −1, antes del servidor de archivos de la app (prioridad 0).
+- app.js?v=26.5.0, sw foco-app-v26.5.0. El zip incluye el APK.

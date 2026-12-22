@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.4.0';
+const V26 = '26.5.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2914,6 +2914,26 @@ function pinta26() {
   tiempo26().then(() => { try { pinta26() } catch (e) {} });
   trafico26().then(() => { try { pinta26() } catch (e) {} });
   setInterval(() => { if (!document.hidden && $('#ah26')) { pinta26(); if (ah26open) { tiempo26().then(pinta26); trafico26().then(pinta26) } } }, 60e3);
+}
+
+/* v26.5 · compartir lleva a lo compartido: noticias con su propio enlace (#noticia-…) y, en la web, enlaces
+   /revista/app/compartir/{n|a|l|p}/{id} con título, texto y foto propios en la vista previa de WhatsApp, Facebook, X o Telegram. */
+const SHARE_BASE26 = window.FOCO_API ? location.origin + '/revista/app/compartir/' : null;
+{
+  const _si = shareInfo;
+  shareInfo = (k, id) => {
+    const s = _si(k, id); if (!s) return s;
+    if (k === 'n') s.u = location.href.split('#')[0] + '#noticia-' + id;
+    if (SHARE_BASE26 && 'nalp'.includes(k) && /^[A-Za-z0-9._-]{1,80}$/.test(id)) s.u = SHARE_BASE26 + k + '/' + encodeURIComponent(id);
+    return s;
+  };
+  const _dp = deep;
+  deep = () => {
+    const m = /^noticia-(.+)$/.exec(decodeURIComponent(location.hash.slice(1)));
+    const n = m && NW.find(x => x.id === m[1]);
+    if (!n) return _dp();
+    history.replaceState(null, '', '#noche'); route(); setTimeout(() => openNews(n), 60);
+  };
 }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
