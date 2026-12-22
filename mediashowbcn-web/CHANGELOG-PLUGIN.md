@@ -1,5 +1,9 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.44.0 (2026-12-22) — SUBIDO
+- Descripción para buscadores (meta, Open Graph y Twitter) en /tienda/ y /presupuesto/ cuando Yoast no tiene una (`includes/servidor.php`).
+- Productos sin precio muestran «Precio a consultar» en lugar de un hueco (`woocommerce_empty_price_html`, `includes/catalog.php`).
+
 ## 7.43.3 (2026-12-18) — SUBIDO
 - Nuevo `includes/servidor.php`:
   - Compresión gzip (y brotli si IONOS la tiene) para HTML, CSS, JS, JSON, SVG y XML: bloque «MediaShow Compresion» en .htaccess, dentro de `<IfModule>` de cada módulo y de mod_filter. No comprime text/plain (el .txt del mapa se pide por trozos).

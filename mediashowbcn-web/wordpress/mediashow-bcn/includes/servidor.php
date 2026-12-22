@@ -102,3 +102,22 @@ add_filter(
 		return $links;
 	}
 );
+
+/* Descripción para buscadores en las páginas que no la tienen en Yoast. */
+function msb_desc_por_defecto() {
+	if ( function_exists( 'is_shop' ) && is_shop() ) {
+		return 'Packs y equipos de sonido, iluminación, pantallas LED y DJ para eventos en Barcelona. Elige tu pack, añade extras y resérvalo en línea.';
+	}
+	if ( is_page( 'presupuesto' ) ) {
+		return 'Pide presupuesto para tu evento en Barcelona. Cuéntanos la fecha, el lugar y lo que necesitas en sonido, luz, pantallas LED o streaming, y te enviamos una propuesta.';
+	}
+	return '';
+}
+foreach ( array( 'wpseo_metadesc', 'wpseo_opengraph_desc', 'wpseo_twitter_description' ) as $msb_f ) {
+	add_filter(
+		$msb_f,
+		function ( $desc ) {
+			return '' === trim( (string) $desc ) ? msb_desc_por_defecto() : $desc;
+		}
+	);
+}

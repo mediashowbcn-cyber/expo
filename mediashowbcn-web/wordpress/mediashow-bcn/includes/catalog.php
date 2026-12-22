@@ -452,3 +452,11 @@ add_filter(
 	10,
 	3
 );
+
+/* Productos sin precio: «Precio a consultar» en lugar de un hueco vacío. */
+add_filter(
+	'woocommerce_empty_price_html',
+	function () {
+		return '<span class="msb-consultar">Precio a consultar</span>';
+	}
+);
