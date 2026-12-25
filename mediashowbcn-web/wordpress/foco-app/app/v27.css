@@ -42,3 +42,23 @@ main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;hei
   #tabs .side-cta{border-radius:999px;box-shadow:var(--glow)}
   .mtop .chips{flex-wrap:wrap;overflow:visible;row-gap:8px}
 }
+/* v27.1 · Hoy: titular grande y tarjetas de eventos tipo stories */
+#saludo25{display:none}
+.hoy27{margin:6px 0 4px}
+.h27k{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--p);text-shadow:0 0 10px rgba(255,61,139,.55)}
+.h27k::first-letter{text-transform:uppercase}
+.h27h{margin:10px 0 0;font:400 54px/.92 "Bebas Neue",Impact,sans-serif;letter-spacing:.01em}
+.h27h span{color:var(--o);text-shadow:0 0 24px rgba(255,90,54,.55)}
+.h27r{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:16px -16px 6px;padding:4px 16px 14px}
+.h27r::-webkit-scrollbar{display:none}
+.h27c{flex:0 0 min(72vw,280px);height:300px;scroll-snap-align:start;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:18px;border-radius:28px;border:1px solid rgba(255,61,139,.4);background:#15131A;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
+.h27c.on{border-color:rgba(255,90,54,.7);box-shadow:0 0 0 1px rgba(255,90,54,.25),0 18px 46px rgba(255,90,54,.25)}
+.h27g{position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,rgba(255,90,54,.45),rgba(255,61,139,.18) 45%,rgba(21,19,26,0) 75%)}
+.h27c:nth-child(3n+2) .h27g{background:radial-gradient(120% 80% at 20% 0%,rgba(255,61,139,.45),rgba(124,77,255,.2) 45%,rgba(21,19,26,0) 75%)}
+.h27c:nth-child(3n) .h27g{background:radial-gradient(120% 80% at 70% 0%,rgba(255,194,75,.35),rgba(255,90,54,.18) 45%,rgba(21,19,26,0) 75%)}
+.h27t{position:relative;padding:5px 10px;border-radius:999px;background:var(--o);color:#120C0A;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.h27c:nth-child(3n+2) .h27t{background:var(--p);color:#16060D}
+.h27c b{position:relative;font:400 32px/.98 "Bebas Neue",Impact,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.h27c small{position:relative;font-size:14px;color:#C9C3BA;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.h27v{color:var(--mute);margin:12px 0}
+@media (min-width:900px){.h27h{font-size:72px}.h27c{flex-basis:280px}}

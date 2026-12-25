@@ -41,3 +41,13 @@ const V = {
 };
 for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) }
 })();
+/* FOCO v27.1 · Hoy */
+(() => {
+const I = window.FOCO_I18N = window.FOCO_I18N || { ca: {}, en: {} };
+const K = ['Esta noche', 'en Barcelona', 'Eventos de hoy', 'Hoy no hay más eventos en la agenda. Mira los planes o el mapa.'];
+const V = { ca: ['Aquesta nit', 'a Barcelona', 'Esdeveniments d’avui', 'Avui no hi ha més esdeveniments a l’agenda. Mira els plans o el mapa.'],
+  en: ['Tonight', 'in Barcelona', 'Today’s events', 'No more events in the listings today. Check the plans or the map.'],
+  fr: ['Ce soir', 'à Barcelone', 'Événements du jour', 'Plus d’événements aujourd’hui à l’agenda. Regarde les sorties ou la carte.'],
+  it: ['Stasera', 'a Barcellona', 'Eventi di oggi', 'Oggi non ci sono altri eventi in agenda. Guarda i piani o la mappa.'] };
+for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) }
+})();

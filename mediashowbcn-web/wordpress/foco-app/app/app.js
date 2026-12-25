@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '27.0.0';
+const V26 = '27.1.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2950,6 +2950,27 @@ const SHARE_BASE26 = window.FOCO_API ? location.origin + '/revista/app/compartir
 
 /* v27 · estilo «Neón nocturno» (v27.css), cargado después de v26.css */
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v27.css?v=' + V26; document.head.appendChild(c) }
+
+/* v27.1 · Hoy como el boceto «Neón nocturno»: titular grande y tarjetas de los eventos de hoy que se deslizan de lado */
+function hoy27() {
+  const pad = $('#v-noche .pad'); if (!pad) return;
+  const b = $('#hoy27') || (pad.insertAdjacentHTML('afterbegin', '<section id="hoy27" class="hoy27" aria-labelledby="hoy27t"></section>'), $('#hoy27'));
+  const now = new Date(), k = dayKey(now), hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+  const evs = EV.filter(e => e.f === k && e.t).map(e => ({ e, h: e.h || '' }))
+    .filter(x => !x.h || x.h >= hh.slice(0, 2) + ':00' || hh < '06:00').sort((a, b) => (a.h || '99').localeCompare(b.h || '99')).slice(0, 12);
+  const card = ({ e }, i) => `<button type="button" class="h27c${i === 0 ? ' on' : ''}" data-h27="${esc(e.id)}">
+      <span class="h27g" aria-hidden="true"></span>
+      <span class="h27t">${esc([e.h, e.p].filter(Boolean).join(' · ') || T('Hoy'))}</span>
+      <b>${esc(e.t)}</b><small>${esc([e.lugar, e.s || e.cat].filter(Boolean).join(' · '))}</small></button>`;
+  b.innerHTML = `<h2 id="hoy27t" class="h27h">${esc(T('Esta noche'))}<br><span>${esc(T('en Barcelona'))}</span></h2>
+    ${evs.length ? `<div class="h27r" aria-label="${esc(T('Eventos de hoy'))}">${evs.map(card).join('')}</div>`
+      : `<p class="h27v">${esc(T('Hoy no hay más eventos en la agenda. Mira los planes o el mapa.'))}</p>`}`;
+  if (LANG !== 'es') trNode(b);
+}
+{
+  const _rn = renderNoche; renderNoche = () => { _rn(); try { hoy27() } catch (e) { console.warn('hoy27', e) } };
+  document.addEventListener('click', e => { const c = e.target.closest('[data-h27]'); if (!c) return; const ev = EV.find(x => x.id === c.dataset.h27); if (ev) openEvent(ev) });
+}
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);

@@ -83,3 +83,11 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
   - Los eventos de la agenda tienen enlace propio (compartir/e/{id}) con el título, el día, la hora, el lugar y el precio. La app los abre con #evento-{id}.
   - El hash #noticia-… se conserva al abrir, así que recargar vuelve a abrir la noticia.
 - app.js?v=27.0.0, sw foco-app-v27.0.0. El zip incluye el APK.
+
+## 27.1.0 (sobre 27.0.0)
+- La pantalla Hoy se parece al boceto «Neón nocturno»:
+  - Arriba, el titular grande «Esta noche / en Barcelona».
+  - Debajo, tarjetas grandes de los eventos de hoy que aún no han empezado (máx. 12, por hora), que se deslizan de lado como stories. Cada una lleva hora y precio, título y lugar y estilo, y al tocarla se abre la ficha del evento.
+  - Sin eventos, sale un aviso.
+  - Sustituye a la tarjeta «¿Qué hacemos esta noche?» (#saludo25, ahora oculta). El resto de Hoy sigue igual.
+- Traducido a ca/en/fr/it. app.js?v=27.1.0, i18n-v26.js?v=27.1, v27.css?v=27.1.0, sw foco-app-v27.1.0. El zip incluye el APK.
