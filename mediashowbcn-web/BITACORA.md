@@ -29,3 +29,4 @@ Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 - 2026-12-17 · Claude · 7.40.0 · SUBIDO: app v11, mapa más claro · —
 - 2026-12-17 · Claude · 7.39.0 · SUBIDO: app v10, mapa por trozos (PMTiles) · —
 - PENDIENTE DE FÉLIX: reenviar sitemap en Search Console, slot de AdSense, pago IONOS antes del 22/12, datos del render 3D
+- 2026-12-25 · foco-app 27.4.0 SUBIDA (sha256 3f3d6324…929e). En producción: 5 chollos de la casa en /foco/v25/config con foto, app.js?v=27.4.0, «Quitar filtros» probado (vuelve a 6 chollos), sin errores JS.
