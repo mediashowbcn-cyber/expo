@@ -1,6 +1,11 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
-## 7.45.0 (2026-12-25) — PREPARADO, SIN SUBIR
+## 7.45.1 (2026-12-25) — PREPARADO, SIN SUBIR
+- Escaparate de la tienda adaptado al tema oscuro de la web: categorías, filtros, título y textos con el color del tema; categoría activa en naranja.
+- Aforo con «Aforo mínimo» del producto: «Desde 200 personas» (antes salía «Más de 199 personas»).
+- Los packs se ordenan por precio al cargar la página (en el móvil salían desordenados).
+
+## 7.45.0 (2026-12-25) — SUBIDO
 - Tienda al estilo de los buscadores de ofertas (`includes/tienda.php`, nuevo):
   - Escaparate «Elige tu pack» arriba de /tienda/ (solo en la primera página, sin búsqueda ni orden): tarjeta con foto, nombre sobre la foto, aforo («Hasta 120 personas»), para quién, etiquetas de qué incluye (5 y «+N más»), precio y «Ver el pack».
   - Filtro por número de invitados (marca «El que te encaja», el más barato que cabe) y orden por precio o por invitados.

@@ -62,8 +62,10 @@ function msb_ficha( $product ) {
 	if ( '' === (string) $max && preg_match( '/hasta\s+(\d+)\s+personas/iu', $sd, $a ) ) {
 		$max = (int) $a[1];
 	}
+	$mas_de = '';
 	if ( '' === (string) $min && preg_match( '/más\s+de\s+(\d+)\s+personas/iu', $sd, $a ) ) {
-		$min = (int) $a[1] + 1;
+		$mas_de = (int) $a[1];
+		$min    = $mas_de + 1;
 	}
 	$lista = preg_replace( '/\.?\s*Hasta\s+\d+\s+personas\.?$/iu', '', rtrim( $lista, '. ' ) );
 	$own   = trim( (string) $product->get_meta( '_msb_incluye' ) );
@@ -74,7 +76,7 @@ function msb_ficha( $product ) {
 	if ( '' !== (string) $max ) {
 		$aforo = sprintf( 'Hasta %d personas', (int) $max );
 	} elseif ( '' !== (string) $min ) {
-		$aforo = sprintf( 'Más de %d personas', max( 0, (int) $min - 1 ) );
+		$aforo = '' !== $mas_de ? sprintf( 'Más de %d personas', $mas_de ) : sprintf( 'Desde %d personas', (int) $min );
 	} else {
 		$aforo = '';
 	}
@@ -194,12 +196,12 @@ add_action(
 		wp_add_inline_style(
 			'msb-tienda',
 			'.msb-tcats{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 0 18px;padding:2px 0}.msb-tcats::-webkit-scrollbar{display:none}'
-			. '.msb-tcats a{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 18px;border-radius:999px;border:1px solid rgba(10,10,10,.14);background:#fff;color:#0A0A0A;font-weight:600;text-decoration:none}'
-			. '.msb-tcats a small{opacity:.55;font-weight:500}.msb-tcats a[aria-current=page]{background:#0A0A0A;border-color:#0A0A0A;color:#F4F0E8}'
-			. '.msb-packs{margin:0 0 34px}.msb-packs-h h2,.msb-todo-t{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:clamp(34px,5vw,48px);line-height:1;margin:0 0 6px;letter-spacing:.01em}.msb-packs-h p{margin:0 0 14px;color:#555;max-width:60ch}'
-			. '.msb-pf{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.msb-pf label{display:flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 16px;border-radius:999px;border:1px solid rgba(10,10,10,.14);background:#fff;font-size:14px;color:#555}'
-			. '.msb-pf select{border:0;background:transparent;font:600 15px/1 inherit;color:#0A0A0A;height:40px;padding:0 4px;box-shadow:none}'
-			. '.msb-pf-msg{margin:0 0 12px;font-weight:600;color:#0A0A0A}'
+			. '.msb-tcats a{flex:none;display:inline-flex;align-items:center;gap:6px;height:42px;padding:0 18px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;font-weight:600;text-decoration:none}'
+			. '.msb-tcats a small{opacity:.6;font-weight:500}.msb-tcats a[aria-current=page]{background:#E65837;border-color:#E65837;color:#fff}'
+			. '.msb-packs{margin:0 0 34px}.msb-packs-h h2,.msb-todo-t{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;font-size:clamp(34px,5vw,48px);line-height:1;margin:0 0 6px;letter-spacing:.01em}.msb-packs-h h2,.msb-todo-t{color:inherit}.msb-packs-h p{margin:0 0 14px;color:inherit;opacity:.8;max-width:60ch}'
+			. '.msb-pf{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 16px}.msb-pf label{display:flex;align-items:center;gap:8px;height:44px;padding:0 8px 0 16px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;font-size:14px;color:inherit}'
+			. '.msb-pf select{border:0!important;background:transparent!important;font:600 15px/1 inherit;color:inherit!important;height:40px;padding:0 4px;box-shadow:none!important;width:auto;min-width:0}.msb-pf select option{color:#0A0A0A;background:#fff}'
+			. '.msb-pf-msg{margin:0 0 12px;font-weight:600;color:inherit}'
 			. '.msb-pg{display:grid;gap:18px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}'
 			. '.msb-pc{display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:#fff;border:1px solid rgba(10,10,10,.1);box-shadow:0 10px 30px rgba(10,10,10,.06);transition:transform .2s,box-shadow .2s}'
 			. '.msb-pc:hover{transform:translateY(-3px);box-shadow:0 16px 38px rgba(10,10,10,.1)}.msb-pc[hidden]{display:none}'
@@ -212,7 +214,7 @@ add_action(
 			. '.msb-pc-b{display:flex;flex-direction:column;gap:10px;padding:14px 16px 16px;flex:1}.msb-pc-para{margin:0;color:#555;font-size:15px}'
 			. '.msb-pc-i{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.msb-pc-i li{margin:0;font-size:13px;padding:4px 10px;border-radius:8px;background:#F4F0E8;color:#0A0A0A}.msb-pc-i li.mas{background:transparent;border:1px dashed rgba(10,10,10,.2)}.msb-pc-i.sm{margin:6px 0}'
 			. '.msb-pc-p{margin-top:auto;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}.msb-pc-pr{font:400 32px/1 "Bebas Neue",Impact,sans-serif;color:#E65837}.msb-pc-pr del{font-size:.6em;color:#999}.msb-pc-p .button{border-radius:999px}'
-			. '.msb-pf-nota{margin:14px 0 0;color:#555}.msb-pf-nota a{color:#E65837;font-weight:600}.msb-todo-t{margin-top:8px}'
+			. '.msb-pf-nota{margin:14px 0 0;color:inherit;opacity:.85}.msb-pf-nota a{color:#E65837;font-weight:600}.msb-todo-t{margin-top:8px}'
 			. '.msb-li-af{display:inline-block;font-size:12.5px;font-weight:700;background:#0A0A0A;color:#F4F0E8;padding:3px 9px;border-radius:7px;margin:4px 0}'
 		);
 		if ( msb_es_tienda_inicio() ) {
@@ -226,7 +228,7 @@ add_action(
 				. 'v.sort(function(a,b){return o==="desc"?b.dataset.precio-a.dataset.precio:o==="aforo"?((+b.dataset.max||1e4)-(+a.dataset.max||1e4)):a.dataset.precio-b.dataset.precio});v.forEach(function(c){g.appendChild(c)});'
 				. 'if(n&&v.length){var r=v.slice().sort(function(a,b){return a.dataset.precio-b.dataset.precio})[0];r.classList.add("rec");r.querySelector(".msb-pc-img").insertAdjacentHTML("beforeend","<span class=\"msb-pc-rec\">El que te encaja</span>")}'
 				. 'msg.hidden=!n;msg.textContent=n?(v.length?v.length+(v.length===1?" pack encaja":" packs encajan")+" con tu número de invitados.":"Ningún pack está pensado para ese número. Pide un presupuesto a medida."):""}'
-				. 'inv.addEventListener("change",go);ord.addEventListener("change",go)})();'
+				. 'inv.addEventListener("change",go);ord.addEventListener("change",go);go()})();'
 			);
 		}
 	}
