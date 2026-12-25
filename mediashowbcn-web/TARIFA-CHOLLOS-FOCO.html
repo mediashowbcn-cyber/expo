@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chollos FOCO para locales</title>
+<meta name="claude:search" content="Hoja de venta de FOCO Barcelona para bares, restaurantes y salas: cómo publicar un chollo en la app, qué incluye cada tarifa (gratis, destacado, mensual y por resultados) y qué datos recibe el local. Página oscura con naranja, tarjeta de ejemplo de la app y cuatro planes en columnas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Work+Sans:wght@400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0A0A0A;--bg2:#151417;--ink:#F4F0E8;--mute:#B9B3AA;--o:#E65837;--line:rgba(244,240,232,.14)}
+:root[data-theme=light]{color-scheme:light;--bg:#F4F0E8;--bg2:#fff;--ink:#0A0A0A;--mute:#55514B;--line:rgba(10,10,10,.12)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Work Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;line-height:1.02;margin:0}
+h1{font-size:clamp(44px,7vw,76px)}h2{font-size:clamp(34px,4.6vw,50px);margin-bottom:14px}h3{font-size:30px}
+p{margin:0 0 12px}a{color:var(--o)}
+.w{max-width:1180px;margin:0 auto;padding:0 20px}
+header{padding:20px 0}header .w{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.logo{font:400 34px/1 "Bebas Neue",Impact,sans-serif;letter-spacing:.02em}.logo i{display:inline-block;width:.7em;height:.7em;border-radius:50%;background:var(--o);vertical-align:-.04em;margin:0 .03em}
+.hero{padding:28px 0 56px}.hero .w{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:40px;align-items:center}
+.hero p.lead{font-size:19px;color:var(--mute);max-width:52ch;margin-top:16px}
+.cta{display:inline-flex;align-items:center;min-height:48px;padding:0 24px;border-radius:999px;background:var(--o);color:#fff;font-weight:700;text-decoration:none;margin-top:10px}
+.small{font-size:14px;color:var(--mute)}
+.card{background:#121117;color:#F4F0E8;border:1px solid rgba(255,61,139,.55);box-shadow:0 0 30px rgba(230,88,55,.25);border-radius:22px;overflow:hidden;max-width:380px;justify-self:center;width:100%}
+.ph{position:relative;aspect-ratio:4/3;background:radial-gradient(120% 90% at 70% 20%,#E65837 0,#5a1d12 38%,#0A0A0A 75%)}
+.ph svg{position:absolute;inset:0;width:100%;height:100%}
+.ph::after{content:"";position:absolute;inset:45% 0 0;background:linear-gradient(180deg,rgba(10,10,10,0),rgba(10,10,10,.9))}
+.tags{position:absolute;left:12px;top:12px;right:64px;display:flex;gap:6px;flex-wrap:wrap;z-index:1}
+.tags span{font-size:13px;font-weight:800;border-radius:8px;padding:4px 9px}
+.t1{background:#E8FFF4;color:#0B6B43}.t2{background:#F2B84B;color:#1B1A1F}.t3{background:#FF3D8B;color:#fff;text-transform:uppercase;font-size:12px!important}
+.heart{position:absolute;right:12px;top:12px;width:42px;height:42px;border-radius:50%;background:#fff;display:grid;place-items:center;z-index:1}
+.heart svg{width:20px;height:20px;fill:none;stroke:#1B1A1F;stroke-width:2;position:static}
+.ph h3{position:absolute;left:16px;right:16px;bottom:12px;z-index:1;color:#fff;font-size:30px}
+.cb{padding:14px 16px 18px;display:grid;gap:10px}.cb small{color:#B9B3AA}
+.inc{display:flex;gap:6px;flex-wrap:wrap}.inc span{font-size:13px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.pr{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}.pr b{font:400 38px/1 "Bebas Neue",Impact,sans-serif;color:#FF5A36}.pr s{color:#B9B3AA;margin-left:8px}.pr em{font-style:normal;font-weight:700;font-size:13px;color:#F2B84B}
+.btn{display:block;text-align:center;padding:12px;border-radius:999px;background:#FF5A36;color:#fff;font-weight:700}
+section{padding:56px 0;border-top:1px solid var(--line)}
+.steps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px}
+.steps div{background:var(--bg2);border:1px solid var(--line);border-radius:18px;padding:20px}
+.steps b{display:block;font:400 44px/1 "Bebas Neue",Impact,sans-serif;color:var(--o)}
+.plans{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:stretch}
+.plan{background:var(--bg2);border:1px solid var(--line);border-radius:20px;padding:22px;display:flex;flex-direction:column;gap:10px}
+.plan.top{border:2px solid var(--o)}
+.plan .price{font:400 46px/1 "Bebas Neue",Impact,sans-serif;color:var(--o)}.plan .price small{font:500 15px "Work Sans",sans-serif;color:var(--mute)}
+.plan ul{margin:0;padding-left:18px;display:grid;gap:6px}
+.note{margin-top:18px;padding:14px 18px;border-radius:14px;border:1px dashed var(--o);font-size:15px}
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px}
+.data li{margin-bottom:8px}
+footer{padding:40px 0 60px;border-top:1px solid var(--line)}
+@media(max-width:980px){.plans{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero .w,.grid2,.steps{grid-template-columns:minmax(0,1fr)}.plans{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<header><div class="w"><span class="logo">F<i></i>C<i></i> Barcelona</span><span class="small">Para bares, restaurantes y salas</span></div></header>
+
+<div class="hero"><div class="w">
+  <div>
+    <h1>Pon tu oferta donde se decide la noche</h1>
+    <p class="lead">FOCO es la revista y la app gratuita de ocio nocturno de Barcelona. En la pestaña Chollos la gente ve, esta noche y cerca de donde está, qué vale la pena y cuánto cuesta. Tu oferta sale con su precio real, el descuento, lo que incluye y a cuántos minutos a pie está tu local.</p>
+    <a class="cta" href="https://wa.me/34615782087?text=Hola%2C%20quiero%20publicar%20un%20chollo%20en%20FOCO">Quiero publicar un chollo</a>
+    <p class="small" style="margin-top:10px">WhatsApp 615 78 20 87 · La revista FOCO Nº 01 sale el 3 de febrero de 2027.</p>
+  </div>
+  <figure class="card" aria-label="Ejemplo de chollo en la app FOCO">
+    <div class="ph">
+      <svg viewBox="0 0 400 300" aria-hidden="true"><g fill="none" stroke="rgba(255,255,255,.35)" stroke-width="2"><path d="M80 210h240M110 210V120h180v90"/><path d="M150 120l-20-40M250 120l20-40"/><circle cx="130" cy="78" r="6"/><circle cx="270" cy="78" r="6"/></g><g fill="rgba(255,255,255,.55)"><rect x="170" y="150" width="14" height="40" rx="3"/><rect x="200" y="140" width="14" height="50" rx="3"/><rect x="230" y="156" width="14" height="34" rx="3"/></g></svg>
+      <div class="tags"><span class="t1">Hasta −40 %</span><span class="t2">Promoción</span><span class="t3">Destacado</span></div>
+      <span class="heart"><svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg></span>
+      <h3>Dos gin tonics y entrada</h3>
+    </div>
+    <div class="cb">
+      <small>Copas · Tu local · Gràcia · a 6 min a pie</small>
+      <div class="inc"><span>2 copas</span><span>Entrada</span><span>DJ</span></div>
+      <div class="pr"><div><small style="display:block">Para 2 desde</small><b>18 €</b><s>30 €</s></div><em>Acaba en 1 día</em></div>
+      <span class="btn">Lo quiero</span>
+    </div>
+  </figure>
+</div></div>
+<p class="w small" style="margin-top:-36px;margin-bottom:24px">Tarjeta de ejemplo con datos inventados, tal como se ve en la app.</p>
+
+<section><div class="w">
+  <h2>Cómo funciona</h2>
+  <div class="steps">
+    <div><b>1</b><h3>Publicas tu chollo</h3><p>Desde tu panel FOCO o pidiéndoselo a la redacción: título, precio, precio normal, qué incluye, para cuántas personas, fechas y foto.</p></div>
+    <div><b>2</b><h3>Sale en la app</h3><p>En la pestaña Chollos, en el mapa y en «Acaban pronto» cuando le quedan menos de dos días. Siempre marcado como promoción.</p></div>
+    <div><b>3</b><h3>Ves los resultados</h3><p>Cada semana: cuánta gente ha visto tu ficha, la ha guardado, ha pulsado «Cómo llegar» y «Lo quiero».</p></div>
+  </div>
+</div></section>
+
+<section><div class="w">
+  <h2>Tarifas de lanzamiento</h2>
+  <div class="plans">
+    <div class="plan"><h3>Básico</h3><div class="price">Gratis</div><ul><li>Tu chollo en la pestaña Chollos y en el mapa</li><li>Con descuento, qué incluye y distancia a pie</li><li>Lo publicas tú desde tu panel</li><li>Recuento de clics en «Lo quiero»</li></ul></div>
+    <div class="plan top"><h3>Destacado</h3><div class="price">25 € <small>/ semana</small></div><ul><li>Todo lo del Básico</li><li>Sale el primero en Chollos, con la etiqueta «Destacado»</li><li>Un mensaje en la cinta de la portada de la app</li><li>Informe semanal completo</li></ul></div>
+    <div class="plan"><h3>Noche FOCO</h3><div class="price">79 € <small>/ mes</small></div><ul><li>Destacado las 4 semanas</li><li>Tu propio pin en el mapa</li><li>Un anuncio nativo en la app</li><li>Informe semanal completo</li></ul></div>
+    <div class="plan"><h3>Por resultados</h3><div class="price">0,50 € <small>/ clic</small></div><ul><li>Pagas solo cuando alguien pulsa «Lo quiero»</li><li>Tú pones el tope del mes</li><li>Sale como Destacado mientras no llegues al tope</li></ul></div>
+  </div>
+  <p class="note"><b>Precios propuestos, por confirmar.</b> Son una base de lanzamiento para empezar a vender. Ajústalos antes de enseñar la hoja.</p>
+</div></section>
+
+<section><div class="w grid2">
+  <div>
+    <h2>Lo que recibes cada semana</h2>
+    <ul class="data"><li>Fichas de tu local vistas</li><li>Veces que han guardado tu local</li><li>Clics en «Cómo llegar» y en llamar</li><li>Clics en tu chollo y códigos de descuento usados</li></ul>
+    <p class="small">Son los datos que la app ya cuenta para cada local. No vendemos cifras de audiencia que todavía no tenemos.</p>
+  </div>
+  <div>
+    <h2>Las reglas</h2>
+    <ul class="data"><li>Todo chollo va marcado como promoción.</li><li>El precio es real. El precio tachado es el que cobras normalmente.</li><li>FOCO no cobra nada al lector.</li><li>No publicamos valoraciones inventadas.</li></ul>
+  </div>
+</div></section>
+
+<footer><div class="w">
+  <h2>¿Hablamos?</h2>
+  <p>Escribe por WhatsApp al 615 78 20 87 o desde la app: «Anúnciate en FOCO».</p>
+  <a class="cta" href="https://wa.me/34615782087?text=Hola%2C%20quiero%20publicar%20un%20chollo%20en%20FOCO">Escribir por WhatsApp</a>
+  <p class="small" style="margin-top:18px">FOCO Barcelona · una publicación de Media Show BCN · mediashowbcn.com</p>
+</div></footer>
+</body>
+</html>
