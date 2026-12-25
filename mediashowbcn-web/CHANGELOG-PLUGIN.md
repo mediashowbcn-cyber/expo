@@ -1,6 +1,6 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
-## 7.45.1 (2026-12-25) — PREPARADO, SIN SUBIR
+## 7.45.1 (2026-12-25) — SUBIDO
 - Escaparate de la tienda adaptado al tema oscuro de la web: categorías, filtros, título y textos con el color del tema; categoría activa en naranja.
 - Aforo con «Aforo mínimo» del producto: «Desde 200 personas» (antes salía «Más de 199 personas»).
 - Los packs se ordenan por precio al cargar la página (en el móvil salían desordenados).
