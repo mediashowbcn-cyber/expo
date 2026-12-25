@@ -1,5 +1,13 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.45.0 (2026-12-25) — PREPARADO, SIN SUBIR
+- Tienda al estilo de los buscadores de ofertas (`includes/tienda.php`, nuevo):
+  - Escaparate «Elige tu pack» arriba de /tienda/ (solo en la primera página, sin búsqueda ni orden): tarjeta con foto, nombre sobre la foto, aforo («Hasta 120 personas»), para quién, etiquetas de qué incluye (5 y «+N más»), precio y «Ver el pack».
+  - Filtro por número de invitados (marca «El que te encaja», el más barato que cabe) y orden por precio o por invitados.
+  - Accesos por categoría con su número de productos (Todo, Packs, Extras, Equipos) en la tienda y en cada categoría.
+  - Las tarjetas de packs del catálogo muestran también el aforo y 3 etiquetas.
+  - Datos: los campos de aforo del producto y los nuevos «Para quién» y «Qué incluye»; si están vacíos, la descripción corta («Para …: lista. Hasta N personas.»).
+
 ## 7.44.1 (2026-12-22) — SUBIDO
 - Arregla el error fatal en el carrito de un cliente con cuenta sin créditos: `get_user_meta()` devolvía '' y `(array) ''` daba una entrada que no era un crédito. Nueva `msb_creditos()` que solo devuelve créditos (`includes/acceso.php`).
 
