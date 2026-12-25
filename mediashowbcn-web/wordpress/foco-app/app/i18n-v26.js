@@ -61,3 +61,9 @@ const V = { ca: ['Fins a', 'Destacat', 'Desar ganga', 'Per a', 'des de', 'Des de
   it: ['Fino a', 'In evidenza', 'Salva offerta', 'Per', 'da', 'Da', 'a piedi', 'Ordina', 'Prezzo', 'Consigliati', 'Più economici', 'Sconto maggiore', 'Più vicini', 'Finiscono prima', 'Qualsiasi prezzo', 'Fino a 15 €', 'Fino a 30 €', 'Fino a 50 €', 'A 15 min a piedi', 'Salvati', 'Vedi sulla mappa', 'Finiscono presto', 'Nessuna offerta corrisponde a questi filtri.', 'Togli un filtro o guarda tutte le offerte.', 'Offerta salvata', 'Tolta dai salvati', 'Attiva la posizione per vedere cosa hai vicino'] };
 for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) }
 })();
+
+/* FOCO v27.3 · Hoy, tarjetas de relleno */
+(() => { const I = window.FOCO_I18N = window.FOCO_I18N || { ca: {}, en: {} };
+const K = ['Plan FOCO', 'En la revista'];
+const V = { ca: ['Pla FOCO', 'A la revista'], en: ['FOCO plan', 'In the magazine'], fr: ['Sortie FOCO', 'Dans le magazine'], it: ['Piano FOCO', 'Nella rivista'] };
+for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) } })();
