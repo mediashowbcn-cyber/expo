@@ -2,6 +2,13 @@
 
 Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
 
+## 28.1.1 (2026-12-25) — PREPARADA, SIN SUBIR
+Solo cambia `includes/foco-v28-entradas.php`. La app (JS, CSS, sw.js) no cambia.
+- Límite de 8 intentos cada 15 minutos por IP: si REMOTE_ADDR es una IP interna del alojamiento, se usa la última IP de X-Forwarded-For. Si no, REMOTE_ADDR (no se puede falsear).
+- Máximo 3 pedidos gratis por correo y evento (los cancelados no cuentan). El correo se guarda en minúsculas.
+- `foco28e_db` solo se guarda si `SHOW TABLES` confirma la tabla `wp_foco_entradas`; si falla, se reintenta en la siguiente visita.
+- Bloqueo por pedido en `foco28e_emitir` (add_option atómico, caduca a los 60 s) para no emitir entradas dos veces.
+
 ## Instalar
 Plugins › Añadir nuevo › Subir plugin › `foco-app-26.0.1.zip` › «Reemplazar la versión actual».
 

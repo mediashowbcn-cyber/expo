@@ -35,7 +35,7 @@ add_action('init', function () {
     KEY order_id (order_id),
     KEY product_id (product_id)
   ) " . $wpdb->get_charset_collate() . ';');
-  update_option('foco28e_db', FOCO28E_DB, false);
+  if ($wpdb->get_var($wpdb->prepare('SHOW TABLES LIKE %s', foco28e_tabla())) === foco28e_tabla()) update_option('foco28e_db', FOCO28E_DB, false);
 }, -2);
 
 /* ---------- producto: campos de la entrada ---------- */
@@ -80,6 +80,12 @@ function foco28e_emitir($order) {
   global $wpdb;
   $order = is_object($order) ? $order : (function_exists('wc_get_order') ? wc_get_order($order) : null);
   if (!$order || !in_array($order->get_status(), ['processing', 'completed'], true)) return;
+  // add_option es atómico: dos peticiones a la vez con el mismo pedido no emiten dos veces
+  $lock = 'foco28e_lock_' . $order->get_id();
+  if (!add_option($lock, time(), '', 'no')) {
+    if (time() - (int) get_option($lock) < 60) return;
+    update_option($lock, time(), false);
+  }
   $nombre = trim($order->get_billing_first_name() . ' ' . mb_substr((string) $order->get_billing_last_name(), 0, 1) . ($order->get_billing_last_name() ? '.' : ''));
   foreach ($order->get_items() as $item_id => $item) {
     if (!is_a($item, 'WC_Order_Item_Product')) continue;
@@ -98,6 +104,7 @@ function foco28e_emitir($order) {
   }
   // si un pedido anulado se reactiva, las entradas vuelven a valer
   $wpdb->query($wpdb->prepare('UPDATE ' . foco28e_tabla() . " SET estado = 'valida' WHERE order_id = %d AND estado = 'anulada'", $order->get_id())); // phpcs:ignore WordPress.DB
+  delete_option($lock);
 }
 add_action('woocommerce_order_status_processing', 'foco28e_emitir', 5);
 add_action('woocommerce_order_status_completed', 'foco28e_emitir', 5);
@@ -271,13 +278,12 @@ function foco28e_comprar(WP_REST_Request $req) {
   $err = function ($m, $s = 400) { return new WP_Error('foco28e', $m, ['status' => $s]); };
   if (!function_exists('wc_create_order')) return $err('La venta de entradas no está disponible ahora mismo.', 503);
   if ((string) $req->get_param('web') !== '') return $err('No se ha podido completar la compra.'); // campo trampa para bots
-  $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
-  $lk = 'foco28e_c_' . md5($ip); $n = (int) get_transient($lk);
+  $lk = 'foco28e_c_' . md5(foco28e_ip()); $n = (int) get_transient($lk);
   if ($n >= 8) return $err('Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.', 429);
   set_transient($lk, $n + 1, 15 * MINUTE_IN_SECONDS);
 
   $pid = absint($req->get_param('p')); $tid = absint($req->get_param('tipo')) ?: $pid; $qty = absint($req->get_param('n'));
-  $nombre = trim(sanitize_text_field((string) $req->get_param('nombre'))); $email = sanitize_email((string) $req->get_param('email'));
+  $nombre = trim(sanitize_text_field((string) $req->get_param('nombre'))); $email = strtolower(sanitize_email((string) $req->get_param('email')));
   if (!$pid || !foco28e_es_entrada($pid) || get_post_status($pid) !== 'publish') return $err('Esta entrada ya no está a la venta.', 404);
   if ($qty < 1 || $qty > 10) return $err('Elige entre 1 y 10 entradas.');
   if (mb_strlen($nombre) < 2) return $err('Escribe tu nombre, para que salga en la entrada.');
@@ -290,6 +296,7 @@ function foco28e_comprar(WP_REST_Request $req) {
   if (!$prod->is_purchasable() || !$prod->is_in_stock()) return $err('Este tipo de entrada está agotado.', 409);
   $q = foco28e_quedan($prod);
   if ($q !== null && $q < $qty) return $err(sprintf('Solo quedan %d entradas de este tipo.', $q), 409);
+  if ((float) $prod->get_price() <= 0 && foco28e_gratis_de($email, $pid) >= FOCO28E_GRATIS_MAX) return $err(sprintf('Con este correo ya has pedido entradas gratis para este evento %d veces, que es el máximo. Si necesitas más, escríbenos por WhatsApp al 615 78 20 87.', FOCO28E_GRATIS_MAX), 409);
 
   $partes = preg_split('/\s+/', $nombre, 2);
   $order = wc_create_order(['created_via' => 'foco']);
@@ -320,3 +327,27 @@ add_filter('msb_tienda_publica', function ($abierta) {
   $key = isset($_GET['key']) ? wc_clean(wp_unslash($_GET['key'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
   return $o && $o->get_meta('_foco_compra') === '1' && $key && hash_equals($o->get_order_key(), $key);
 });
+
+/* IP del comprador. Solo se mira X-Forwarded-For si REMOTE_ADDR es una IP interna (un proxy del propio alojamiento); si no, se podría falsear. */
+function foco28e_ip() {
+  $ip = isset($_SERVER['REMOTE_ADDR']) ? trim(sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR']))) : '';
+  if ($ip && !filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) && !empty($_SERVER['HTTP_X_FORWARDED_FOR'])) {
+    $xff = array_map('trim', explode(',', sanitize_text_field(wp_unslash($_SERVER['HTTP_X_FORWARDED_FOR']))));
+    $ult = end($xff);
+    if (filter_var($ult, FILTER_VALIDATE_IP)) return $ult;
+  }
+  return $ip;
+}
+
+/* Pedidos gratis de la app con este correo para este evento que siguen en pie. */
+const FOCO28E_GRATIS_MAX = 3;
+function foco28e_gratis_de($email, $pid) {
+  $n = 0;
+  foreach ((array) wc_get_orders(['billing_email' => $email, 'status' => ['processing', 'completed', 'on-hold'], 'limit' => 50]) as $o) {
+    if ($o->get_meta('_foco_compra') !== '1' || (float) $o->get_total() > 0) continue;
+    foreach ($o->get_items() as $it) {
+      if (is_a($it, 'WC_Order_Item_Product') && (int) $it->get_product_id() === (int) $pid) { $n++; break; }
+    }
+  }
+  return $n;
+}

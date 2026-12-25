@@ -1,6 +1,6 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
-## 7.46.0 (2026-12-25) — PREPARADO, SIN SUBIR
+## 7.46.0 (2026-12-25) — SUBIDO
 - Web de FOCO para el lector en /revista/ (`templates/revista-lector.php`, nuevo), con la imagen de la revista y sin la cabecera de Media Show:
   - /revista/: portada del Nº 01, los 9 artículos, lo último de FOCO, Entradas FOCO (si hay), la agenda de esta semana (Open Data BCN) y acceso a la app.
   - /revista/articulos/{id}/: una página indexable por artículo, con título, entradilla, foto, texto, schema Article y «Sigue leyendo». Un id que no existe vuelve a /revista/#articulos.
