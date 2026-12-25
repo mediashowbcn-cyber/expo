@@ -2,6 +2,10 @@
 
 Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
 
+## 28.2.1 (2026-12-26) — SUBIDA
+- Corrige `foco28e_quedan()`: llamaba a `managed_stock()`, que no existe en WC_Product (es `managing_stock()`). Con 28.1.0–28.2.0, en cuanto había una entrada publicada, /wp-json/foco/v28/entradas y /revista/ daban error 500. Pasó unos minutos tras subir 28.2.0; la prueba local no lo vio porque el simulacro definía el método mal escrito.
+- 28.2.0 también SUBIDA: los 5 eventos de prueba existen (productos 364–368).
+
 ## 28.2.0 (2026-12-25)
 - `includes/foco-v28-prueba.php` (nuevo): crea una sola vez 5 entradas de prueba marcadas «PRUEBA», ocultas en la tienda y visibles en /revista/app/#entradas. Tres son gratis, una cuesta 12 € y otra tiene dos tipos (General 15 €, Anticipada 10 €). Lugar «Lugar de prueba (no es un evento real)».
 - Aviso en el escritorio con el botón «Borrar eventos de prueba» (permiso manage_woocommerce y nonce). Al borrarlos no se vuelven a crear (opción `foco28p_creados`).

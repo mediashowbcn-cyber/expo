@@ -242,7 +242,7 @@ add_action('woocommerce_admin_order_data_after_shipping_address', function ($ord
    ===================================================================== */
 function foco28e_hoy() { return current_time('Y-m-d'); }
 function foco28e_euros($v) { $v = (float) $v; return (floor($v) == $v ? number_format($v, 0, ',', '.') : number_format($v, 2, ',', '.')) . ' €'; }
-function foco28e_quedan($p) { return $p->managed_stock() ? max(0, (int) $p->get_stock_quantity()) : null; }
+function foco28e_quedan($p) { return $p->managing_stock() ? max(0, (int) $p->get_stock_quantity()) : null; }
 
 function foco28e_publicas() {
   if (!function_exists('wc_get_products')) return [];
