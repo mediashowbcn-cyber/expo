@@ -1,5 +1,15 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.46.0 (2026-12-25) — PREPARADO, SIN SUBIR
+- Web de FOCO para el lector en /revista/ (`templates/revista-lector.php`, nuevo), con la imagen de la revista y sin la cabecera de Media Show:
+  - /revista/: portada del Nº 01, los 9 artículos, lo último de FOCO, Entradas FOCO (si hay), la agenda de esta semana (Open Data BCN) y acceso a la app.
+  - /revista/articulos/{id}/: una página indexable por artículo, con título, entradilla, foto, texto, schema Article y «Sigue leyendo». Un id que no existe vuelve a /revista/#articulos.
+  - /revista/numeros/: las 48 páginas del Nº 01 con visor a pantalla completa (flechas, teclado y deslizar). Cada página tiene su enlace (#p12).
+  - /revista/donde/: aviso de que la lista de puntos FOCO se publica antes del 3 de febrero y botón «Ser punto FOCO».
+  - /revista/anunciate/: la página para anunciantes de antes, sin cambios de contenido. Su logo lleva a /revista/.
+  - /revista/sitemap.xml, añadido al índice de Yoast.
+- Los textos salen de FOCO › Redacción (plugin «FOCO · App»). /revista/app/ y ?privacidad=1 no cambian.
+
 ## 7.45.2 (2026-12-25) — SUBIDO
 - La puerta de la tienda («entra o regístrate») admite el filtro `msb_tienda_publica`. FOCO lo usa para que la página de pago y la de «pedido recibido» de una entrada comprada en la app FOCO se abran sin la cuenta de Media Show. El resto de la tienda sigue pidiendo la cuenta.
 

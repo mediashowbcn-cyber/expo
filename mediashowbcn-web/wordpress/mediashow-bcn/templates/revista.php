@@ -4,8 +4,8 @@
  */
 defined( 'ABSPATH' ) || exit;
 $b    = MSB_URL . 'assets/foco/';
-$u    = get_permalink();
-$priv = add_query_arg( 'privacidad', '1', $u );
+$u    = home_url( '/revista/anunciate/' );
+$priv = add_query_arg( 'privacidad', '1', home_url( '/revista/' ) );
 $app  = home_url( '/revista/app/' );
 $vid  = home_url( '/revista/app/vid/' ); // el vídeo está en el plugin «FOCO · Recursos de la app»
 $adc  = msb_opt( 'adsense_client' );
@@ -197,7 +197,7 @@ dialog button{position:fixed;top:calc(12px + env(safe-area-inset-top));right:12p
 </style>
 </head>
 <body>
-<header><div class="wrap"><a href="#inicio" style="text-decoration:none"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span></a>
+<header><div class="wrap"><a href="<?php echo esc_url( home_url( '/revista/' ) ); ?>" style="text-decoration:none" aria-label="FOCO, la revista"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span></a>
 <nav aria-label="Secciones"><a href="#revista">La revista</a><a href="#datos">Datos</a><a href="#formatos">Formatos y precios</a><a href="#como">Cómo publicar</a><a href="#calendario">Calendario</a><a href="<?php echo esc_url( $app ); ?>">App FOCO</a><a href="<?php echo esc_url( home_url( '/' ) ); ?>">Media Show BCN</a></nav>
 <a class="btn p" href="#contacto">Anúnciate</a></div></header>
 

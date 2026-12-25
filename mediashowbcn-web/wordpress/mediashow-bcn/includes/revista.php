@@ -41,9 +41,124 @@ add_filter(
 		if ( ! msb_es_revista() ) {
 			return $template;
 		}
-		return MSB_DIR . ( isset( $_GET['privacidad'] ) ? 'templates/revista-privacidad.php' : 'templates/revista.php' ); // phpcs:ignore WordPress.Security.NonceVerification
+		if ( isset( $_GET['privacidad'] ) ) { // phpcs:ignore WordPress.Security.NonceVerification
+			return MSB_DIR . 'templates/revista-privacidad.php';
+		}
+		$GLOBALS['msb_rv'] = array( 'vista' => 'inicio' );
+		return MSB_DIR . 'templates/revista-lector.php';
 	},
 	102
+);
+
+/*
+ * Web de la revista para el lector (7.46): /revista/ es la portada; /revista/articulos/{id}/, /revista/numeros/,
+ * /revista/donde/ y /revista/anunciate/ (la página para anunciantes de antes) se pintan aquí sin páginas de WordPress.
+ * /revista/app/ es de «FOCO · App» y no se toca.
+ */
+add_action(
+	'template_redirect',
+	function () {
+		$path = (string) wp_parse_url( isset( $_SERVER['REQUEST_URI'] ) ? wp_unslash( $_SERVER['REQUEST_URI'] ) : '', PHP_URL_PATH ); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+		$base = trailingslashit( (string) wp_parse_url( home_url( '/' ), PHP_URL_PATH ) ) . 'revista/';
+		if ( 0 !== strpos( $path, $base ) ) {
+			return;
+		}
+		$rest = trim( substr( $path, strlen( $base ) ), '/' );
+		$v    = null;
+		if ( 'anunciate' === $rest ) {
+			status_header( 200 );
+			include MSB_DIR . 'templates/revista.php';
+			exit;
+		} elseif ( 'numeros' === $rest || 'donde' === $rest ) {
+			$v = array( 'vista' => $rest );
+		} elseif ( 'sitemap.xml' === $rest ) {
+			msb_rv_sitemap();
+			exit;
+		} elseif ( preg_match( '#^articulos/([a-z0-9-]{1,80})$#', $rest, $m ) ) {
+			$a = msb_rv_articulo( $m[1] );
+			if ( ! $a ) {
+				wp_safe_redirect( home_url( '/revista/#articulos' ), 302 );
+				exit;
+			}
+			$v = array( 'vista' => 'articulo', 'a' => $a );
+		}
+		if ( ! $v ) {
+			return;
+		}
+		$GLOBALS['msb_rv'] = $v;
+		status_header( 200 );
+		include MSB_DIR . 'templates/revista-lector.php';
+		exit;
+	},
+	0
+);
+
+/* Datos de la revista: salen de «FOCO · App» (lo que se edita en FOCO › Redacción). Sin ese plugin, listas vacías. */
+function msb_rv_datos( $nombre ) {
+	return function_exists( 'foco25_json' ) ? array_values( array_filter( (array) foco25_json( $nombre ), 'is_array' ) ) : array();
+}
+function msb_rv_articulo( $id ) {
+	foreach ( msb_rv_datos( 'articulos' ) as $a ) {
+		if ( isset( $a['id'] ) && (string) $a['id'] === $id ) {
+			return $a;
+		}
+	}
+	return null;
+}
+function msb_rv_img( $img, $w = 1280 ) {
+	$img = (string) $img;
+	if ( preg_match( '#^https://#', $img ) ) {
+		return $img;
+	}
+	if ( preg_match( '#^img/([a-z0-9-]+)-\d+\.webp$#', $img, $m ) ) {
+		$img = $m[1];
+	}
+	return preg_match( '#^[a-z0-9-]+$#', $img ) ? MSB_URL . 'assets/foco/img/' . $img . '-' . ( 720 === $w ? 720 : 1280 ) . '.webp' : MSB_URL . 'assets/foco/img/og.jpg';
+}
+function msb_rv_agenda( $dias = 7, $max = 6 ) {
+	if ( ! defined( 'FOCO26C_OPT' ) ) {
+		return array();
+	}
+	$a   = get_option( FOCO26C_OPT, array() );
+	$hoy = current_time( 'Y-m-d' );
+	$fin = gmdate( 'Y-m-d', strtotime( $hoy . ' +' . (int) $dias . ' days' ) );
+	$it  = array_values(
+		array_filter(
+			(array) ( $a['items'] ?? array() ),
+			function ( $i ) use ( $hoy, $fin ) {
+				return is_array( $i ) && ! empty( $i['t'] ) && ( $i['f'] ?? '' ) >= $hoy && ( $i['f'] ?? '' ) <= $fin;
+			}
+		)
+	);
+	usort(
+		$it,
+		function ( $x, $y ) {
+			return strcmp( ( $x['f'] ?? '' ) . ( $x['h'] ?? '' ), ( $y['f'] ?? '' ) . ( $y['h'] ?? '' ) );
+		}
+	);
+	return array_slice( $it, 0, $max );
+}
+function msb_rv_sitemap() {
+	status_header( 200 );
+	header( 'Content-Type: application/xml; charset=utf-8' );
+	header( 'X-Robots-Tag: noindex' );
+	$u = array( '/revista/', '/revista/numeros/', '/revista/donde/', '/revista/anunciate/' );
+	foreach ( msb_rv_datos( 'articulos' ) as $a ) {
+		if ( ! empty( $a['id'] ) && preg_match( '/^[a-z0-9-]{1,80}$/', (string) $a['id'] ) ) {
+			$u[] = '/revista/articulos/' . $a['id'] . '/';
+		}
+	}
+	echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n" . '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">' . "\n";
+	foreach ( $u as $x ) {
+		echo '<url><loc>' . esc_url( home_url( $x ) ) . '</loc></url>' . "\n";
+	}
+	echo '</urlset>';
+}
+add_filter(
+	'wpseo_sitemap_index',
+	function ( $xml ) {
+		return $xml . '<sitemap><loc>' . esc_url( home_url( '/revista/sitemap.xml' ) ) . '</loc><lastmod>' . esc_html( gmdate( 'c' ) ) . '</lastmod></sitemap>' . "\n";
+	}
 );
 
 add_action( 'wp_ajax_nopriv_msb_foco', 'msb_ajax_foco' );
