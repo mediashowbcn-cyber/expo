@@ -99,3 +99,9 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
   - Cada tarjeta lleva foto y abre la ficha. Los eventos van siempre delante.
 - Traducido a ca/en/fr/it. app.js?v=27.3.0, i18n-v26.js?v=27.3, v27.css?v=27.3.0, sw foco-app-v27.3.0. El zip incluye el APK.
 - Sustituye a la rama claude/foco-27.2.0 (0d19b5c2), que queda descartada.
+
+## 27.4.0 (sobre 27.3.0)
+- Chollos: botón «Quitar filtros» cuando ningún chollo cumple los filtros. Vuelve a Todo, sin precio máximo, sin «A 15 min» ni «Guardados», y orden Recomendados.
+- 5 chollos «De la casa» que salen solos de productos reales de la tienda (Starter, DJ profesional, 4 barras LED, Humo/fuego frío, Render 3D), con precio y foto en vivo. Si el producto deja de publicarse, el chollo desaparece. Un chollo del panel con id casa-<producto> lo sustituye.
+- En «Recomendados», los chollos de la casa van después de los de locales.
+- app.js?v=27.4.0, i18n-v26.js?v=27.4, v27.css?v=27.4.0, sw foco-app-v27.4.0. El zip incluye el APK.

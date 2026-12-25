@@ -144,6 +144,7 @@ add_filter('rest_request_after_callbacks', function ($res, $handler, $req) {
   if ($req->get_route() !== '/foco/v25/config' || is_wp_error($res)) return $res;
   $r = rest_ensure_response($res); $d = $r->get_data(); $hoy = current_time('Y-m-d');
   $d['chollos'] = array_values(array_filter((array) get_option('foco_v26_chollos', []), function ($c) use ($hoy) { return empty($c['hasta']) || $c['hasta'] >= $hoy; }));
+  $d['chollos'] = array_merge($d['chollos'], foco27_chollos_casa(array_column($d['chollos'], 'id')));
   $act = function ($x) use ($hoy) { return (empty($x['desde']) || $x['desde'] <= $hoy) && (empty($x['hasta']) || $x['hasta'] >= $hoy); };
   $d['cinta'] = array_values(array_filter((array) get_option('foco_v26_cinta', []), $act));
   $d['cinta_eventos'] = foco26_cinta_eventos();
@@ -178,3 +179,32 @@ add_action('admin_bar_menu', function ($bar) {
   if (!current_user_can(FOCO26_CAP)) return;
   $bar->add_node(['id' => 'foco26', 'title' => 'FOCO · Redacción', 'href' => admin_url('admin.php?page=foco-redaccion')]);
 }, 80);
+
+/* ---------- chollos «De la casa»: productos reales de la tienda de Media Show BCN, con su precio y su foto en vivo ----------
+   Si el producto deja de publicarse o pierde el precio, el chollo desaparece. Un chollo del panel con el mismo id lo sustituye. */
+function foco27_chollos_casa($ya) {
+  if (!function_exists('wc_get_product')) return [];
+  $L = [
+    24 => ['t' => 'Sonido para tu fiesta: pack Starter', 'tipo' => 'privada', 'inc' => '2 altavoces, Consola, 1 micrófono, Cabina DJ', 'nota' => 'Hasta 60 personas.'],
+    37 => ['t' => 'DJ profesional para tu fiesta', 'tipo' => 'musica', 'inc' => 'DJ, Equipo propio, Selección musical'],
+    34 => ['t' => 'Luces de pista: 4 barras LED', 'tipo' => 'privada', 'inc' => '4 barras LED'],
+    43 => ['t' => 'Humo o fuego frío para tu fiesta', 'tipo' => 'privada', 'inc' => 'Máquina de humo o fuego frío'],
+    59 => ['t' => 'Tu evento en 3D antes de montarlo', 'tipo' => 'experiencia', 'inc' => 'Imagen 4K, Vídeo'],
+  ];
+  $out = [];
+  foreach ($L as $pid => $x) {
+    $id = 'casa-' . $pid;
+    if (in_array($id, (array) $ya, true)) continue;
+    $p = wc_get_product($pid);
+    if (!$p || $p->get_status() !== 'publish' || (float) $p->get_price() <= 0) continue;
+    $pr = (float) $p->get_price(); $reg = (float) $p->get_regular_price();
+    $fmt = function ($v) { return (floor($v) == $v ? number_format($v, 0, ',', '.') : number_format($v, 2, ',', '.')) . ' €'; };
+    $c = ['id' => $id, 't' => $x['t'], 'd' => wp_strip_all_tags($p->get_short_description()), 'tipo' => $x['tipo'], 'precio' => $fmt($pr), 'de' => 'Media Show BCN', 'inc' => $x['inc'], 'u' => get_permalink($pid), 'siempre' => true];
+    if ($reg > $pr) $c['antes'] = $fmt($reg);
+    if (!empty($x['nota'])) $c['nota'] = $x['nota'];
+    $img = $p->get_image_id() ? wp_get_attachment_image_url($p->get_image_id(), 'medium_large') : '';
+    if ($img) $c['img'] = $img;
+    $out[] = $c;
+  }
+  return $out;
+}

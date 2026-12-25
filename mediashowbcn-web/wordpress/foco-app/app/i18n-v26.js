@@ -67,3 +67,10 @@ for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!
 const K = ['Plan FOCO', 'En la revista'];
 const V = { ca: ['Pla FOCO', 'A la revista'], en: ['FOCO plan', 'In the magazine'], fr: ['Sortie FOCO', 'Dans le magazine'], it: ['Piano FOCO', 'Nella rivista'] };
 for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) } })();
+/* FOCO v27.4 · Chollos */
+(() => {
+const I = window.FOCO_I18N = window.FOCO_I18N || { ca: {}, en: {} };
+const K = ['Quitar filtros'];
+const V = { ca: ['Treure filtres'], en: ['Clear filters'], fr: ['Effacer les filtres'], it: ['Togli i filtri'] };
+for (const k of Object.keys(V)) { I[k] = I[k] || {}; K.forEach((s, i) => { if (!I[k][s]) I[k][s] = V[k][i] }) }
+})();

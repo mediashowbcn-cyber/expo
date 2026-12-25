@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '27.3.0';
+const V26 = '27.4.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -3001,7 +3001,7 @@ chCard = (c, me) => {
   const quien = [tipo, c.loc ? c.loc.n : c.de, c.loc?.b].filter(Boolean).map(esc).join(' · ');
   return `<article class="chc ch27${c.dest ? ' dest' : ''}" data-chk="${esc(k)}">
     <div class="chi"><img src="${esc(chImg(c))}" alt="" loading="lazy">
-      <div class="ch27t">${d ? `<span class="ch27d">${T('Hasta')} −${d} %</span>` : ''}<span class="tag adt">${esc(c.src === 'casa' ? T('De la casa') : T('Promoción'))}</span>${c.dest ? `<span class="ch27s">${T('Destacado')}</span>` : ''}${c.hoy ? `<span class="tag hoy">${T('Esta noche')}</span>` : ''}</div>
+      <div class="ch27t">${d ? `<span class="ch27d">${T('Hasta')} −${d} %</span>` : ''}<span class="tag adt">${esc(c.src === 'casa' || c.de === 'Media Show BCN' ? T('De la casa') : T('Promoción'))}</span>${c.dest ? `<span class="ch27s">${T('Destacado')}</span>` : ''}${c.hoy ? `<span class="tag hoy">${T('Esta noche')}</span>` : ''}</div>
       <button type="button" class="ch27f" data-chg="${esc(k)}" aria-pressed="${chGuard.has(k)}" aria-label="${esc(T('Guardar chollo'))}">${heart27}</button>
       <h4>${esc(T(c.t))}</h4></div>
     <div class="chb"><small class="chk">${quien}${w ? ` · ${T('a')} ${w} min ${T('a pie')}` : ''}</small>
@@ -3026,10 +3026,10 @@ function chollos272() {
   pr.hidden = !pronto.length;
   pr.innerHTML = pronto.length ? `<h2 class="sh" id="ch27prt">${T('Acaban pronto')}</h2><div class="ch27pl">${pronto.map(c => `<button type="button" class="ch27pc" data-ch27go="${esc(key27(c))}"><img src="${esc(chImg(c))}" alt="" loading="lazy"><span><em>${esc(quedan(c))}</em><b>${esc(T(c.t))}</b>${c.precio ? `<small>${esc(c.precio)}${dto27(c) ? ` · −${dto27(c)} %` : ''}</small>` : ''}</span></button>`).join('')}</div>` : '';
   const list = base.filter(c => !chTipo || c.tipo === chTipo), wk = c => me && c.loc?.lat ? walk(me, c.loc) : 1e9, eu = c => isNaN(euros(c.precio)) ? 1e9 : euros(c.precio);
-  const ord = { rec: (a, b) => (!!b.dest - !!a.dest) || (b.hoy - a.hoy) || (wk(a) - wk(b)) || ((a.src === 'casa') - (b.src === 'casa')), barato: (a, b) => eu(a) - eu(b), dto: (a, b) => dto27(b) - dto27(a), cerca: (a, b) => wk(a) - wk(b), fin: (a, b) => fin27(a) - fin27(b) };
+  const ord = { rec: (a, b) => (!!b.dest - !!a.dest) || (b.hoy - a.hoy) || ((a.src === 'casa' || a.de === 'Media Show BCN') - (b.src === 'casa' || b.de === 'Media Show BCN')) || (wk(a) - wk(b)), barato: (a, b) => eu(a) - eu(b), dto: (a, b) => dto27(b) - dto27(a), cerca: (a, b) => wk(a) - wk(b), fin: (a, b) => fin27(a) - fin27(b) };
   list.sort(ord[chOrd] || ord.rec);
   $('#ch-list').innerHTML = list.length ? list.map(c => chCard(c, me)).join('')
-    : `<div class="empty25"><p>${T('Ningún chollo cumple estos filtros.')}</p><p>${T('Quita algún filtro o mira todos los chollos.')}</p></div>`;
+    : `<div class="empty25"><p>${T('Ningún chollo cumple estos filtros.')}</p><p>${T('Quita algún filtro o mira todos los chollos.')}</p><button type="button" class="btn" id="ch27reset">${T('Quitar filtros')}</button></div>`;
   if (LANG !== 'es') trNode($('#v-chollos'));
 }
 {
@@ -3045,6 +3045,7 @@ function chollos272() {
     if (g) { const k = g.dataset.chg; chGuard.has(k) ? chGuard.delete(k) : chGuard.add(k); store.set('foco.chguard', [...chGuard]); toast(T(chGuard.has(k) ? 'Chollo guardado' : 'Quitado de guardados')); if (!chGuard.size) chSolo = false; chollos272(); return }
     if (e.target.closest('#ch27cerca')) { if (!me27()) { toast(T('Activa la ubicación para ver lo que tienes cerca')); whereAmI().then(m => { if (m) { chCerca = true; chollos272() } }); return } chCerca = !chCerca; chollos272(); return }
     if (e.target.closest('#ch27solo')) { chSolo = !chSolo; chollos272(); return }
+    if (e.target.closest('#ch27reset')) { chTipo = ''; chWhen = 'todo'; chMax = 0; chCerca = false; chSolo = false; chOrd = 'rec'; renderChollos(); return }
     if (e.target.closest('#ch27mapa')) { lay26.chollos = true; store.set('foco.capas26', lay26); location.hash = 'mapa'; return }
     const go = e.target.closest('[data-ch27go]');
     if (go) { chTipo = ''; chMax = 0; chCerca = false; chSolo = false; chollos272(); const a = $(`[data-chk="${CSS.escape(go.dataset.ch27go)}"]`); a?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); a?.classList.add('ch27fx'); setTimeout(() => a?.classList.remove('ch27fx'), 1600) }
