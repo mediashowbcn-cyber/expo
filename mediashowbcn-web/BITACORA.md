@@ -30,3 +30,4 @@ Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 - 2026-12-17 · Claude · 7.39.0 · SUBIDO: app v10, mapa por trozos (PMTiles) · —
 - PENDIENTE DE FÉLIX: reenviar sitemap en Search Console, slot de AdSense, pago IONOS antes del 22/12, datos del render 3D
 - 2026-12-25 · foco-app 27.4.0 SUBIDA (sha256 3f3d6324…929e). En producción: 5 chollos de la casa en /foco/v25/config con foto, app.js?v=27.4.0, «Quitar filtros» probado (vuelve a 6 chollos), sin errores JS.
+- 2026-12-25 · foco-app 27.5.0 SUBIDA (sha256 640bf132…7024, preparada por la otra sesión y revisada aquí). En producción: /revista/app/ficha/l/razzmatazz/ 200 con h1 «Razzmatazz», canonical propio y schema LocalBusiness; ficha de plan y de noticia 200; id desconocido 302 a la app; foco-sitemap.xml 200 con 183 URLs y enlazado en sitemap_index.xml; páginas principales 200.
