@@ -476,7 +476,7 @@ add_action(
 add_action(
 	'template_redirect',
 	function () {
-		if ( is_user_logged_in() ) {
+		if ( is_user_logged_in() || apply_filters( 'msb_tienda_publica', false ) ) {
 			return;
 		}
 		if ( function_exists( 'is_cart' ) && ( is_cart() || is_checkout() || is_account_page() ) ) {

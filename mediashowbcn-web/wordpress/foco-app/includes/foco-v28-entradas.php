@@ -226,3 +226,97 @@ add_action('woocommerce_admin_order_data_after_shipping_address', function ($ord
   foreach ($es as $e) echo '<li><a href="' . esc_url(foco28e_url($e['code'])) . '" target="_blank" rel="noopener">' . esc_html($e['code']) . '</a> · ' . esc_html($e['tipo']) . ' · ' . esc_html($e['estado']) . '</li>';
   echo '</ul></div>';
 });
+
+/* =====================================================================
+   FOCO 28.1 · Entradas, fase 2: la venta pasa dentro de la app FOCO.
+   GET  /wp-json/foco/v28/entradas → entradas a la venta (productos con «Entrada FOCO», publicados y sin fecha pasada).
+   POST /wp-json/foco/v28/comprar  → crea el pedido sin carrito ni cuenta. Gratis: emite las entradas al momento.
+        De pago: devuelve el enlace de pago de WooCommerce, que se abre sin pedir la cuenta de Media Show.
+   ===================================================================== */
+function foco28e_hoy() { return current_time('Y-m-d'); }
+function foco28e_euros($v) { $v = (float) $v; return (floor($v) == $v ? number_format($v, 0, ',', '.') : number_format($v, 2, ',', '.')) . ' €'; }
+function foco28e_quedan($p) { return $p->managed_stock() ? max(0, (int) $p->get_stock_quantity()) : null; }
+
+function foco28e_publicas() {
+  if (!function_exists('wc_get_products')) return [];
+  $out = [];
+  foreach (wc_get_products(['status' => 'publish', 'limit' => 60, 'meta_key' => '_foco_entrada', 'meta_value' => 'yes', 'return' => 'objects']) as $p) {
+    $ev = foco28e_evento($p->get_id());
+    if ($ev['fecha'] && $ev['fecha'] < foco28e_hoy()) continue;
+    $tipos = [];
+    $hijos = $p->is_type('variable') ? array_filter(array_map('wc_get_product', $p->get_children())) : [$p];
+    foreach ($hijos as $h) {
+      if ($h->get_status() !== 'publish' && $h !== $p) continue;
+      $q = foco28e_quedan($h);
+      $tipos[] = ['id' => $h->get_id(), 'n' => $h === $p ? 'General' : wc_get_formatted_variation($h, true, false, false), 'precio' => (float) $h->get_price(), 'txt' => (float) $h->get_price() > 0 ? foco28e_euros($h->get_price()) : 'Gratis', 'quedan' => $q, 'ok' => $h->is_purchasable() && $h->is_in_stock() && $q !== 0];
+    }
+    if (!$tipos) continue;
+    $min = min(array_column($tipos, 'precio'));
+    $img = $p->get_image_id() ? wp_get_attachment_image_url($p->get_image_id(), 'medium_large') : '';
+    $out[] = $ev + ['d' => wp_strip_all_tags($p->get_short_description()), 'img' => $img ?: '', 'desde' => $min, 'desde_txt' => $min > 0 ? foco28e_euros($min) : 'Gratis', 'tipos' => $tipos,
+      'agotado' => !array_filter(array_column($tipos, 'ok'))];
+  }
+  usort($out, function ($a, $b) { return strcmp(($a['fecha'] ?: '9999') . $a['hora'], ($b['fecha'] ?: '9999') . $b['hora']); });
+  return $out;
+}
+
+add_action('rest_api_init', function () {
+  register_rest_route('foco/v28', '/entradas', ['methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () {
+    $r = rest_ensure_response(foco28e_publicas()); $r->header('Cache-Control', 'no-store'); return $r;
+  }]);
+  register_rest_route('foco/v28', '/comprar', ['methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => 'foco28e_comprar']);
+});
+
+function foco28e_comprar(WP_REST_Request $req) {
+  $err = function ($m, $s = 400) { return new WP_Error('foco28e', $m, ['status' => $s]); };
+  if (!function_exists('wc_create_order')) return $err('La venta de entradas no está disponible ahora mismo.', 503);
+  if ((string) $req->get_param('web') !== '') return $err('No se ha podido completar la compra.'); // campo trampa para bots
+  $ip = isset($_SERVER['REMOTE_ADDR']) ? sanitize_text_field(wp_unslash($_SERVER['REMOTE_ADDR'])) : '';
+  $lk = 'foco28e_c_' . md5($ip); $n = (int) get_transient($lk);
+  if ($n >= 8) return $err('Demasiados intentos seguidos. Espera unos minutos y vuelve a probar.', 429);
+  set_transient($lk, $n + 1, 15 * MINUTE_IN_SECONDS);
+
+  $pid = absint($req->get_param('p')); $tid = absint($req->get_param('tipo')) ?: $pid; $qty = absint($req->get_param('n'));
+  $nombre = trim(sanitize_text_field((string) $req->get_param('nombre'))); $email = sanitize_email((string) $req->get_param('email'));
+  if (!$pid || !foco28e_es_entrada($pid) || get_post_status($pid) !== 'publish') return $err('Esta entrada ya no está a la venta.', 404);
+  if ($qty < 1 || $qty > 10) return $err('Elige entre 1 y 10 entradas.');
+  if (mb_strlen($nombre) < 2) return $err('Escribe tu nombre, para que salga en la entrada.');
+  if (!is_email($email)) return $err('Revisa el correo: te enviamos ahí las entradas.');
+  if (!$req->get_param('acepto')) return $err('Acepta la información sobre privacidad para comprar.');
+  $ev = foco28e_evento($pid);
+  if ($ev['fecha'] && $ev['fecha'] < foco28e_hoy()) return $err('Este evento ya ha pasado.', 410);
+  $prod = wc_get_product($tid);
+  if (!$prod || ($tid !== $pid && (int) $prod->get_parent_id() !== $pid)) return $err('Elige un tipo de entrada.');
+  if (!$prod->is_purchasable() || !$prod->is_in_stock()) return $err('Este tipo de entrada está agotado.', 409);
+  $q = foco28e_quedan($prod);
+  if ($q !== null && $q < $qty) return $err(sprintf('Solo quedan %d entradas de este tipo.', $q), 409);
+
+  $partes = preg_split('/\s+/', $nombre, 2);
+  $order = wc_create_order(['created_via' => 'foco']);
+  if (is_wp_error($order)) return $err('No se ha podido crear el pedido. Prueba de nuevo.', 500);
+  $order->add_product($prod, $qty);
+  $order->set_billing_first_name($partes[0]); $order->set_billing_last_name($partes[1] ?? '');
+  $order->set_billing_email($email); $order->set_billing_country('ES');
+  $order->update_meta_data('_foco_compra', '1');
+  $order->calculate_totals();
+  $order->save();
+
+  if ((float) $order->get_total() <= 0) {
+    $order->payment_complete(); // pasa a Procesando/Completado: emite las entradas, baja el stock y envía el email
+    $es = array_map(function ($e) use ($ev) { return ['code' => $e['code'], 'url' => foco28e_url($e['code']), 'tipo' => $e['tipo'], 't' => $ev['t'], 'fecha' => $ev['fecha'], 'hora' => $ev['hora'], 'lugar' => $ev['lugar']]; }, foco28e_de_pedido($order->get_id()));
+    return rest_ensure_response(['ok' => true, 'pedido' => $order->get_id(), 'entradas' => $es]);
+  }
+  $order->update_status('pending', 'Compra desde la app FOCO, pendiente de pago.');
+  return rest_ensure_response(['ok' => true, 'pedido' => $order->get_id(), 'pago' => $order->get_checkout_payment_url()]);
+}
+
+/* Las páginas de pago y de «pedido recibido» de una compra FOCO no piden la cuenta de Media Show (ver msb_tienda_publica en mediashow-bcn). */
+add_filter('msb_tienda_publica', function ($abierta) {
+  if ($abierta || !function_exists('is_checkout_pay_page')) return $abierta;
+  global $wp;
+  $oid = is_checkout_pay_page() ? absint($wp->query_vars['order-pay'] ?? 0) : (is_order_received_page() ? absint($wp->query_vars['order-received'] ?? 0) : 0);
+  if (!$oid) return $abierta;
+  $o = wc_get_order($oid);
+  $key = isset($_GET['key']) ? wc_clean(wp_unslash($_GET['key'])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+  return $o && $o->get_meta('_foco_compra') === '1' && $key && hash_equals($o->get_order_key(), $key);
+});

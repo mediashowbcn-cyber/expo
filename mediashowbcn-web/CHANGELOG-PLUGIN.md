@@ -1,5 +1,8 @@
 # Media Show BCN — Web y Cotizador 3D: registro de cambios
 
+## 7.45.2 (2026-12-25) — PREPARADO
+- La puerta de la tienda («entra o regístrate») admite el filtro `msb_tienda_publica`. FOCO lo usa para que la página de pago y la de «pedido recibido» de una entrada comprada en la app FOCO se abran sin la cuenta de Media Show. El resto de la tienda sigue pidiendo la cuenta.
+
 ## 7.45.1 (2026-12-25) — SUBIDO
 - Escaparate de la tienda adaptado al tema oscuro de la web: categorías, filtros, título y textos con el color del tema; categoría activa en naranja.
 - Aforo con «Aforo mínimo» del producto: «Desde 200 personas» (antes salía «Más de 199 personas»).

@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '27.4.0';
+const V26 = '28.1.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -3051,6 +3051,76 @@ function chollos272() {
     if (go) { chTipo = ''; chMax = 0; chCerca = false; chSolo = false; chollos272(); const a = $(`[data-chk="${CSS.escape(go.dataset.ch27go)}"]`); a?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); a?.classList.add('ch27fx'); setTimeout(() => a?.classList.remove('ch27fx'), 1600) }
   });
 }
+
+/* =====================================================================
+   28.1 · ENTRADAS: comprar entradas de FOCO dentro de la app (gratis al momento; de pago, por la pasarela de la web)
+   ===================================================================== */
+TABS.push('entradas');
+STORIES.splice(2, 0, ['#entradas', 'Entradas', '', 'i-cal', 'c2']);
+const EN_API = window.FOCO_API ? window.FOCO_API.replace(/foco\/v1\/?$/, 'foco/v28/') : null;
+let EN = null, enCargando = false;
+const misEntradas = () => store.get('foco.entradas', []);
+function enCuando(e) { return [e.fecha ? fmtLong(fromKey(e.fecha)) : '', e.hora ? T('puertas') + ' ' + e.hora : ''].filter(Boolean).join(' · ') }
+function enCargar() {
+  if (!EN_API || enCargando) return Promise.resolve(EN || []);
+  enCargando = true;
+  return fetch(EN_API + 'entradas', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { EN = Array.isArray(a) ? a : []; enCargando = false; return EN });
+}
+function enCard(e) {
+  const q = e.tipos.reduce((s, t) => s + (t.quedan ?? 0), 0), pocas = e.tipos.every(t => t.quedan !== null) && q > 0 && q <= 20;
+  return `<article class="en28"><div class="en28i">${e.img ? `<img src="${esc(e.img)}" alt="" loading="lazy">` : ''}<span class="en28f">${e.fecha ? `<b>${fromKey(e.fecha).getDate()}</b>${esc(fromKey(e.fecha).toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))}` : '<b>·</b>'}</span>${e.agotado ? `<span class="tag en28x">${T('Agotadas')}</span>` : pocas ? `<span class="tag en28p">${T('Quedan')} ${q}</span>` : ''}</div>
+  <div class="en28b"><h4>${esc(e.t)}</h4><p class="en28m">${esc(enCuando(e))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>${e.d ? `<p class="en28d">${esc(e.d)}</p>` : ''}
+  <div class="en28r"><span class="en28pr">${e.desde > 0 && e.tipos.length > 1 ? T('Desde') + ' ' : ''}<b>${esc(T(e.desde_txt))}</b></span><button type="button" class="btn" data-en="${e.id}"${e.agotado ? ' disabled' : ''}>${e.agotado ? T('Agotadas') : e.desde > 0 ? T('Comprar') : T('Conseguir gratis')}</button></div></div></article>`;
+}
+function enMias() {
+  const m = misEntradas().filter(x => !x.fecha || x.fecha >= dayKey(new Date()));
+  if (!m.length) return '';
+  return `<section class="en28mis"><h3 class="sh">${T('Tus entradas')}</h3>${m.map(x => `<a class="en28t" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span>${esc(enCuando(x))}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.tipo)}</span><em>${esc(x.code.replace(/(.{4})(?=.)/g, '$1 '))}</em></a>`).join('')}</section>`;
+}
+function renderEntradas() {
+  const box = $('#en-list'); if (!box) return;
+  $('#en-mias').innerHTML = enMias();
+  if (EN === null) { box.innerHTML = `<p class="empty">${T('Cargando entradas…')}</p>`; enCargar().then(renderEntradas); return }
+  $('#nentradas').textContent = EN.length ? EN.length + ' ' + (EN.length === 1 ? T('evento') : T('eventos')) : '';
+  box.innerHTML = EN.length ? EN.map(enCard).join('') : `<div class="card en28v"><p>${T('Ahora mismo no hay entradas a la venta.')}</p><p>${T('Cuando FOCO o un local saque entradas, saldrán aquí.')}</p></div>`;
+}
+function enComprar(e) {
+  const tipos = e.tipos.filter(t => t.ok), t0 = tipos[0]; if (!t0) return;
+  const max = t => Math.min(10, t.quedan ?? 10);
+  openSheet(`<div class="en28s"><p class="k">${T('Entradas')} · FOCO</p><h2>${esc(e.t)}</h2><p class="en28m">${esc(enCuando(e))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>${e.direccion ? `<p class="en28m">${esc(e.direccion)}</p>` : ''}
+  <form id="en28form" novalidate>
+  ${tipos.length > 1 ? `<label>${T('Tipo de entrada')}<select name="tipo">${tipos.map(t => `<option value="${t.id}" data-p="${t.precio}" data-max="${max(t)}">${esc(t.n)} · ${esc(T(t.txt))}</option>`).join('')}</select></label>` : `<input type="hidden" name="tipo" value="${t0.id}">`}
+  <label>${T('Cuántas')}<span class="en28q"><button type="button" data-q="-1" aria-label="${T('Una menos')}">−</button><input name="n" type="number" min="1" max="${max(t0)}" value="1" inputmode="numeric"><button type="button" data-q="1" aria-label="${T('Una más')}">+</button></span></label>
+  <label>${T('Nombre y apellido')}<input name="nombre" autocomplete="name" required maxlength="80"></label>
+  <label>${T('Correo')}<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
+  <input name="web" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true">
+  <label class="en28c"><input type="checkbox" name="acepto" required> <span>${T('Uso mis datos solo para emitir y enviarte las entradas.')} <a href="/revista/?privacidad=1" target="_blank" rel="noopener">${T('Privacidad')}</a></span></label>
+  <p class="en28tot">${T('Total')}: <b id="en28tot"></b></p>
+  <p class="en28e" id="en28e" role="alert"></p>
+  <button class="btn" type="submit" id="en28go"></button>
+  <p class="note">${T('Te llegan por correo y quedan guardadas en esta app. Cada QR vale para una persona.')}</p></form></div>`);
+  const f = $('#en28form'), sel = () => f.tipo.tagName === 'SELECT' ? f.tipo.selectedOptions[0] : null;
+  const precio = () => sel() ? +sel().dataset.p : t0.precio;
+  const upd = () => { const mx = sel() ? +sel().dataset.max : max(t0); f.n.max = mx; f.n.value = Math.max(1, Math.min(mx, +f.n.value || 1)); const tot = precio() * f.n.value; $('#en28tot').textContent = tot > 0 ? tot.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) : T('Gratis'); $('#en28go').textContent = tot > 0 ? T('Ir a pagar') : T('Conseguir mis entradas') };
+  upd(); f.addEventListener('input', upd);
+  f.addEventListener('click', ev => { const b = ev.target.closest('[data-q]'); if (b) { f.n.value = (+f.n.value || 1) + +b.dataset.q; upd() } });
+  f.addEventListener('submit', ev => {
+    ev.preventDefault(); const err = $('#en28e'); err.textContent = '';
+    if (!f.reportValidity()) return;
+    const go = $('#en28go'); go.disabled = true; go.textContent = T('Un momento…');
+    fetch(EN_API + 'comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: e.id, tipo: +f.tipo.value, n: +f.n.value, nombre: f.nombre.value, email: f.email.value, acepto: f.acepto.checked, web: f.web.value }) })
+      .then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+        if (!ok || !j.ok) throw new Error(j.message || T('No se ha podido completar la compra. Prueba de nuevo.'));
+        track('entrada-compra', String(e.id));
+        if (j.pago) { location.href = j.pago; return }
+        store.set('foco.entradas', [...(j.entradas || []), ...misEntradas()].slice(0, 40));
+        EN = null; renderEntradas();
+        openSheet(`<div class="en28s"><p class="k">${T('Listo')}</p><h2>${T('Ya tienes tus entradas')}</h2><p>${T('Te las hemos enviado a')} <b>${esc(f.email.value)}</b>.</p>${(j.entradas || []).map(x => `<a class="en28t" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t)} · ${esc(x.tipo)}</b><em>${esc(x.code.replace(/(.{4})(?=.)/g, '$1 '))}</em><span>${T('Abrir la entrada con el QR')}</span></a>`).join('')}</div>`);
+      }).catch(x => { err.textContent = x.message || T('No se ha podido completar la compra. Prueba de nuevo.'); go.disabled = false; upd() });
+  });
+}
+document.addEventListener('click', ev => { const b = ev.target.closest('[data-en]'); if (!b) return; const e = (EN || []).find(x => String(x.id) === b.dataset.en); if (e) enComprar(e) });
+{ const _r = route; route = () => { _r(); if (location.hash.slice(1) === 'entradas') renderEntradas() } }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);

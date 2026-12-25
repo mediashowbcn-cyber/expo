@@ -123,3 +123,9 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
   - Las entradas se muestran en el email al cliente (con QR), en la página del pedido, en el escritorio de Mi cuenta y en el pedido del panel de administración.
 - lib/foco-qr.php: qrcode-generator (MIT) con las clases renombradas. QR comprobado con un lector.
 - Sin cambios en app/. Fases siguientes: botón en la app (2), modo puerta (3), canales e informes (4).
+
+## 28.1.0 (sobre 28.0.0, Entradas fase 2)
+- Nueva sección «Entradas» en la app (menú lateral y acceso rápido en Hoy): lista de eventos a la venta con fecha, lugar, precio y «Quedan N».
+- Compra dentro de la app: tipo, cantidad, nombre, correo y casilla de privacidad. Gratis: las entradas salen al momento, se guardan en la app («Tus entradas») y llegan por correo. De pago: abre la página de pago de WooCommerce, sin pedir la cuenta de Media Show (necesita mediashow-bcn 7.45.2).
+- API: GET /wp-json/foco/v28/entradas y POST /wp-json/foco/v28/comprar (campo trampa y límite de 8 intentos cada 15 min por IP).
+- app.js?v=28.1.0, i18n-v26.js?v=28.1, v27.css?v=28.1.0, sw foco-app-v28.1.0. El zip incluye el APK.
