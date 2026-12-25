@@ -2,7 +2,7 @@
 
 Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
 
-## 28.1.1 (2026-12-25) — PREPARADA, SIN SUBIR
+## 28.1.1 (2026-12-25) — SUBIDA
 Solo cambia `includes/foco-v28-entradas.php`. La app (JS, CSS, sw.js) no cambia.
 - Límite de 8 intentos cada 15 minutos por IP: si REMOTE_ADDR es una IP interna del alojamiento, se usa la última IP de X-Forwarded-For. Si no, REMOTE_ADDR (no se puede falsear).
 - Máximo 3 pedidos gratis por correo y evento (los cancelados no cuentan). El correo se guarda en minúsculas.
