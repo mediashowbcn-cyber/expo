@@ -91,3 +91,11 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
   - Sin eventos, sale un aviso.
   - Sustituye a la tarjeta «¿Qué hacemos esta noche?» (#saludo25, ahora oculta). El resto de Hoy sigue igual.
 - Traducido a ca/en/fr/it. app.js?v=27.1.0, i18n-v26.js?v=27.1, v27.css?v=27.1.0, sw foco-app-v27.1.0. El zip incluye el APK.
+
+## 27.2.0 (sobre 27.1.0)
+- Hoy: los días con menos de 6 eventos, la fila de tarjetas se completa:
+  - Primero con planes FOCO (hasta 3), con su foto, etiqueta «Plan FOCO · duración» y para quién es.
+  - Después con locales de la revista, con su foto, etiqueta «En la revista», tipo y barrio.
+  - Abren la ficha del plan o del local. La selección cambia cada día de la semana.
+  - Hasta 6 tarjetas en total. Los eventos van siempre delante.
+- Traducido a ca/en/fr/it. app.js?v=27.2.0, i18n-v26.js?v=27.2, v27.css?v=27.2.0, sw foco-app-v27.2.0. El zip incluye el APK.

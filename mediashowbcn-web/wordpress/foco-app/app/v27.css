@@ -62,3 +62,6 @@ main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;hei
 .h27c small{position:relative;font-size:14px;color:#C9C3BA;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .h27v{color:var(--mute);margin:12px 0}
 @media (min-width:900px){.h27h{font-size:72px}.h27c{flex-basis:280px}}
+/* v27.2 · tarjetas de relleno (planes FOCO y locales de la revista), con su foto */
+.h27x{background-size:cover;background-position:center;border-color:rgba(255,255,255,.16)}
+.h27c.h27x .h27t{background:rgba(5,5,7,.72);color:var(--ink);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}

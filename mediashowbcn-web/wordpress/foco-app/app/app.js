@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '27.1.0';
+const V26 = '27.2.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2962,14 +2962,25 @@ function hoy27() {
       <span class="h27g" aria-hidden="true"></span>
       <span class="h27t">${esc([e.h, e.p].filter(Boolean).join(' · ') || T('Hoy'))}</span>
       <b>${esc(e.t)}</b><small>${esc([e.lugar, e.s || e.cat].filter(Boolean).join(' · '))}</small></button>`;
+  // 27.2 · días con pocos eventos: se completa la fila con planes FOCO y locales de la revista, hasta 6 tarjetas
+  const falta = Math.max(0, 6 - evs.length), wd = now.getDay();
+  const pls = falta ? [...PL].sort((x, y) => ((x.id.length * 7 + wd) % 5) - ((y.id.length * 7 + wd) % 5)).slice(0, Math.min(3, falta)) : [];
+  const los = falta > pls.length ? L.filter(l => l.foco).sort((x, y) => ((x.id.length * 3 + wd) % 7) - ((y.id.length * 3 + wd) % 7)).slice(0, falta - pls.length) : [];
+  const foto = u => u ? ` style="background-image:linear-gradient(180deg,rgba(5,5,7,.1) 30%,rgba(5,5,7,.94) 82%),url('${esc(u)}')"` : '';
+  const extra = pls.map(p => `<button type="button" class="h27c h27x" data-h27p="${esc(p.id)}"${foto(p.img ? 'img/' + p.img + '-720.webp' : '')}>
+      <span class="h27t">${esc(T('Plan FOCO'))}${p.dur ? ' · ' + esc(p.dur) : ''}</span><b>${esc(p.t)}</b><small>${esc(p.para || p.d || '')}</small></button>`)
+    .concat(los.map(l => `<button type="button" class="h27c h27x" data-h27l="${esc(l.id)}"${foto(typeof imgOf === 'function' ? imgOf(l) : '')}>
+      <span class="h27t">${esc(T('En la revista'))}</span><b>${esc(l.n)}</b><small>${esc([l.c, l.b].filter(Boolean).join(' · '))}</small></button>`)).join('');
   b.innerHTML = `<h2 id="hoy27t" class="h27h">${esc(T('Esta noche'))}<br><span>${esc(T('en Barcelona'))}</span></h2>
-    ${evs.length ? `<div class="h27r" aria-label="${esc(T('Eventos de hoy'))}">${evs.map(card).join('')}</div>`
+    ${evs.length || extra ? `<div class="h27r" aria-label="${esc(T('Eventos de hoy'))}">${evs.map(card).join('')}${extra}</div>`
       : `<p class="h27v">${esc(T('Hoy no hay más eventos en la agenda. Mira los planes o el mapa.'))}</p>`}`;
   if (LANG !== 'es') trNode(b);
 }
 {
   const _rn = renderNoche; renderNoche = () => { _rn(); try { hoy27() } catch (e) { console.warn('hoy27', e) } };
-  document.addEventListener('click', e => { const c = e.target.closest('[data-h27]'); if (!c) return; const ev = EV.find(x => x.id === c.dataset.h27); if (ev) openEvent(ev) });
+  document.addEventListener('click', e => { const c = e.target.closest('[data-h27]'); if (!c || !c.dataset.h27) return; const ev = EV.find(x => x.id === c.dataset.h27); if (ev) openEvent(ev) });
+  document.addEventListener('click', e => { const c = e.target.closest('[data-h27p],[data-h27l]'); if (!c) return;
+    if (c.dataset.h27p) { const p = PL.find(x => x.id === c.dataset.h27p); if (p) openPlan(p) } else { const l = byId(c.dataset.h27l); if (l) openLocal(l) } });
 }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
