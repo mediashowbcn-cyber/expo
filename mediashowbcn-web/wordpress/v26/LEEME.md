@@ -2,6 +2,10 @@
 
 Solo cambia el plugin **FOCO · App**. «FOCO · Recursos» (1.0.0) y «Media Show BCN» no cambian.
 
+## 28.2.0 (2026-12-25)
+- `includes/foco-v28-prueba.php` (nuevo): crea una sola vez 5 entradas de prueba marcadas «PRUEBA», ocultas en la tienda y visibles en /revista/app/#entradas. Tres son gratis, una cuesta 12 € y otra tiene dos tipos (General 15 €, Anticipada 10 €). Lugar «Lugar de prueba (no es un evento real)».
+- Aviso en el escritorio con el botón «Borrar eventos de prueba» (permiso manage_woocommerce y nonce). Al borrarlos no se vuelven a crear (opción `foco28p_creados`).
+
 ## 28.1.1 (2026-12-25) — SUBIDA
 Solo cambia `includes/foco-v28-entradas.php`. La app (JS, CSS, sw.js) no cambia.
 - Límite de 8 intentos cada 15 minutos por IP: si REMOTE_ADDR es una IP interna del alojamiento, se usa la última IP de X-Forwarded-For. Si no, REMOTE_ADDR (no se puede falsear).
