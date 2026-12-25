@@ -1,0 +1,228 @@
+<?php
+/**
+ * FOCO 28 · Entradas, fase 1: venta de entradas con WooCommerce.
+ * - En el producto, pestaña General: «Es una entrada FOCO» + fecha, hora, lugar y dirección. El aforo es el stock
+ *   de WooCommerce y los tipos de entrada (general, lista…) son variaciones.
+ * - Al pagar (pedido en «Procesando» o «Completado») se crea una entrada por unidad, con un código único firmado.
+ * - Cada entrada tiene su página /revista/app/entrada/{código}-{firma}/ con el QR, y su imagen .png para el email.
+ * - El email del pedido, la página del pedido y «Mi cuenta» muestran las entradas. Si el pedido se cancela o se
+ *   reembolsa, se anulan.
+ * Código propio. El QR usa lib/foco-qr.php (qrcode-generator de Kazuhiko Arase, licencia MIT).
+ */
+if (!defined('ABSPATH')) exit;
+
+const FOCO28E_DB = '1';
+
+function foco28e_tabla() { global $wpdb; return $wpdb->prefix . 'foco_entradas'; }
+
+add_action('init', function () {
+  if (get_option('foco28e_db') === FOCO28E_DB) return;
+  global $wpdb;
+  require_once ABSPATH . 'wp-admin/includes/upgrade.php';
+  dbDelta('CREATE TABLE ' . foco28e_tabla() . " (
+    id bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+    code varchar(16) NOT NULL,
+    order_id bigint(20) unsigned NOT NULL,
+    item_id bigint(20) unsigned NOT NULL,
+    product_id bigint(20) unsigned NOT NULL,
+    tipo varchar(160) NOT NULL DEFAULT '',
+    nombre varchar(190) NOT NULL DEFAULT '',
+    estado varchar(12) NOT NULL DEFAULT 'valida',
+    usada_at datetime NULL,
+    creada datetime NOT NULL,
+    PRIMARY KEY  (id),
+    UNIQUE KEY code (code),
+    KEY order_id (order_id),
+    KEY product_id (product_id)
+  ) " . $wpdb->get_charset_collate() . ';');
+  update_option('foco28e_db', FOCO28E_DB, false);
+}, -2);
+
+/* ---------- producto: campos de la entrada ---------- */
+const FOCO28E_CAMPOS = ['_foco_fecha' => 'Fecha (AAAA-MM-DD)', '_foco_hora' => 'Hora de puertas (HH:MM)', '_foco_lugar' => 'Lugar', '_foco_direccion' => 'Dirección'];
+
+add_action('woocommerce_product_options_general_product_data', function () {
+  if (!function_exists('woocommerce_wp_checkbox')) return;
+  echo '<div class="options_group foco-entrada">';
+  woocommerce_wp_checkbox(['id' => '_foco_entrada', 'label' => 'Entrada FOCO', 'description' => 'Al pagar se crea una entrada con QR por unidad. El aforo es el stock; los tipos de entrada, las variaciones.']);
+  foreach (FOCO28E_CAMPOS as $k => $l) woocommerce_wp_text_input(['id' => $k, 'label' => $l, 'type' => $k === '_foco_fecha' ? 'date' : ($k === '_foco_hora' ? 'time' : 'text')]);
+  echo '</div>';
+});
+add_action('woocommerce_process_product_meta', function ($id) {
+  if (!current_user_can('edit_product', $id)) return;
+  update_post_meta($id, '_foco_entrada', isset($_POST['_foco_entrada']) ? 'yes' : 'no'); // phpcs:ignore WordPress.Security.NonceVerification -- WooCommerce ya comprueba el nonce del producto
+  foreach (array_keys(FOCO28E_CAMPOS) as $k) {
+    $v = isset($_POST[$k]) ? sanitize_text_field(wp_unslash($_POST[$k])) : ''; // phpcs:ignore WordPress.Security.NonceVerification
+    if ($k === '_foco_fecha' && $v && !preg_match('/^\d{4}-\d{2}-\d{2}$/', $v)) $v = '';
+    if ($k === '_foco_hora' && $v && !preg_match('/^\d{2}:\d{2}$/', $v)) $v = '';
+    update_post_meta($id, $k, $v);
+  }
+});
+
+function foco28e_es_entrada($product_id) { return get_post_meta($product_id, '_foco_entrada', true) === 'yes'; }
+function foco28e_evento($product_id) {
+  $o = ['id' => (int) $product_id, 't' => get_the_title($product_id)];
+  foreach (array_keys(FOCO28E_CAMPOS) as $k) $o[substr($k, 6)] = (string) get_post_meta($product_id, $k, true);
+  return $o; // id, t, fecha, hora, lugar, direccion
+}
+
+/* ---------- código, firma y URLs ---------- */
+function foco28e_firma($code) { return substr(hash_hmac('sha256', $code, wp_salt('auth') . 'foco-entrada'), 0, 10); }
+function foco28e_url($code, $png = false) { return home_url('/revista/app/entrada/' . $code . '-' . foco28e_firma($code) . ($png ? '.png' : '/')); }
+function foco28e_nuevo_code() {
+  $abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; $c = '';
+  for ($i = 0; $i < 12; $i++) $c .= $abc[random_int(0, strlen($abc) - 1)];
+  return $c;
+}
+
+/* ---------- emitir y anular ---------- */
+function foco28e_emitir($order) {
+  global $wpdb;
+  $order = is_object($order) ? $order : (function_exists('wc_get_order') ? wc_get_order($order) : null);
+  if (!$order || !in_array($order->get_status(), ['processing', 'completed'], true)) return;
+  $nombre = trim($order->get_billing_first_name() . ' ' . mb_substr((string) $order->get_billing_last_name(), 0, 1) . ($order->get_billing_last_name() ? '.' : ''));
+  foreach ($order->get_items() as $item_id => $item) {
+    if (!is_a($item, 'WC_Order_Item_Product')) continue;
+    $pid = (int) $item->get_product_id();
+    if (!$pid || !foco28e_es_entrada($pid)) continue;
+    $tipo = '';
+    if ($item->get_variation_id()) { $v = wc_get_product($item->get_variation_id()); $tipo = $v ? wc_get_formatted_variation($v, true, false, false) : ''; }
+    $hay = (int) $wpdb->get_var($wpdb->prepare('SELECT COUNT(*) FROM ' . foco28e_tabla() . ' WHERE item_id = %d', $item_id)); // phpcs:ignore WordPress.DB
+    for ($n = $hay; $n < (int) $item->get_quantity(); $n++) {
+      for ($try = 0; $try < 5; $try++) {
+        $ok = $wpdb->insert(foco28e_tabla(), ['code' => foco28e_nuevo_code(), 'order_id' => $order->get_id(), 'item_id' => $item_id, 'product_id' => $pid,
+          'tipo' => mb_substr($tipo ?: 'General', 0, 160), 'nombre' => mb_substr($nombre, 0, 190), 'estado' => 'valida', 'creada' => current_time('mysql', true)]); // phpcs:ignore WordPress.DB
+        if ($ok) break;
+      }
+    }
+  }
+  // si un pedido anulado se reactiva, las entradas vuelven a valer
+  $wpdb->query($wpdb->prepare('UPDATE ' . foco28e_tabla() . " SET estado = 'valida' WHERE order_id = %d AND estado = 'anulada'", $order->get_id())); // phpcs:ignore WordPress.DB
+}
+add_action('woocommerce_order_status_processing', 'foco28e_emitir', 5);
+add_action('woocommerce_order_status_completed', 'foco28e_emitir', 5);
+foreach (['cancelled', 'refunded', 'failed'] as $st) add_action('woocommerce_order_status_' . $st, function ($oid) {
+  global $wpdb;
+  $wpdb->query($wpdb->prepare('UPDATE ' . foco28e_tabla() . " SET estado = 'anulada' WHERE order_id = %d AND estado = 'valida'", $oid)); // phpcs:ignore WordPress.DB
+});
+
+function foco28e_de_pedido($order_id) {
+  global $wpdb;
+  return (array) $wpdb->get_results($wpdb->prepare('SELECT * FROM ' . foco28e_tabla() . ' WHERE order_id = %d ORDER BY id', $order_id), ARRAY_A); // phpcs:ignore WordPress.DB
+}
+function foco28e_por_code($code) {
+  global $wpdb;
+  return $wpdb->get_row($wpdb->prepare('SELECT * FROM ' . foco28e_tabla() . ' WHERE code = %s', $code), ARRAY_A); // phpcs:ignore WordPress.DB
+}
+
+/* ---------- QR ---------- */
+function foco28e_qr($texto) {
+  if (!class_exists('FocoQRCode')) require_once FOCO_APP_DIR . 'lib/foco-qr.php';
+  return FocoQRCode::getMinimumQRCode($texto, FOCOQR_ERROR_CORRECT_LEVEL_M);
+}
+function foco28e_qr_svg($texto) {
+  $q = foco28e_qr($texto); $n = $q->getModuleCount(); $m = 4; $r = '';
+  for ($y = 0; $y < $n; $y++) for ($x = 0; $x < $n; $x++) if ($q->isDark($y, $x)) $r .= 'M' . ($x + $m) . ' ' . ($y + $m) . 'h1v1h-1z';
+  $s = $n + 2 * $m;
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ' . $s . ' ' . $s . '" shape-rendering="crispEdges" role="img" aria-label="Código QR de la entrada"><rect width="100%" height="100%" fill="#fff"/><path d="' . $r . '" fill="#000"/></svg>';
+}
+
+/* ---------- página de la entrada y su PNG ---------- */
+add_action('init', function () {
+  $path = (string) wp_parse_url(isset($_SERVER['REQUEST_URI']) ? wp_unslash($_SERVER['REQUEST_URI']) : '', PHP_URL_PATH); // phpcs:ignore WordPress.Security.ValidatedSanitizedInput
+  $base = trailingslashit((string) wp_parse_url(home_url('/'), PHP_URL_PATH)) . 'revista/app/entrada/';
+  if (!preg_match('#^' . preg_quote($base, '#') . '([A-Z0-9]{12})-([a-f0-9]{10})(\.png|/?)$#', $path, $m)) return;
+  if (!hash_equals(foco28e_firma($m[1]), $m[2])) { status_header(404); header('X-Robots-Tag: noindex'); exit('Entrada no encontrada'); }
+  $e = foco28e_por_code($m[1]);
+  if (!$e) { status_header(404); header('X-Robots-Tag: noindex'); exit('Entrada no encontrada'); }
+  if ($m[3] === '.png') {
+    $im = foco28e_qr(foco28e_url($e['code']))->createImage(8, 4);
+    status_header(200); header('Content-Type: image/png'); header('Cache-Control: private, max-age=86400'); header('X-Robots-Tag: noindex');
+    imagepng($im); imagedestroy($im); exit;
+  }
+  foco28e_pagina($e); exit;
+}, -1);
+
+function foco28e_cuando($ev) {
+  $dias = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
+  $ts = $ev['fecha'] ? strtotime($ev['fecha'] . ' 12:00:00') : false;
+  return trim(($ts ? ucfirst($dias[(int) gmdate('w', $ts)]) . ' ' . gmdate('j/n/Y', $ts) : '') . ($ev['hora'] ? ' · puertas ' . $ev['hora'] : ''));
+}
+
+function foco28e_pagina($e) {
+  $ev = foco28e_evento($e['product_id']);
+  $est = ['valida' => ['Válida', '#3DDC97'], 'usada' => ['Ya usada', '#FFC24B'], 'anulada' => ['Anulada', '#FF5A5A']][$e['estado']] ?? ['—', '#A9A29A'];
+  $app = home_url('/revista/app/');
+  status_header(200);
+  header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: private, no-store'); header('X-Robots-Tag: noindex, nofollow');
+  ?><!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Entrada · <?php echo esc_html($ev['t']); ?> · FOCO</title><meta name="robots" content="noindex,nofollow">
+<link rel="icon" href="<?php echo esc_url($app . 'icon-192.png'); ?>">
+<style>
+body{margin:0;background:#050507;color:#F6F2EA;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:420px;margin:0 auto;padding:22px 16px 40px}a{color:#FF5A36}
+.tk{border-radius:26px;background:#121117;border:1px solid rgba(255,61,139,.45);overflow:hidden}
+.top{padding:18px;background:linear-gradient(135deg,rgba(255,61,139,.35),rgba(255,90,54,.25))}
+.k{font-size:12px;font-weight:700;letter-spacing:.08em;color:#FFB3CF;margin:0}
+h1{font-size:30px;line-height:1.05;margin:6px 0 4px}
+.qr{width:230px;margin:20px auto 6px;border-radius:14px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
+.est{text-align:center;font-weight:700;font-size:18px}.code{text-align:center;font:600 15px ui-monospace,monospace;letter-spacing:.12em;color:#A9A29A}
+.cut{border-top:2px dashed rgba(255,255,255,.18);margin:14px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;padding:0 18px 18px;margin:0;font-size:14px}dt{color:#A9A29A}dd{margin:0;font-weight:600}
+.bt{display:flex;gap:10px;margin-top:16px}.bt a,.bt button{flex:1;text-align:center;padding:13px;border-radius:999px;border:0;font:700 15px system-ui;cursor:pointer;text-decoration:none}
+.p{background:#FF5A36;color:#120C0A}.s{background:#1C1A22;color:#F6F2EA}
+@media print{body{background:#fff;color:#000}.tk{border-color:#000;background:#fff}.top{background:none}.bt{display:none}.k{color:#000}}
+</style></head><body><main>
+<div class="tk"><div class="top"><p class="k">ENTRADA FOCO · <?php echo esc_html(mb_strtoupper($e['tipo'])); ?></p><h1><?php echo esc_html($ev['t']); ?></h1><div><?php echo esc_html(foco28e_cuando($ev)); ?></div></div>
+<div class="qr"><?php echo foco28e_qr_svg(foco28e_url($e['code'])); // phpcs:ignore WordPress.Security.EscapeOutput -- SVG generado aquí, sin datos del usuario ?></div>
+<div class="est" style="color:<?php echo esc_attr($est[1]); ?>"><?php echo esc_html($est[0]); ?></div>
+<div class="code"><?php echo esc_html(implode(' ', str_split($e['code'], 4))); ?></div>
+<div class="cut"></div>
+<dl><dt>Nombre</dt><dd><?php echo esc_html($e['nombre'] ?: '—'); ?></dd>
+<?php if ($ev['lugar']) : ?><dt>Lugar</dt><dd><?php echo esc_html($ev['lugar']); ?></dd><?php endif; ?>
+<?php if ($ev['direccion']) : ?><dt>Dirección</dt><dd><?php echo esc_html($ev['direccion']); ?></dd><?php endif; ?>
+<dt>Pedido</dt><dd>#<?php echo esc_html($e['order_id']); ?></dd></dl></div>
+<p style="font-size:13px;color:#A9A29A;text-align:center">Enséñala en la puerta desde el móvil o impresa. Cada QR solo vale una vez.</p>
+<div class="bt"><button class="s" type="button" onclick="print()">Imprimir</button><a class="p" href="<?php echo esc_url($app); ?>">Abrir FOCO</a></div>
+</main></body></html><?php
+}
+
+/* ---------- mostrar las entradas: email, pedido, mi cuenta, admin ---------- */
+function foco28e_lista_html($order_id, $email = false) {
+  $es = foco28e_de_pedido($order_id);
+  if (!$es) return '';
+  $h = '<h2 style="margin:24px 0 8px">Tus entradas</h2>';
+  foreach ($es as $e) {
+    $ev = foco28e_evento($e['product_id']); $u = foco28e_url($e['code']);
+    $img = $email ? '<img src="' . esc_url(foco28e_url($e['code'], true)) . '" width="180" height="180" alt="QR de la entrada" style="display:block;margin:8px 0;border:0">' : '';
+    $h .= '<div style="border:1px solid #ddd;border-radius:12px;padding:12px 14px;margin:0 0 12px">'
+      . '<strong>' . esc_html($ev['t']) . '</strong> · ' . esc_html($e['tipo']) . '<br><span style="color:#666">' . esc_html(foco28e_cuando($ev)) . ($ev['lugar'] ? ' · ' . esc_html($ev['lugar']) : '') . '</span>'
+      . $img . '<br><a href="' . esc_url($u) . '">Ver entrada ' . esc_html(implode(' ', str_split($e['code'], 4))) . '</a>'
+      . ($e['estado'] !== 'valida' ? ' <em>(' . esc_html($e['estado']) . ')</em>' : '') . '</div>';
+  }
+  return $h;
+}
+add_action('woocommerce_email_after_order_table', function ($order, $sent_to_admin, $plain_text) {
+  if ($sent_to_admin || !$order) return;
+  foco28e_emitir($order);
+  $es = foco28e_de_pedido($order->get_id());
+  if (!$es) return;
+  if ($plain_text) { echo "\n\nTUS ENTRADAS\n"; foreach ($es as $e) echo esc_html(foco28e_evento($e['product_id'])['t'] . ' · ' . $e['tipo']) . ': ' . esc_url_raw(foco28e_url($e['code'])) . "\n"; return; }
+  echo foco28e_lista_html($order->get_id(), true); // phpcs:ignore WordPress.Security.EscapeOutput -- escapado dentro
+}, 10, 3);
+add_action('woocommerce_order_details_after_order_table', function ($order) {
+  if ($order) echo foco28e_lista_html($order->get_id()); // phpcs:ignore WordPress.Security.EscapeOutput
+});
+add_action('woocommerce_account_dashboard', function () {
+  if (!function_exists('wc_get_orders') || !get_current_user_id()) return;
+  $h = '';
+  foreach (wc_get_orders(['customer_id' => get_current_user_id(), 'status' => ['processing', 'completed'], 'limit' => 20]) as $o) $h .= foco28e_lista_html($o->get_id());
+  if ($h) echo '<div class="foco-entradas">' . $h . '</div>'; // phpcs:ignore WordPress.Security.EscapeOutput
+});
+add_action('woocommerce_admin_order_data_after_shipping_address', function ($order) {
+  $es = $order ? foco28e_de_pedido($order->get_id()) : [];
+  if (!$es) return;
+  echo '<div style="clear:both;padding-top:10px"><h3>Entradas FOCO</h3><ul>';
+  foreach ($es as $e) echo '<li><a href="' . esc_url(foco28e_url($e['code'])) . '" target="_blank" rel="noopener">' . esc_html($e['code']) . '</a> · ' . esc_html($e['tipo']) . ' · ' . esc_html($e['estado']) . '</li>';
+  echo '</ul></div>';
+});

@@ -114,3 +114,12 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - /revista/app/foco-sitemap.xml lista la app y todas las fichas: 183 URLs con los datos actuales. Se añade a sitemap_index.xml de Yoast con el filtro wpseo_sitemap_index.
 - /compartir/ sigue siendo noindex, pero su canonical apunta ahora a la ficha (no para eventos).
 - No cambia ningún archivo de app/. Solo cambia la versión del plugin (sin bump del sw). El zip incluye el APK.
+
+## 28.0.0 (sobre 27.5.0) · Entradas FOCO, fase 1
+- includes/foco-v28-entradas.php, con código propio:
+  - En el producto de WooCommerce (pestaña General): casilla «Entrada FOCO» y campos de fecha, hora de puertas, lugar y dirección. El aforo es el stock; los tipos de entrada, las variaciones.
+  - Cuando el pedido pasa a Procesando o Completado, se crea una entrada por unidad en la tabla wp_foco_entradas, que se crea sola. El código es de 12 caracteres con firma HMAC. Si el pedido se cancela, falla o se reembolsa, sus entradas quedan anuladas.
+  - Página de la entrada /revista/app/entrada/{código}-{firma}/ (noindex): QR, estado (válida, usada o anulada), datos y botón Imprimir. La versión .png se usa en el email.
+  - Las entradas se muestran en el email al cliente (con QR), en la página del pedido, en el escritorio de Mi cuenta y en el pedido del panel de administración.
+- lib/foco-qr.php: qrcode-generator (MIT) con las clases renombradas. QR comprobado con un lector.
+- Sin cambios en app/. Fases siguientes: botón en la app (2), modo puerta (3), canales e informes (4).
