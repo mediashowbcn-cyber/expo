@@ -72,3 +72,14 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - La app abre las noticias con #noticia-{id}.
 - La página de compartir se engancha a init con prioridad −1, antes del servidor de archivos de la app (prioridad 0).
 - app.js?v=26.5.0, sw foco-app-v26.5.0. El zip incluye el APK.
+
+## 27.0.0 (sobre 26.5.0)
+- Nuevo estilo «Neón nocturno» (app/v27.css, cargado tras v26.css):
+  - Negro profundo con naranja y rosa neón, y botones y chips redondeados con brillo.
+  - En el móvil, el menú de abajo es una cápsula flotante con el Mapa en un botón central (orden: Hoy, Revista, Mapa, Chollos, Tú).
+  - En el ordenador, el menú lateral pasa a negro y los filtros del mapa bajan de línea en vez de cortarse.
+- Compartir, de verdad:
+  - El botón grande «Compartir» de noticias, artículos, locales, planes y eventos ya usa el enlace propio /revista/app/compartir/… Antes abría el menú del móvil con la portada de la app y solo la fila WhatsApp/Facebook/X usaba el enlace bueno.
+  - Los eventos de la agenda tienen enlace propio (compartir/e/{id}) con el título, el día, la hora, el lugar y el precio. La app los abre con #evento-{id}.
+  - El hash #noticia-… se conserva al abrir, así que recargar vuelve a abrir la noticia.
+- app.js?v=27.0.0, sw foco-app-v27.0.0. El zip incluye el APK.

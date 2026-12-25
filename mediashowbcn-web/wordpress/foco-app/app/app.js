@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '26.5.0';
+const V26 = '27.0.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2916,25 +2916,40 @@ function pinta26() {
   setInterval(() => { if (!document.hidden && $('#ah26')) { pinta26(); if (ah26open) { tiempo26().then(pinta26); trafico26().then(pinta26) } } }, 60e3);
 }
 
-/* v26.5 · compartir lleva a lo compartido: noticias con su propio enlace (#noticia-…) y, en la web, enlaces
-   /revista/app/compartir/{n|a|l|p}/{id} con título, texto y foto propios en la vista previa de WhatsApp, Facebook, X o Telegram. */
+/* v26.5–27 · compartir lleva a lo compartido: noticias (#noticia-…) y eventos (#evento-…) con enlace propio y, en la web,
+   enlaces /revista/app/compartir/{n|a|l|p|e}/{id} con título, texto y foto propios en la vista previa de Facebook, WhatsApp, X o Telegram. */
 const SHARE_BASE26 = window.FOCO_API ? location.origin + '/revista/app/compartir/' : null;
 {
   const _si = shareInfo;
   shareInfo = (k, id) => {
     const s = _si(k, id); if (!s) return s;
     if (k === 'n') s.u = location.href.split('#')[0] + '#noticia-' + id;
-    if (SHARE_BASE26 && 'nalp'.includes(k) && /^[A-Za-z0-9._-]{1,80}$/.test(id)) s.u = SHARE_BASE26 + k + '/' + encodeURIComponent(id);
+    if (k === 'e') { const ev = EV.find(x => x.id === id); s.u = location.href.split('#')[0] + '#evento-' + id; if (ev) s.d = [ev.h, ev.lugar].filter(Boolean).join(' · ') || s.d }
+    if (SHARE_BASE26 && 'nalpe'.includes(k) && /^[A-Za-z0-9._-]{1,80}$/.test(id)) s.u = SHARE_BASE26 + k + '/' + encodeURIComponent(id);
     return s;
   };
+  // El botón grande «Compartir» (data-share) también usa el enlace propio, no la portada de la app.
+  document.addEventListener('click', async e => {
+    const sh = e.target.closest('[data-share]'); if (!sh) return;
+    const [k, id] = sh.dataset.share.split(':'); const s = shareInfo(k, id); if (!s) return;
+    e.stopPropagation(); e.preventDefault();
+    try { track('compartir', sh.dataset.share) } catch {}
+    if (navigator.share && !EMBED) { try { await navigator.share({ title: s.t, text: s.d, url: s.u }); return } catch (err) { if (err.name === 'AbortError') return } }
+    copiar26(s.u, T('Enlace copiado'));
+  }, true);
   const _dp = deep;
   deep = () => {
-    const m = /^noticia-(.+)$/.exec(decodeURIComponent(location.hash.slice(1)));
-    const n = m && NW.find(x => x.id === m[1]);
-    if (!n) return _dp();
-    history.replaceState(null, '', '#noche'); route(); setTimeout(() => openNews(n), 60);
+    const h = decodeURIComponent(location.hash.slice(1));
+    let m = /^noticia-(.+)$/.exec(h); const n = m && NW.find(x => x.id === m[1]);
+    if (n) { route(); setTimeout(() => openNews(n), 60); return }
+    m = /^evento-(.+)$/.exec(h); const ev = m && EV.find(x => x.id === m[1]);
+    if (ev) { route(); setTimeout(() => openEvent(ev), 60); return }
+    _dp();
   };
 }
+
+/* v27 · estilo «Neón nocturno» (v27.css), cargado después de v26.css */
+{ const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v27.css?v=' + V26; document.head.appendChild(c) }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);

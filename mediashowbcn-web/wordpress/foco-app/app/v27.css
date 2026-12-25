@@ -1,0 +1,44 @@
+/* FOCO v27 · «Neón nocturno»: negro profundo, naranja y rosa neón, menú en cápsula flotante */
+:root,:root[data-theme=light],:root[data-theme=dark]{--bg:#050507;--bg2:#121117;--bg3:#1C1A22;--line:rgba(255,255,255,.1);--o:#FF5A36;--o2:#D93A1C;--p:#FF3D8B;--glow:0 0 18px rgba(255,90,54,.55);--r:24px}
+body{background:#050507}
+main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;height:420px;border-radius:50%;background:radial-gradient(circle,rgba(255,90,54,.22),rgba(255,90,54,0) 70%);pointer-events:none;z-index:0}
+.view{background:transparent}
+.bar{background:rgba(5,5,7,.74)}
+.bar h1{text-shadow:0 0 22px rgba(255,90,54,.35)}
+.logo i{box-shadow:0 0 14px rgba(255,90,54,.75)}
+.kicker{color:var(--p);text-transform:uppercase;letter-spacing:.14em;font-size:12.5px;font-weight:700;text-shadow:0 0 10px rgba(255,61,139,.5)}
+.hsub #saludo{color:var(--p)}
+/* botones y chips */
+.btn{border-radius:999px;box-shadow:var(--glow)}
+.btn.ghost{box-shadow:none;border:1px solid rgba(255,255,255,.16);background:transparent}
+.chip{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14);font-weight:600}
+.chip[aria-selected=true],.chip[aria-pressed=true]{background:var(--o);color:#120C0A;border-color:var(--o);box-shadow:var(--glow)}
+.card{border-radius:var(--r);background:var(--bg2)}
+.ahora>*{border-radius:22px!important;border:1px solid rgba(255,90,54,.35)!important;box-shadow:0 10px 30px rgba(255,90,54,.12)}
+.ahora>*:first-child{border-color:rgba(255,90,54,.7)!important;box-shadow:0 0 0 1px rgba(255,90,54,.25),0 16px 40px rgba(255,90,54,.25)}
+.msearch{border-radius:999px;background:rgba(18,17,22,.9);border-color:rgba(255,255,255,.12)}
+.mtop{background:linear-gradient(#050507 0,rgba(5,5,7,.88) 62%,rgba(5,5,7,0))}
+.mtop .chip:not([aria-pressed=true]){background:rgba(18,17,22,.88)}
+/* menú inferior: cápsula flotante con el Mapa en el centro (solo móvil) */
+@media (max-width:899px){
+  #tabs{margin:0 16px calc(var(--sab) + 12px);height:64px;padding:0 10px;border-radius:999px;border:1px solid rgba(255,90,54,.35);background:rgba(18,17,22,.92);box-shadow:0 10px 30px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.06);align-items:center;overflow:visible}
+  #tabs a{flex:1;font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#A9A3AA;gap:4px}
+  #tabs a[aria-current=page]{color:var(--o);text-shadow:0 0 10px rgba(255,90,54,.7)}
+  #tabs a[aria-current=page] svg{fill:none;filter:drop-shadow(0 0 6px rgba(255,90,54,.7))}
+  #tabs a[data-tab=noche]{order:1}#tabs a[data-tab=revista]{order:2}#tabs a[data-tab=mapa]{order:3}#tabs a[data-tab=chollos]{order:4}#tabs a[data-tab=guardados]{order:5}
+  #tabs a[data-tab=mapa]{flex:none;width:54px;height:54px;min-height:54px;margin:-22px 6px 0;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FF8A5C,#FF5A36 55%,#D93A1C);color:#120C0A;box-shadow:0 0 0 5px #050507,0 0 20px rgba(255,90,54,.8),0 0 44px rgba(255,61,139,.3)}
+  #tabs a[data-tab=mapa] span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  #tabs a[data-tab=mapa] svg{width:24px;height:24px;color:#120C0A}
+  #tabs a[data-tab=mapa][aria-current=page]{text-shadow:none}
+  #tabs a[data-tab=mapa][aria-current=page] svg{filter:none}
+  .view{padding-bottom:72px}
+  #ah26{bottom:calc(var(--sab) + 130px)}
+  #v-mapa ~ #ah26,#app:has(#v-mapa.on) #ah26{bottom:calc(var(--sab) + 90px)}
+}
+/* ordenador: menú lateral en negro y filtros del mapa que no se cortan */
+@media (min-width:900px){
+  #tabs{background:#0B0A0E;border-right:1px solid rgba(255,90,54,.18)}
+  #tabs a[aria-current=page]{background:rgba(255,90,54,.12);color:var(--o);box-shadow:inset 3px 0 0 var(--o)}
+  #tabs .side-cta{border-radius:999px;box-shadow:var(--glow)}
+  .mtop .chips{flex-wrap:wrap;overflow:visible;row-gap:8px}
+}
