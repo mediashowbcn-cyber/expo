@@ -62,3 +62,40 @@ main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;hei
 .h27c small{position:relative;font-size:14px;color:#C9C3BA;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .h27v{color:var(--mute);margin:12px 0}
 @media (min-width:900px){.h27h{font-size:72px}.h27c{flex-basis:280px}}
+/* 27.2 · chollos con descuento, qué incluye, ordenar y «Acaban pronto» */
+.ch27 .chi{overflow:hidden}.ch27 .chi img{aspect-ratio:4/3}
+.ch27 .chi::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.88));pointer-events:none}
+.ch27 .chi h4{position:absolute;left:14px;right:14px;bottom:12px;z-index:1;margin:0;font:400 26px/1.02 "Bebas Neue",Impact,sans-serif;letter-spacing:.01em;color:#fff;text-shadow:0 2px 12px rgba(0,0,0,.6)}
+.ch27t{position:absolute;left:12px;top:12px;right:64px;display:flex;gap:6px;flex-wrap:wrap;z-index:1}
+.ch27 .chi .ch27t .tag{position:static}
+.ch27d{background:#E8FFF4;color:#0B6B43;font-weight:800;font-size:13px;border-radius:8px;padding:4px 9px}
+.ch27s{background:var(--p);color:#fff;font-weight:800;font-size:12px;letter-spacing:.06em;text-transform:uppercase;border-radius:8px;padding:5px 9px;box-shadow:0 0 14px rgba(255,61,139,.55)}
+.ch27 .chi .ch27t .tag.hoy{position:static;background:#F6F2EA;color:#1B1A1F}
+.ch27f{position:absolute;right:12px;top:12px;z-index:2;width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.92);display:grid;place-items:center;cursor:pointer}
+.ch27f svg{width:22px;height:22px;fill:none;stroke:#1B1A1F;stroke-width:2}
+.ch27f[aria-pressed=true] svg{fill:var(--o);stroke:var(--o)}
+.ch27.dest{border-color:rgba(255,61,139,.55);box-shadow:0 0 0 1px rgba(255,61,139,.25),0 0 26px rgba(255,61,139,.18)}
+.ch27i{list-style:none;margin:2px 0 0;padding:0;display:flex;gap:6px;flex-wrap:wrap}
+.ch27i li{font-size:13px;padding:4px 10px;border-radius:8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1)}
+.ch27p{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:4px}
+.ch27p>div{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.ch27p small{width:100%;color:var(--mute);font-size:12.5px}
+.ch27p b{font:400 34px/1 "Bebas Neue",Impact,sans-serif;color:var(--o)}.ch27p s{color:var(--mute)}
+.ch27p em{font-style:normal;font-size:13px;font-weight:700;color:#F2B84B}
+.ch27fx{outline:2px solid var(--o);outline-offset:3px;transition:outline-color .6s}
+.ch27bar{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:2px 0 8px;align-items:center;margin:0 -16px;padding-left:16px;padding-right:16px}
+.ch27bar::-webkit-scrollbar{display:none}
+.ch27bar .chip svg{width:15px;height:15px;fill:var(--o);stroke:none;vertical-align:-2px;margin-right:4px}
+.ch27sel{flex:none;display:flex;align-items:center;gap:6px;height:40px;border:1px solid rgba(255,255,255,.14);border-radius:999px;padding:0 6px 0 14px;background:rgba(255,255,255,.04);font-size:13px;color:var(--mute)}
+.ch27sel select{background:transparent;border:0;color:var(--ink);font:600 15px/1 inherit;height:38px;padding-right:4px}
+.ch27sel select option{background:#121117;color:#F4F0E8}
+.ch27pr{margin:4px 0 8px}.ch27pr .sh{margin:6px 0 8px}
+.ch27pl{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 6px}
+.ch27pl::-webkit-scrollbar{display:none}
+.ch27pc{flex:none;width:250px;display:flex;gap:10px;align-items:center;text-align:left;padding:8px;border-radius:16px;border:1px solid rgba(242,184,75,.35);background:rgba(242,184,75,.06);scroll-snap-align:start;color:inherit;cursor:pointer}
+.ch27pc img{width:64px;height:64px;border-radius:12px;object-fit:cover;flex:none}
+.ch27pc span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.ch27pc em{font-style:normal;font-size:12px;font-weight:800;color:#F2B84B}
+.ch27pc b{font-size:14px;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ch27pc small{color:var(--mute);font-size:12.5px}
+@media (min-width:1100px){.ch26{grid-template-columns:repeat(3,1fr)}}

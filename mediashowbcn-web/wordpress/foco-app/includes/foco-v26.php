@@ -20,7 +20,7 @@ function foco26_schema($c) {
     'noticias'   => ['id' => 'id', 'f' => 'date', 't' => 's', 'd' => 't', 'img' => 'url', 'cta' => 's', 'accion' => 's'],
     'cinta'      => ['id' => 'id', 't' => 's', 'accion' => 's', 'desde' => 'date', 'hasta' => 'date', 'dias' => 'dias'],
     'redes'      => ['id' => 'id', 'red' => 'sel:instagram,tiktok,facebook,x,youtube,threads,telegram,whatsapp,spotify', 'u' => 'url', 't' => 's'],
-    'chollos'    => ['id' => 'id', 't' => 's', 'd' => 't', 'tipo' => 'sel:cena,copas,musica,experiencia,privada', 'precio' => 's', 'antes' => 's', 'l' => 'id', 'de' => 's', 'img' => 'url', 'desde' => 'date', 'hasta' => 'date', 'dias' => 'dias', 'u' => 'url', 'wa' => 's', 'cod' => 's'],
+    'chollos'    => ['id' => 'id', 't' => 's', 'd' => 't', 'tipo' => 'sel:cena,copas,musica,experiencia,privada', 'precio' => 's', 'antes' => 's', 'l' => 'id', 'de' => 's', 'img' => 'url', 'desde' => 'date', 'hasta' => 'date', 'dias' => 'dias', 'u' => 'url', 'wa' => 's', 'cod' => 's', 'inc' => 's', 'para' => 's', 'dest' => 'bool'],
     'planes'     => ['id' => 'id', 't' => 's', 'd' => 't', 'para' => 's', 'precio' => 's', 'dur' => 's', 'img' => 's', 'paradas' => 'paradas'],
     'anuncios'   => ['id' => 'id', 'marca' => 's', 'tipo' => 'sel:nativo,banner,video,lista,pin,contraportada', 't' => 's', 'd' => 't', 'img' => 'url', 'video' => 'url', 'url' => 'url', 'cta' => 's', 'donde' => 'lista', 'lista' => 's', 'desde' => 'date', 'hasta' => 'date', 'lat' => 'num', 'lon' => 'num', 'titulo' => 's', 'texto' => 't'],
     'destacados' => ['l' => 'id', 'hasta' => 'date'],

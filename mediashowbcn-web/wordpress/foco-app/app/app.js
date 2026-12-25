@@ -2023,7 +2023,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '27.1.0';
+const V26 = '27.2.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 
@@ -2970,6 +2970,74 @@ function hoy27() {
 {
   const _rn = renderNoche; renderNoche = () => { _rn(); try { hoy27() } catch (e) { console.warn('hoy27', e) } };
   document.addEventListener('click', e => { const c = e.target.closest('[data-h27]'); if (!c) return; const ev = EV.find(x => x.id === c.dataset.h27); if (ev) openEvent(ev) });
+}
+
+/* ---------- 27.2 · Chollos: descuento, qué incluye, ordenar, filtros, guardados y «Acaban pronto» ----------
+   Solo datos del panel: el descuento sale de «precio» y «antes»; si falta uno de los dos, no se muestra. */
+const CH_ORD = [['rec', 'Recomendados'], ['barato', 'Más baratos'], ['dto', 'Mayor descuento'], ['cerca', 'Más cerca'], ['fin', 'Acaban antes']];
+const CH_MAX = [[0, 'Cualquier precio'], [15, 'Hasta 15 €'], [30, 'Hasta 30 €'], [50, 'Hasta 50 €']];
+let chOrd = 'rec', chMax = 0, chCerca = false, chSolo = false, chGuard = new Set(store.get('foco.chguard', []));
+const euros = s => { const m = String(s || '').replace(/(\d)\.(\d{3})/g, '$1$2').replace(',', '.').match(/\d+(\.\d+)?/); return m ? +m[0] : NaN };
+const dto27 = c => { const a = euros(c.precio), b = euros(c.antes); return a > 0 && b > a ? Math.round((1 - a / b) * 100) : 0 };
+const fin27 = c => c.hasta ? fromKey(c.hasta).setHours(23, 59, 59) - Date.now() : Infinity;
+const key27 = c => String(c.id || c.l || c.t);
+const me27 = () => ME && Date.now() - ME.t < 30 * 6e4 ? ME : here;
+const heart27 = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>';
+chCard = (c, me) => {
+  const d = dto27(c), q = quedan(c), w = me && c.loc?.lat ? walk(me, c.loc) : 0, k = key27(c);
+  const inc = String(c.inc || '').split(',').map(x => x.trim()).filter(Boolean).slice(0, 6);
+  const tipo = T((CH_TIPOS.find(x => x[0] === c.tipo) || ['', ''])[1]);
+  const quien = [tipo, c.loc ? c.loc.n : c.de, c.loc?.b].filter(Boolean).map(esc).join(' · ');
+  return `<article class="chc ch27${c.dest ? ' dest' : ''}" data-chk="${esc(k)}">
+    <div class="chi"><img src="${esc(chImg(c))}" alt="" loading="lazy">
+      <div class="ch27t">${d ? `<span class="ch27d">${T('Hasta')} −${d} %</span>` : ''}<span class="tag adt">${esc(c.src === 'casa' ? T('De la casa') : T('Promoción'))}</span>${c.dest ? `<span class="ch27s">${T('Destacado')}</span>` : ''}${c.hoy ? `<span class="tag hoy">${T('Esta noche')}</span>` : ''}</div>
+      <button type="button" class="ch27f" data-chg="${esc(k)}" aria-pressed="${chGuard.has(k)}" aria-label="${esc(T('Guardar chollo'))}">${heart27}</button>
+      <h4>${esc(T(c.t))}</h4></div>
+    <div class="chb"><small class="chk">${quien}${w ? ` · ${T('a')} ${w} min ${T('a pie')}` : ''}</small>
+    ${inc.length ? `<ul class="ch27i">${inc.map(x => `<li>${esc(T(x))}</li>`).join('')}</ul>` : ''}${c.d ? `<p>${esc(T(c.d))}</p>` : ''}
+    <div class="ch27p"><div>${c.precio ? `<small>${c.para ? `${T('Para')} ${esc(c.para)} ${T('desde')}` : T('Desde')}</small><b>${esc(c.precio)}</b>` : ''}${c.antes ? `<s>${esc(c.antes)}</s>` : ''}</div>${q ? `<em>${esc(q)}</em>` : ''}${c.pag ? `<em>${T('Revista')} p. ${c.pag}</em>` : ''}</div>
+    ${c.cod ? `<p class="cod25">${T('Código')}: <b>${esc(c.cod)}</b></p>` : ''}${c.nota ? `<p class="note">${esc(T(c.nota))}</p>` : ''}
+    <div class="chbt">${c.src === 'local' && !c.u ? '' : `<a class="btn" href="${esc(chHref(c))}" target="_blank" rel="noopener sponsored" data-chollo="${esc(c.id || c.l || c.t)}">${T('Lo quiero')}</a>`}${c.loc ? `<button type="button" class="btn ghost" data-l="${esc(c.loc.id)}" data-chollo="${esc(c.id || c.l)}">${T('Ver el sitio')}</button>` : ''}</div></div></article>`;
+};
+function chollos272() {
+  const all = chollos26(), me = me27(), list0 = all.filter(c => chWhen === 'todo' || c[chWhen]);
+  const pasa = c => (!chMax || euros(c.precio) <= chMax) && (!chCerca || (me && c.loc?.lat && walk(me, c.loc) <= 15)) && (!chSolo || chGuard.has(key27(c)));
+  const base = list0.filter(pasa);
+  $('#ch-tipo').innerHTML = CH_TIPOS.filter(([k]) => !k || all.some(c => c.tipo === k)).map(([k, n]) => `<button type="button" class="chip" aria-pressed="${chTipo === k}" data-cht="${k}">${T(n)} <small>${k ? base.filter(c => c.tipo === k).length : base.length}</small></button>`).join('');
+  let bar = $('#ch27bar'); if (!bar) { $('#ch-tipo').insertAdjacentHTML('afterend', '<div class="ch27bar" id="ch27bar"></div>'); bar = $('#ch27bar') }
+  bar.innerHTML = `<label class="ch27sel"><span>${T('Ordenar')}</span><select id="ch27ord">${CH_ORD.map(([k, n]) => `<option value="${k}"${k === chOrd ? ' selected' : ''}>${T(n)}</option>`).join('')}</select></label>
+    <label class="ch27sel"><span>${T('Precio')}</span><select id="ch27max">${CH_MAX.map(([k, n]) => `<option value="${k}"${k === chMax ? ' selected' : ''}>${T(n)}</option>`).join('')}</select></label>
+    <button type="button" class="chip" aria-pressed="${chCerca}" id="ch27cerca">${T('A 15 min a pie')}</button>
+    ${chGuard.size ? `<button type="button" class="chip" aria-pressed="${chSolo}" id="ch27solo">${heart27} ${T('Guardados')} <small>${chGuard.size}</small></button>` : ''}
+    <button type="button" class="chip" id="ch27mapa">${T('Ver en el mapa')}</button>`;
+  let pr = $('#ch27pronto'); if (!pr) { $('#ch-when').insertAdjacentHTML('afterend', '<section class="ch27pr" id="ch27pronto" aria-labelledby="ch27prt"></section>'); pr = $('#ch27pronto') }
+  const pronto = all.filter(c => fin27(c) > 0 && fin27(c) < 2 * 864e5).sort((a, b) => fin27(a) - fin27(b)).slice(0, 8);
+  pr.hidden = !pronto.length;
+  pr.innerHTML = pronto.length ? `<h2 class="sh" id="ch27prt">${T('Acaban pronto')}</h2><div class="ch27pl">${pronto.map(c => `<button type="button" class="ch27pc" data-ch27go="${esc(key27(c))}"><img src="${esc(chImg(c))}" alt="" loading="lazy"><span><em>${esc(quedan(c))}</em><b>${esc(T(c.t))}</b>${c.precio ? `<small>${esc(c.precio)}${dto27(c) ? ` · −${dto27(c)} %` : ''}</small>` : ''}</span></button>`).join('')}</div>` : '';
+  const list = base.filter(c => !chTipo || c.tipo === chTipo), wk = c => me && c.loc?.lat ? walk(me, c.loc) : 1e9, eu = c => isNaN(euros(c.precio)) ? 1e9 : euros(c.precio);
+  const ord = { rec: (a, b) => (!!b.dest - !!a.dest) || (b.hoy - a.hoy) || (wk(a) - wk(b)) || ((a.src === 'casa') - (b.src === 'casa')), barato: (a, b) => eu(a) - eu(b), dto: (a, b) => dto27(b) - dto27(a), cerca: (a, b) => wk(a) - wk(b), fin: (a, b) => fin27(a) - fin27(b) };
+  list.sort(ord[chOrd] || ord.rec);
+  $('#ch-list').innerHTML = list.length ? list.map(c => chCard(c, me)).join('')
+    : `<div class="empty25"><p>${T('Ningún chollo cumple estos filtros.')}</p><p>${T('Quita algún filtro o mira todos los chollos.')}</p></div>`;
+  if (LANG !== 'es') trNode($('#v-chollos'));
+}
+{
+  const _rc27 = renderChollos;
+  renderChollos = async () => { await _rc27(); try { chollos272() } catch (e) { console.warn('chollos272', e) } };
+  const v = $('#v-chollos');
+  v?.addEventListener('change', e => {
+    if (e.target.id === 'ch27ord') { chOrd = e.target.value; chollos272() }
+    if (e.target.id === 'ch27max') { chMax = +e.target.value; chollos272() }
+  });
+  v?.addEventListener('click', e => {
+    const g = e.target.closest('[data-chg]');
+    if (g) { const k = g.dataset.chg; chGuard.has(k) ? chGuard.delete(k) : chGuard.add(k); store.set('foco.chguard', [...chGuard]); toast(T(chGuard.has(k) ? 'Chollo guardado' : 'Quitado de guardados')); if (!chGuard.size) chSolo = false; chollos272(); return }
+    if (e.target.closest('#ch27cerca')) { if (!me27()) { toast(T('Activa la ubicación para ver lo que tienes cerca')); whereAmI().then(m => { if (m) { chCerca = true; chollos272() } }); return } chCerca = !chCerca; chollos272(); return }
+    if (e.target.closest('#ch27solo')) { chSolo = !chSolo; chollos272(); return }
+    if (e.target.closest('#ch27mapa')) { lay26.chollos = true; store.set('foco.capas26', lay26); location.hash = 'mapa'; return }
+    const go = e.target.closest('[data-ch27go]');
+    if (go) { chTipo = ''; chMax = 0; chCerca = false; chSolo = false; chollos272(); const a = $(`[data-chk="${CSS.escape(go.dataset.ch27go)}"]`); a?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' }); a?.classList.add('ch27fx'); setTimeout(() => a?.classList.remove('ch27fx'), 1600) }
+  });
 }
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
