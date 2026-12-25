@@ -52,7 +52,7 @@ add_action('init', function () {
 <title><?php echo esc_html($t); ?> · FOCO Barcelona</title>
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="description" content="<?php echo esc_attr($d); ?>">
-<link rel="canonical" href="<?php echo esc_url($dest); ?>">
+<link rel="canonical" href="<?php echo esc_url($o && $k !== 'e' && function_exists('foco27f_url') ? foco27f_url($k, $id) : $dest); ?>">
 <meta property="og:type" content="article"><meta property="og:site_name" content="FOCO Barcelona"><meta property="og:locale" content="es_ES">
 <meta property="og:title" content="<?php echo esc_attr($t); ?>">
 <meta property="og:description" content="<?php echo esc_attr($d); ?>">

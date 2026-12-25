@@ -105,3 +105,12 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - 5 chollos «De la casa» que salen solos de productos reales de la tienda (Starter, DJ profesional, 4 barras LED, Humo/fuego frío, Render 3D), con precio y foto en vivo. Si el producto deja de publicarse, el chollo desaparece. Un chollo del panel con id casa-<producto> lo sustituye.
 - En «Recomendados», los chollos de la casa van después de los de locales.
 - app.js?v=27.4.0, i18n-v26.js?v=27.4, v27.css?v=27.4.0, sw foco-app-v27.4.0. El zip incluye el APK.
+
+## 27.5.0 (sobre 27.4.0) · fichas para Google y sitemap de la app
+- Nuevo includes/foco-v27-fichas.php:
+  - /revista/app/ficha/{l|p|n|a}/{id}/ es una página que Google puede indexar. Para cada local, plan, noticia o artículo lleva título, texto, foto y datos (dirección y barrio, o las paradas del plan con enlace a cada local).
+  - También lleva schema.org (LocalBusiness / TouristTrip / NewsArticle / Article), el botón «Ver en FOCO» (deep link #local-… etc.) y 8 enlaces a otras fichas.
+  - Un id desconocido redirige a la app con un 302.
+- /revista/app/foco-sitemap.xml lista la app y todas las fichas: 183 URLs con los datos actuales. Se añade a sitemap_index.xml de Yoast con el filtro wpseo_sitemap_index.
+- /compartir/ sigue siendo noindex, pero su canonical apunta ahora a la ficha (no para eventos).
+- No cambia ningún archivo de app/. Solo cambia la versión del plugin (sin bump del sw). El zip incluye el APK.
