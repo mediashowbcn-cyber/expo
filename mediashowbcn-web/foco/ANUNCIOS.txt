@@ -1,0 +1,41 @@
+FOCO APP · CÓMO PONER ANUNCIOS
+
+1) ANUNCIOS DE MARCAS (los vendes tú)
+Se ponen en data/anuncios.json (o en WordPress si la API sirve /foco/v1/anuncios).
+Cada anuncio es una línea así:
+{"id":"cerveza-dic","marca":"Nombre de la marca","tipo":"nativo","t":"Titular","d":"Texto corto",
+ "img":"https://.../foto.jpg","url":"https://web-de-la-marca.com","cta":"Ver oferta",
+ "donde":["noche","agenda","planes","explorar","local"],"desde":"2027-02-01","hasta":"2027-02-28"}
+
+Tipos:
+- nativo  : foto + titular + botón. Va entre los planes (Esta noche, Planes, Explorar, ficha de local).
+- banner  : imagen apaisada 3,2:1 (por ejemplo 1280×400).
+- video   : vídeo vertical 4:5, MP4 H.264, sin sonido, máximo 15 s y 3 MB. Se reproduce solo cuando se ve.
+            Añade "video":"https://.../anuncio.mp4" e "img" como portada.
+- lista   : patrocinio de una Lista FOCO: "Lista presentada por <marca>". Pon "lista":"cocteles"
+            (ids: cerrar, jazz, cocteles, cenar, vinilo, escenarios).
+
+Dónde (donde): noche = debajo de «Planes para esta noche» · agenda = dentro de la agenda ·
+planes = entre los planes · explorar = entre Listas y Barrios · local = al final de cada ficha.
+Todos llevan la etiqueta «Publicidad · marca». Los enlaces llevan utm_source=foco_app para que
+la marca vea las visitas en su Google Analytics.
+Si no hay anuncio vendido, el hueco muestra «Tu marca, aquí» y abre el formulario «Anúnciate».
+
+2) GOOGLE ADSENSE (rellena los huecos que no hayas vendido)
+a. Solicita AdSense con mediashowbcn.com y espera la aprobación.
+b. En AdSense → Privacidad y mensajes, activa el mensaje de consentimiento (RGPD).
+   Es obligatorio en Europa para mostrar anuncios de Google.
+c. Crea un bloque de anuncios «display adaptable» y copia los dos códigos: ca-pub-… y el slot.
+d. En index.html quita los comentarios de la línea window.FOCO_ADSENSE y pon esos códigos.
+e. Añade ads.txt en la raíz de mediashowbcn.com con la línea que te da AdSense.
+Prioridad: primero salen las marcas que pagan; si no hay ninguna, sale Google.
+
+--- NUEVO EN v6: PIN PATROCINADO EN EL MAPA ---
+Un anuncio con "tipo": "pin" aparece en el mapa como un punto dorado con la etiqueta «Patrocinado».
+Al tocarlo se abre una ficha con la imagen, el texto y el botón.
+Ejemplo:
+{ "id": "marca-pin-01", "tipo": "pin", "marca": "Nombre de la marca", "titulo": "Titular corto",
+  "texto": "Una o dos frases.", "img": "https://…/foto.jpg", "url": "https://…", "cta": "Ver más",
+  "lat": 41.3890, "lon": 2.1720, "desde": "2027-03-01", "hasta": "2027-03-31" }
+Para la «ruta patrocinada», añade un plan en data/planes.json presentado por la marca
+y un anuncio "lista" o "nativo" en "planes".

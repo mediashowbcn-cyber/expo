@@ -1,0 +1,7 @@
+[
+{"id":"sale-n01","f":"2026-12-15","t":"FOCO Nº 01 sale el 3 de febrero","d":"48 páginas sobre la noche de Barcelona, gratis en hoteles, salas, bares y restaurantes. Ya puedes hojearla aquí.","img":"img/portada-720.webp","cta":"Hojear la revista","accion":"leer"},
+{"id":"session-01","f":"2026-12-15","t":"FOCO Session #01: una noche, un lugar secreto","d":"18 de marzo de 2027. Aforo de 90 personas, producción técnica de Media Show BCN. El lugar se anuncia con la invitación.","img":"img/backstage-720.webp","cta":"Pedir invitación","accion":"wa:Hola, quiero invitación para FOCO Session #01"},
+{"id":"colaboradores","f":"2026-12-15","t":"Buscamos fotógrafos, redactores e ilustradores","d":"Convocatoria abierta para el Nº 02 (primavera): Sant Jordi de noche, terrazas y festivales. Propuestas hasta el 4 de febrero.","img":"img/reportaje-calle-720.webp","cta":"Quiero colaborar","accion":"wa:Hola, quiero colaborar con FOCO"},
+{"id":"puntos","f":"2026-12-15","t":"¿Quieres FOCO en tu local?","d":"Buscamos hoteles, salas, bares y tiendas que quieran ser punto FOCO y repartir la revista gratis.","img":"img/planes-para-dos-720.webp","cta":"Ser punto FOCO","accion":"form"},
+{"id":"app","f":"2026-12-15","t":"La app FOCO ya está aquí","d":"Mapa de la noche, planes de tres paradas, listas y guías de barrio. Añádela a tu pantalla de inicio.","img":"img/agenda-720.webp","cta":"Ver el mapa","accion":"#mapa"}
+]

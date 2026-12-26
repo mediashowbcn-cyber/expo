@@ -1,0 +1,587 @@
+<?php
+/**
+ * Plantilla «Media Show BCN — Web completa»: portada, cuenta de cliente y cotizador 3D interno (#cotizador).
+ */
+
+defined( 'ABSPATH' ) || exit;
+
+$GLOBALS['msb_rendering'] = true;
+$msb_cat   = msb_catalog();
+$msb_links = msb_legal_links();
+$msb_wa    = 'https://wa.me/' . msb_opt( 'whatsapp' );
+$msb_tel   = 'tel:' . msb_opt( 'phone' );
+$msb_hours = (int) msb_opt( 'included_hours' );
+$msb_shop  = function_exists( 'wc_get_page_permalink' ) ? wc_get_page_permalink( 'shop' ) : '';
+$msb_svc   = get_term_by( 'slug', 'extras-cotizador', 'product_cat' );
+$msb_svc   = $msb_svc ? get_term_link( $msb_svc ) : $msb_shop;
+$msb_svc   = is_wp_error( $msb_svc ) ? $msb_shop : $msb_svc;
+$msb_page  = get_queried_object();
+$msb_html  = $msb_page ? trim( apply_filters( 'the_content', $msb_page->post_content ) ) : ''; // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound
+$msb_presu = msb_presupuesto_url();
+$msb_wa_q  = function ( $text ) use ( $msb_wa ) {
+	return $msb_wa . '?text=' . rawurlencode( $text );
+};
+$msb_img   = function ( $id, $size, $attrs = array() ) {
+	return (string) wp_get_attachment_image( $id, $size, false, $attrs );
+};
+$msb_eur   = function ( $v ) {
+	return number_format( (float) $v, 0, ',', '.' ) . ' €';
+};
+$msb_ld = array(
+	'@context'     => 'https://schema.org',
+	'@type'        => 'LocalBusiness',
+	'name'         => 'Media Show BCN',
+	'description'  => 'Producción técnica y audiovisual de eventos: sonido, iluminación, vídeo, LED y streaming.',
+	'url'          => home_url( '/' ),
+	'telephone'    => msb_opt( 'phone' ),
+	'email'        => msb_opt( 'email' ),
+	'address'      => array( '@type' => 'PostalAddress', 'addressLocality' => 'Barcelona', 'addressRegion' => 'Cataluña', 'addressCountry' => 'ES' ),
+	'areaServed'   => 'Barcelona y área metropolitana',
+	'sameAs'       => array( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ),
+);
+?><!DOCTYPE html>
+<html <?php language_attributes(); ?>>
+<head>
+	<meta charset="<?php bloginfo( 'charset' ); ?>" />
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+	<meta name="theme-color" content="#0A0A0A" />
+	<script type="application/ld+json"><?php echo wp_json_encode( $msb_ld ); ?></script>
+	<?php wp_head(); ?>
+</head>
+<body <?php body_class( 'msb-app' ); ?>>
+<?php wp_body_open(); ?>
+	<a class="skip-link" href="#main">Saltar al contenido</a>
+
+	<?php msb_p_header( true ); ?>
+
+	<main id="main">
+	<div id="view-home">
+		<section class="p-hero" id="inicio">
+			<div class="p-wrap p-center">
+				<h1 class="p-disp p-h1">La producción no debe notarse.<br />Debe sentirse.</h1>
+				<p class="p-lead">Sonido, iluminación, pantallas LED y DJ para eventos en Barcelona. Montamos, operamos y recogemos. Tú solo disfrutas.</p>
+				<div class="p-ctas">
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto</a>
+					<a class="p-more" href="#packs" onclick="return goHome('packs')">Ver packs con precio ›</a>
+				</div>
+			</div>
+			<?php echo $msb_img( 248, 'full', array( 'class' => 'p-hero-img', 'alt' => 'Cabezal LED wash montado sobre truss en una nave de eventos', 'loading' => 'eager', 'fetchpriority' => 'high', 'sizes' => '100vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+			<div class="p-wrap">
+				<div class="p-facts">
+					<div><b>24 h</b><span>para recibir tu presupuesto cerrado</span></div>
+					<div><b><?php echo esc_html( $msb_hours ); ?> h</b><span>de servicio incluidas en cada pack</span></div>
+					<div><b>200+</b><span>personas con producción integral a medida</span></div>
+					<div><b>1</b><span>técnico en sala de principio a fin</span></div>
+				</div>
+			</div>
+		</section>
+
+		<section class="p-band p-light" id="servicios" aria-labelledby="serv-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="serv-t">Todo lo técnico de tu evento.<br />Un solo equipo.</h2>
+				<p class="p-lead">Sonido, luz, pantallas, DJ, streaming y escenario con un solo interlocutor. Llegamos antes, probamos todo y nos vamos los últimos.</p>
+				<div class="p-bento">
+					<?php
+					$msb_tiles = array(
+						array( 'big', 'Sonido', 'Altavoces activos RCF y Alto, consola digital, micros inalámbricos y técnico de sonido.', 240, 'Altavoces, subgraves y consola digital montados en una nave' ),
+						array( 'big', 'Iluminación', 'Cabezas móviles, PAR LED, barras de luz, láser y humo, programados para tu evento.', 247, 'Cabezal LED wash sobre trípode' ),
+						array( 'sm', 'DJ y cabinas', 'Cabina con frontal iluminado, en cinco modelos, y DJ profesional.', 239, 'DJ pinchando en una cabina Pioneer' ),
+						array( 'sm', 'Pantallas LED', 'Pantallas modulares y tótems de 55" con tu logo o tu contenido.', 88, 'Pantalla LED modular con el logotipo de Media Show BCN' ),
+						array( 'sm', 'Escenario', 'Tarimas modulares a medida y truss para colgar la luz.', 249, 'Tarima modular con escalones' ),
+					);
+					foreach ( $msb_tiles as $t ) :
+						?>
+						<article class="p-tile p-t-<?php echo esc_attr( $t[0] ); ?>">
+							<div class="p-txt"><h3 class="p-disp p-h3"><?php echo esc_html( $t[1] ); ?></h3><p><?php echo esc_html( $t[2] ); ?></p></div>
+							<?php echo $msb_img( $t[3], 'large', array( 'alt' => $t[4], 'sizes' => '(max-width: 600px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+						</article>
+					<?php endforeach; ?>
+				</div>
+				<div class="p-ctas p-left">
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto de producción</a>
+					<a class="p-more" href="#packs" onclick="return goHome('packs')">Ver packs con precio ›</a>
+				</div>
+			</div>
+		</section>
+
+		<section class="p-band" id="packs" aria-labelledby="packs-t">
+			<div class="p-wrap">
+				<div class="p-center">
+					<h2 class="p-disp p-h2" id="packs-t">Elige tu pack.</h2>
+					<p class="p-lead"><?php echo esc_html( $msb_hours ); ?> horas de servicio, montaje y desmontaje en Barcelona ciudad. Precio cerrado, sin sorpresas.</p>
+				</div>
+				<?php if ( $msb_cat['packs'] ) : ?>
+					<div class="p-packs">
+						<?php foreach ( $msb_cat['packs'] as $p ) : ?>
+							<article class="p-pack">
+								<?php
+								$msb_foto = 0;
+								foreach ( array( 'starter' => 241, 'corporate' => 238, 'premium' => 248, 'integral' => 240 ) as $msb_kw => $msb_fid ) {
+									if ( false !== stripos( $p['name'], $msb_kw ) ) {
+										$msb_foto = $msb_fid;
+									}
+								}
+								$msb_pimg = $msb_foto ? $msb_img( $msb_foto, 'large', array( 'alt' => 'Pack ' . $p['name'] . ': equipo real de Media Show BCN', 'loading' => 'lazy', 'sizes' => '(max-width: 600px) 100vw, (max-width: 1100px) 50vw, 25vw' ) ) : '';
+								if ( $msb_pimg ) {
+									echo $msb_pimg; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped
+								} elseif ( $p['img'] ) {
+									echo '<img src="' . esc_url( $p['img'] ) . '" alt="' . esc_attr( 'Pack ' . $p['name'] ) . '" loading="lazy" width="800" height="800" />';
+								}
+								?>
+								<span class="p-aforo"><?php echo esc_html( null === $p['max'] ? 'Más de 200 personas' : $p['min'] . ' – ' . $p['max'] . ' personas' ); ?></span>
+								<h3 class="p-disp p-h3"><?php echo esc_html( $p['name'] ); ?></h3>
+								<div class="p-price"><?php if ( $p['from'] ) : ?><small>desde</small><?php endif; ?><?php echo esc_html( $msb_eur( $p['price'] ) ); ?></div>
+								<p><?php echo esc_html( $p['desc'] ); ?></p>
+								<div class="p-ctas p-left">
+									<?php if ( $p['buy'] ) : ?>
+										<a class="p-pill p-md" href="<?php echo esc_url( $p['link'] ); ?>">Reservar</a>
+									<?php else : ?>
+										<a class="p-pill p-md" href="<?php echo esc_url( msb_presupuesto_url( $p['id'] ) ); ?>">Solicitar</a>
+									<?php endif; ?>
+									<a class="p-more" href="<?php echo esc_url( msb_presupuesto_url( $p['id'] ) ); ?>">Personalizar ›</a>
+								</div>
+							</article>
+						<?php endforeach; ?>
+					</div>
+				<?php else : ?>
+					<p class="p-lead p-center-t">Estamos actualizando nuestros packs. Escríbenos por WhatsApp y te enviamos un presupuesto para tu evento.</p>
+				<?php endif; ?>
+				<?php if ( $msb_svc ) : ?>
+					<div class="p-strip">
+						<div><strong>¿Solo necesitas algo concreto?</strong><span>Pantallas LED, tótems, DJ, luces o streaming a la carta.</span></div>
+						<a class="p-pill p-ghost p-md" href="<?php echo esc_url( $msb_svc ); ?>">Ver servicios a la carta</a>
+					</div>
+				<?php endif; ?>
+				<p class="p-note">Precios sin IVA. Reserva tu fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> % y paga el resto antes del evento. Consulta las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</p>
+			</div>
+		</section>
+
+		<section class="p-band p-light" id="render-3d" aria-labelledby="q-t">
+			<div class="p-wrap p-split">
+				<?php echo $msb_img( 86, 'large', array( 'alt' => 'Render 3D de un montaje con truss, pantalla LED y altavoces', 'sizes' => '(max-width: 760px) 100vw, 50vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+				<div>
+					<h2 class="p-disp p-h2" id="q-t">Ve tu evento en 3D antes de reservarlo.</h2>
+					<p class="p-lead">Nuestro equipo monta tu evento en 3D sobre tu espacio: escenario, luces, sonido y pantallas en su sitio, con el presupuesto al lado.</p>
+					<ol class="p-steps">
+						<li><b>1</b><span>Rellenas el briefing de tu evento y nos mandas fotos o el plano de la sala.</span></li>
+						<li><b>2</b><span>Diseñamos el montaje en 3D y te enviamos el render con el presupuesto cerrado.</span></li>
+						<li><b>3</b><span>Lo ajustamos contigo y reservas la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</span></li>
+					</ol>
+					<div class="p-ctas p-left"><a class="p-pill" href="<?php echo esc_url( add_query_arg( 'render', '1', $msb_presu ) ); ?>">Quiero mi render 3D</a></div>
+				</div>
+			</div>
+		</section>
+
+		<?php echo $msb_img( 250, 'full', array( 'class' => 'p-wide', 'alt' => 'Proyector láser sobre truss en una nave de eventos', 'sizes' => '100vw' ) ); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped ?>
+
+		<?php if ( $msb_cat['equipos'] ) : ?>
+		<section class="p-band" id="equipo" aria-labelledby="equipo-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="equipo-t">Nuestro equipo.</h2>
+				<p class="p-lead">El material real con el que montamos tu evento.</p>
+				<div class="p-gear">
+					<?php foreach ( $msb_cat['equipos'] as $e ) : ?>
+						<article>
+							<?php if ( $e['img'] ) : ?><img src="<?php echo esc_url( $e['img'] ); ?>" alt="<?php echo esc_attr( $e['name'] ); ?>" loading="lazy" width="600" height="600" /><?php endif; ?>
+							<strong><?php echo esc_html( $e['name'] ); ?></strong>
+							<?php if ( $e['desc'] ) : ?><p><?php echo esc_html( $e['desc'] ); ?></p><?php endif; ?>
+							<?php if ( $e['stock'] ) : ?><span><?php echo esc_html( $e['stock'] ); ?> uds. disponibles</span><?php endif; ?>
+						</article>
+					<?php endforeach; ?>
+				</div>
+			</div>
+		</section>
+		<?php endif; ?>
+		<?php if ( '' !== $msb_html ) : ?>
+		<section class="sec-block msb-content" id="galeria">
+			<div class="container"><?php echo $msb_html; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- contenido del editor de WordPress. ?></div>
+		</section>
+		<?php endif; ?>
+
+		<?php $msb_gal = msb_galeria(); ?>
+		<?php if ( $msb_gal['embed'] || $msb_gal['mp4'] || $msb_gal['imagenes'] ) : ?>
+		<section class="sec-block galeria-media" id="galeria-media" aria-labelledby="gal-t">
+			<div class="container">
+				<div class="eyebrow">Galería</div>
+				<h2 class="sec-title" id="gal-t">Así se ve un evento nuestro</h2>
+				<?php if ( $msb_gal['embed'] ) : ?>
+					<div class="galeria-video"><iframe src="<?php echo esc_url( $msb_gal['embed'] ); ?>" title="Vídeo de Media Show BCN" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>
+				<?php elseif ( $msb_gal['mp4'] ) : ?>
+					<div class="galeria-video"><video controls preload="metadata" src="<?php echo esc_url( $msb_gal['video'] ); ?>"></video></div>
+				<?php endif; ?>
+				<?php if ( $msb_gal['imagenes'] ) : ?>
+					<div class="carrusel" data-carrusel>
+						<button type="button" class="carrusel-btn" data-dir="-1" aria-label="Imagen anterior">‹</button>
+						<div class="carrusel-pista">
+							<?php foreach ( $msb_gal['imagenes'] as $img ) : ?><img src="<?php echo esc_url( $img ); ?>" alt="Foto de un evento de Media Show BCN" loading="lazy" /><?php endforeach; ?>
+						</div>
+						<button type="button" class="carrusel-btn" data-dir="1" aria-label="Imagen siguiente">›</button>
+					</div>
+				<?php endif; ?>
+				<p class="galeria-mas"><a class="btn" href="<?php echo esc_url( $msb_gal['url'] ); ?>">Ver toda la galería →</a></p>
+			</div>
+		</section>
+		<?php endif; ?>
+
+		<section class="p-band p-light p-b2b" aria-labelledby="gest-t">
+			<div class="p-wrap p-b2b-in">
+				<div>
+					<h2 class="p-disp p-h3" id="gest-t">¿Organizas eventos? Llévalos desde un solo sitio.</h2>
+					<p>Presupuestos, calendario, equipo, material y cobros en una plataforma que tu equipo comparte en vivo. Pide una demo y te la enseñamos con tu forma de trabajar.</p>
+				</div>
+				<a class="p-pill" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero una demo de la plataforma de gestión para mi empresa de eventos.' ) ); ?>" target="_blank" rel="noopener">Pedir una demo</a>
+			</div>
+		</section>
+
+		<section class="p-band" id="contacto" aria-labelledby="contacto-t">
+			<div class="p-wrap">
+				<h2 class="p-disp p-h2" id="contacto-t">Hablemos de tu evento.</h2>
+				<p class="p-lead">Cuéntanos la fecha, el lugar y cuántas personas venís. Te respondemos con un presupuesto cerrado en 24 horas.</p>
+				<div class="p-contact">
+					<div><span>WhatsApp</span><a href="<?php echo esc_url( $msb_wa ); ?>" target="_blank" rel="noopener"><?php echo esc_html( msb_opt( 'whatsapp_label' ) ); ?></a><p>Presupuestos y fechas.</p></div>
+					<div><span>Teléfono 24/7</span><a href="<?php echo esc_url( $msb_tel ); ?>"><?php echo esc_html( msb_opt( 'phone_label' ) ); ?></a><p>Te atiende un asistente de voz a cualquier hora.</p></div>
+					<div><span>Correo</span><a href="<?php echo esc_url( 'mailto:' . msb_opt( 'email' ) ); ?>"><?php echo esc_html( msb_opt( 'email' ) ); ?></a><p><a class="p-ig" href="<?php echo esc_url( 'https://www.instagram.com/' . msb_opt( 'instagram' ) . '/' ); ?>" target="_blank" rel="noopener">Instagram: @<?php echo esc_html( msb_opt( 'instagram' ) ); ?></a></p></div>
+				</div>
+				<div class="p-ctas p-left">
+					<a class="p-pill" href="<?php echo esc_url( $msb_presu ); ?>">Pedir presupuesto</a>
+					<a class="p-pill p-ghost" href="<?php echo esc_url( $msb_wa_q( 'Hola Media Show BCN, quiero precio y disponibilidad para un evento.' ) ); ?>" target="_blank" rel="noopener">Escribir por WhatsApp</a>
+					<span class="p-addr"><?php echo esc_html( msb_opt( 'base' ) ); ?> · Barcelona y área metropolitana</span>
+				</div>
+			</div>
+		</section>
+	</div>
+
+	<div id="view-cuenta" hidden>
+		<div class="p-wrap p-cuenta">
+			<p><button type="button" class="p-more" onclick="goHome()">‹ Volver al inicio</button></p>
+			<section class="acceso-box" id="acceso-box" aria-labelledby="acceso-title" hidden>
+				<div class="acceso-head">
+					<div><h3 id="acceso-title">Tu cuenta Media Show BCN</h3>
+					<p class="msg" id="acceso-state">Con tu cuenta gratuita compras en la tienda, reservas tu pack y sigues tus presupuestos y propuestas 3D. Entra con Google o con tu correo, sin contraseñas.</p></div>
+					<p><a class="btn btn-sm btn-pri" id="propuesta-link" href="#" hidden>Propuesta técnica completa · 120 €</a></p>
+				</div>
+				<details class="acceso-como"><summary>¿Cómo funciona?</summary>
+				<ol class="acceso-pasos" aria-label="Cómo funciona">
+					<li><strong>Crea tu cuenta en un minuto.</strong> Con Google o con tu nombre, correo y teléfono. Te enviamos un enlace para confirmar el correo; no hay contraseña que recordar.</li>
+					<li><strong>Compra y reserva en la tienda.</strong> Packs, extras y servicios a la carta con precio cerrado.</li>
+					<li><strong>Recibe tu propuesta.</strong> Presupuesto en PDF y, si lo pides, el render 3D de tu evento en tu espacio.</li>
+					<li><strong>Reserva la fecha con el <?php echo esc_html( (float) msb_opt( 'deposit' ) ); ?> %.</strong> El resto se paga antes del evento. Las condiciones están en <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>">condiciones de reserva</a>.</li>
+				</ol>
+				</details>
+				<div class="acceso-tabs" role="tablist" aria-label="Crear cuenta o entrar">
+					<button type="button" role="tab" class="btn btn-sm" data-tab="registro" aria-selected="true">Crear cuenta</button>
+					<button type="button" role="tab" class="btn btn-sm" data-tab="entrar" aria-selected="false">Ya tengo cuenta</button>
+				</div>
+				<div class="acceso-grid" id="acceso-forms">
+					<form class="acceso-form" id="registro-form" novalidate>
+						<strong>Crear cuenta gratis</strong>
+						<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
+						<label>Nombre o empresa<input name="nombre" type="text" autocomplete="name" required /></label>
+						<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+						<label>Teléfono<input name="telefono" type="tel" autocomplete="tel" required /></label>
+						<label>Tipo de evento<select name="tipo" required><option value="">Elige…</option><option value="boda">Boda</option><option value="empresa">Evento de empresa</option><option value="concierto">Concierto o fiesta</option><option value="conferencia">Conferencia</option><option value="otro">Otro</option></select></label>
+						<div class="acceso-two"><label>Fecha aproximada<input name="fecha" type="date" /></label><label>Personas<input name="personas" type="number" min="1" max="5000" /></label></div>
+						<label>Ciudad o municipio<input name="ciudad" type="text" autocomplete="address-level2" /></label>
+						<label>Empresa o asociación (opcional)<input name="empresa" type="text" /></label>
+						<label>¿Cómo nos conociste?<select name="origen"><option value="">Elige…</option><option value="recomendacion">Me lo recomendaron</option><option value="redes">Redes sociales</option><option value="buscador">Buscador</option><option value="evento">Asistí a un evento vuestro</option><option value="otro">Otro</option></select></label>
+						<label class="fit-check"><input name="privacidad" type="checkbox" required /> He leído la <a href="#" data-legal="privacidad" target="_blank" rel="noopener">política de privacidad</a> y acepto que guardéis mis datos para preparar mi propuesta.</label>
+						<label class="fit-check"><input name="comunicaciones" type="checkbox" /> Quiero recibir ideas y novedades de Media Show BCN (opcional).</label>
+						<label class="acceso-web" aria-hidden="true">Web<input name="web" type="text" tabindex="-1" autocomplete="off" /></label>
+						<button type="submit" class="btn btn-sm btn-pri">Crear mi cuenta</button>
+						<p class="msg" role="status"></p>
+					</form>
+					<form class="acceso-form" id="entrar-form" novalidate>
+						<strong>Ya tengo cuenta</strong>
+						<a class="btn btn-lg google-btn" href="<?php echo esc_url( add_query_arg( 'msb_acceso', 'google', home_url( '/' ) ) ); ?>" hidden>Continuar con Google</a>
+						<label>Correo electrónico<input name="email" type="email" autocomplete="email" required /></label>
+						<button type="submit" class="btn btn-sm">Enviarme un enlace para entrar</button>
+						<p class="msg" role="status"></p>
+					</form>
+				</div>
+				<div class="acceso-in" id="acceso-in" hidden>
+					<p class="msg" id="acceso-in-msg"></p>
+					<a class="btn btn-sm" id="acceso-salir" href="#">Salir de mi cuenta</a>
+				</div>
+				<p class="acceso-equipo msg" id="acceso-equipo"><a href="<?php echo esc_url( wp_login_url( home_url( '/#cotizador' ) ) ); ?>">Soy del equipo: entrar con mi cuenta de administrador</a></p>
+			</section>
+		</div>
+	</div>
+
+	<div id="view-quoter" hidden>
+		<div class="container quoter-grid">
+			<div>
+				<h2 class="sec-title" style="margin-top:4px;">Cotizador técnico 3D</h2>
+				<p class="sec-sub" style="margin-bottom:14px;">Ajusta aforo, horas y extras. El escenario y el precio cambian al momento.</p>
+				<div class="share-bar" id="share-bar" hidden role="region" aria-labelledby="share-title">
+					<strong id="share-title">Propuesta 3D</strong>
+					<span id="share-state">Revisa tu montaje: puedes girarlo, ver el presupuesto y verlo en tu sala con el móvil.</span>
+					<div class="insp-btns">
+						<button type="button" class="btn btn-sm btn-pri" id="share-approve">Aprobar propuesta</button>
+						<a class="btn btn-sm" id="share-changes" href="#" target="_blank" rel="noopener">Pedir cambios</a>
+						<button type="button" class="btn btn-sm" onclick="document.getElementById('ar-btn').click()">Ver en tu espacio (AR)</button>
+					</div>
+				</div>
+				<div class="restore-bar" id="restore-bar" hidden role="status">
+					<span id="restore-text"></span>
+					<button type="button" class="btn btn-sm btn-pri" id="restore-yes">Recuperar</button>
+					<button type="button" class="btn btn-sm" id="restore-no">Empezar de cero</button>
+				</div>
+				<div class="stage-box">
+					<canvas id="canvas-3d" aria-label="Escenario 3D con el equipo seleccionado" role="img"></canvas>
+					<div class="stage-legend" id="stage-legend" aria-hidden="true"></div>
+					<div class="insp" id="insp" hidden role="group" aria-labelledby="insp-title">
+						<div class="insp-head"><strong id="insp-title">Equipo</strong><button type="button" id="insp-close" aria-label="Cerrar ajustes">×</button></div>
+						<label class="fit-row" id="insp-size-row" for="insp-size"><span>Tamaño <output id="insp-size-val"></output></span><input type="range" id="insp-size" min="30" max="300" step="5" /></label>
+						<label class="fit-row" id="insp-inch-row" for="insp-inch"><span>Tamaño de pantalla</span>
+							<select id="insp-inch"><?php foreach ( array( 32, 43, 50, 55, 65, 75, 86, 98 ) as $in ) : ?><option value="<?php echo (int) $in; ?>"><?php echo (int) $in; ?>"</option><?php endforeach; ?></select></label>
+						<div class="fit-row" id="insp-dims-row"><span>Medidas (ancho × alto, m) <output id="insp-m2"></output></span>
+							<div class="insp-dims"><input type="number" id="insp-w" min="1" max="16" step="0.5" aria-label="Ancho en metros" /> × <input type="number" id="insp-h" min="0.5" max="8" step="0.5" aria-label="Alto en metros" /></div></div>
+						<div class="fit-row" id="insp-tarima-row"><span>Ancho × fondo × alto (m) <output id="insp-tm2"></output></span>
+							<div class="insp-dims"><input type="number" id="insp-tw" min="1" max="20" step="0.5" aria-label="Ancho de la tarima en metros" /> × <input type="number" id="insp-td" min="1" max="12" step="0.5" aria-label="Fondo de la tarima en metros" /> × <input type="number" id="insp-th" min="0.2" max="1.5" step="0.1" aria-label="Alto de la tarima en metros" /></div>
+							<small>El precio se calcula por m².</small></div>
+						<div class="fit-row" id="insp-truss-row"><span>Ancho × alto del truss (m)</span>
+							<div class="insp-dims"><input type="number" id="insp-trn" min="1" max="4" step="1" aria-label="Número de arcos" /> arcos</div><div class="insp-dims"><input type="number" id="insp-trw" min="2" max="16" step="0.5" aria-label="Ancho del truss en metros" /> × <input type="number" id="insp-trh" min="2" max="7" step="0.25" aria-label="Alto del truss en metros" /></div>
+							<div class="fit-row"><span>Cabezas móviles en el truss</span>
+							<div class="insp-dims"><input type="number" id="insp-trheads" min="0" max="48" step="1" aria-label="Número de cabezas móviles en el truss" /></div>
+							<small>Escribe el número exacto. Se cobran por packs de 6, redondeando hacia arriba.</small></div>
+							<small>Las cabezas móviles y lo que cuelga se reparten solos.</small></div>
+						<div class="fit-row" id="insp-hang-row">
+							<label class="fit-check"><input type="checkbox" id="insp-hang" /> Colgada del truss</label>
+							<small id="insp-hang-note">Añade truss (o un pack con truss) para poder colgarla.</small></div>
+						<div class="fit-row" id="insp-tower-row"><span>Altura de la torre (m)</span>
+							<div class="insp-dims"><input type="number" id="insp-towh" min="1" max="6" step="0.25" aria-label="Altura de la torre en metros" /></div>
+							<label class="fit-check" for="insp-towtop">Arriba de la torre <select id="insp-towtop"><option value="none">Nada</option><option value="head">Cabeza móvil</option><option value="par">PAR LED</option></select></label></div>
+						<label class="fit-row" id="insp-lift-row" for="insp-lift"><span>Altura sobre el suelo <output id="insp-lift-val"></output></span><input type="range" id="insp-lift" min="0" max="400" step="5" /></label>
+						<p class="insp-real" id="insp-real" hidden>Modelo 3D real del equipo</p>
+						<div class="insp-btns"><span id="insp-rot" class="insp-btns"><button type="button" class="btn btn-sm" data-rot="-15">↺ 15°</button><button type="button" class="btn btn-sm" data-rot="15">↻ 15°</button></span><button type="button" class="btn btn-sm" id="insp-focus">Centrar</button><button type="button" class="btn btn-sm" id="insp-front">Traer al frente</button><button type="button" class="btn btn-sm" id="insp-reset">Restablecer</button></div>
+					</div>
+				      <details class="fit-panel" id="fit-panel" hidden open>
+				        <summary id="fit-sum">Encajar con la foto</summary>
+				        <div class="fit-sec">
+				          <strong>1 · Perspectiva exacta</strong>
+				          <p>Marca las 4 esquinas de algo rectangular del suelo cuyas medidas conozcas (baldosas, una alfombra, la zona del escenario). Empieza por la del fondo a la izquierda y sigue como las agujas del reloj.</p>
+				          <div class="insp-dims"><input type="number" id="cal-w" value="3" min="0.3" max="40" step="0.1" aria-label="Ancho del rectángulo en metros" /> × <input type="number" id="cal-d" value="3" min="0.3" max="40" step="0.1" aria-label="Fondo del rectángulo en metros" /> m</div>
+				          <div class="insp-btns"><button type="button" class="btn btn-sm btn-pri" id="cal-btn">Marcar 4 esquinas</button><button type="button" class="btn btn-sm" id="cal-edit" hidden>Ajustar esquinas</button></div>
+				          <p class="fit-msg" id="cal-msg" role="status"></p>
+				        </div>
+				        <div class="fit-sec">
+				          <strong>2 · Dibuja el espacio</strong>
+				          <p>Marca en el suelo todas las esquinas del espacio (las que necesites). Verás las medidas de cada lado y los m², y el montaje se adapta a ese contorno.</p>
+				          <div class="insp-btns"><button type="button" class="btn btn-sm btn-pri" id="space-start">Dibujar contorno</button><button type="button" class="btn btn-sm" id="space-undo" hidden>Deshacer punto</button><button type="button" class="btn btn-sm" id="space-clear" hidden>Borrar</button></div>
+				          <button type="button" class="btn btn-sm btn-pri" id="space-adapt" hidden>Adaptar el montaje al espacio</button>
+				          <label class="fit-check"><input type="checkbox" id="space-export" /> Mostrar el plano y las medidas en la exportación</label>
+				          <p class="fit-msg" id="space-msg" role="status"></p>
+				        </div>
+				        <div class="fit-sec">
+				          <strong>3 · Primer plano</strong>
+				          <p>Pinta encima de lo que está delante del montaje (mesas, sillas, columnas) y quedará por delante de los equipos.</p>
+				          <button type="button" class="btn btn-sm btn-pri" id="fg-ai">Detectar con IA (beta)</button>
+				          <p class="fit-msg" id="fg-msg" role="status"></p>
+				          <div class="insp-btns"><button type="button" class="btn btn-sm" id="fg-paint" aria-pressed="false">Pintar</button><button type="button" class="btn btn-sm" id="fg-erase" aria-pressed="false">Borrar</button><button type="button" class="btn btn-sm" id="fg-clear">Limpiar</button></div>
+				          <label class="fit-row" for="fg-brush"><span>Tamaño del pincel</span><input type="range" id="fg-brush" min="6" max="120" step="2" value="40" /></label>
+				        </div>
+				        <div class="fit-sec">
+				          <strong>4 · Luz</strong>
+				          <button type="button" class="btn btn-sm" id="look-auto">Igualar la luz con la foto</button>
+				          <label class="fit-row" for="fit-light"><span>Intensidad <output id="fit-light-val"></output></span><input type="range" id="fit-light" min="0.2" max="2.5" step="0.05" /></label>
+				          <label class="fit-row" for="fit-warm"><span>Tono <output id="fit-warm-val"></output></span><input type="range" id="fit-warm" min="-1" max="1" step="0.05" /></label>
+				          <label class="fit-row" for="fit-dir"><span>Dirección <output id="fit-dir-val"></output></span><input type="range" id="fit-dir" min="0" max="360" step="5" /></label>
+				          <label class="fit-row" for="fit-shadow"><span>Sombras en el suelo <output id="fit-shadow-val"></output></span><input type="range" id="fit-shadow" min="0" max="0.9" step="0.05" /></label>
+				        </div>
+				        <details class="fit-sec">
+				          <summary>Ajuste manual de la cámara</summary>
+				          <label class="fit-row" for="fit-height"><span>Altura de la cámara <output id="fit-height-val"></output></span><input type="range" id="fit-height" min="0.5" max="8" step="0.05" /></label>
+				          <label class="fit-row" for="fit-dist"><span>Distancia <output id="fit-dist-val"></output></span><input type="range" id="fit-dist" min="2" max="40" step="0.1" /></label>
+				          <label class="fit-row" for="fit-fov"><span>Lente (ángulo vertical) <output id="fit-fov-val"></output></span><input type="range" id="fit-fov" min="15" max="100" step="1" /></label>
+				          <label class="fit-row" for="fit-aim"><span>Punto de mira <output id="fit-aim-val"></output></span><input type="range" id="fit-aim" min="0" max="4" step="0.05" /></label>
+				          <label class="fit-check"><input type="checkbox" id="fit-grid" /> Cuadrícula de 1 m para la escala</label>
+				          <label class="fit-check"><input type="checkbox" id="fit-lock" checked /> Cámara fija a la foto (girar o hacer zoom la descuadra)</label>
+				        </details>
+				      </details>
+					<div class="stage-fallback" id="stage-fallback" hidden>Tu navegador no puede mostrar el escenario 3D. El cálculo del presupuesto funciona igualmente.</div>
+					<div class="stage-bar">
+						<span>Arrastra el fondo para girar 360° · Toca un equipo para ajustar tamaño y altura · Arrástralo para moverlo</span>
+						<div style="display:flex;gap:8px;flex-wrap:wrap;">
+							<button type="button" class="btn btn-sm" id="undo-btn" disabled aria-label="Deshacer (Ctrl+Z)" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+							<button type="button" class="btn btn-sm" id="redo-btn" disabled aria-label="Rehacer (Ctrl+Y)" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
+							<button type="button" class="btn btn-sm cam-preset" onclick="setCamPreset('front')">Frente</button>
+							<button type="button" class="btn btn-sm cam-preset" onclick="setCamPreset('audience')">Público</button>
+							<button type="button" class="btn btn-sm cam-preset" onclick="setCamPreset('back')">Trasera 360°</button>
+							<button type="button" class="btn btn-sm" id="cam-photo" hidden onclick="setCamPreset('photo')">Vista de la foto</button>
+							<button type="button" class="btn btn-sm" onclick="resetLayout()">Recolocar</button>
+							<button type="button" class="btn btn-sm" id="fs-btn">Pantalla completa</button>
+							<button type="button" class="btn btn-sm btn-pri" id="ar-btn">Ver en tu espacio (AR)</button>
+						</div>
+					</div>
+				</div>
+
+				<div class="add-bar" id="add-bar"></div>
+				<div class="panel-box work-box" id="work-box" style="margin-top:16px;">
+					<h3>Equipos en el escenario</h3>
+					<p class="msg" style="margin:0 0 6px;">Ajusta cantidades aquí y toca «Ver en 3D» para editar cada equipo.</p>
+					<div id="work-list"></div>
+				</div>
+				<div class="panel-box export-box" style="margin-top:16px;">
+				  <h3>Tu espacio · imagen y vídeo</h3>
+				  <div class="export-grid">
+				    <div>
+				      <p class="msg" style="margin:0 0 8px;">Sube una foto de tu sala y verás el montaje encima. Gira la cámara hasta que encaje con la foto.</p>
+				      <div class="logo-actions" style="margin:0;">
+				        <input class="file-input" id="venue-input" type="file" accept="image/png,image/jpeg,image/webp" />
+				        <label for="venue-input" class="btn btn-sm btn-pri" style="margin:0;">Subir foto del espacio</label>
+				        <button type="button" class="btn btn-sm" id="venue-remove" hidden>Quitar foto</button>
+				      </div>
+				    </div>
+				    <div>
+				      <p class="msg" style="margin:0 0 8px;">Descarga la propuesta en Full HD (1920 × 1080) para enviarla o compartirla.</p>
+				      <div class="logo-actions" style="margin:0;">
+				        <button type="button" class="btn btn-sm" id="shot-btn">Imagen 1080p</button>
+				        <button type="button" class="btn btn-sm pro-only" id="video-btn">Vídeo 1080p · 10 s</button>
+				        <button type="button" class="btn btn-sm btn-pri pro-only" id="hq-btn">Render final HQ</button>
+				        <button type="button" class="btn btn-sm pro-only" id="dossier-btn">Dossier técnico (PDF)</button>
+				      </div>
+				      <label class="fit-row" for="bloom-range" style="margin-top:10px;"><span>Brillo de luces y pantallas <output id="bloom-val"></output></span><input type="range" id="bloom-range" min="0" max="1.5" step="0.05" value="0.5" /></label>
+				      <div class="pro-opts pro-only" hidden>
+				        <label for="export-res">Resolución</label>
+				        <select id="export-res"><option value="1080">1080p (Full HD)</option><option value="1440">1440p (2K)</option><option value="2160">4K (3840 × 2160)</option><option value="sq">1:1 para tienda (1600 × 1600)</option></select>
+				        <label class="fit-check"><input type="checkbox" id="export-mark" /> Marca de agua</label>
+				        <p class="msg" style="margin:4px 0 0;">Opciones del equipo: solo las ves con sesión de administrador.</p>
+				      </div>
+				      <p class="msg" id="export-note" hidden style="margin:8px 0 0;">Las descargas llevan marca de agua. ¿Quieres el render limpio en 4K? Pídelo como extra.</p>
+				    </div>
+				  </div>
+				  <p class="msg" id="export-msg" role="status"></p>
+				  <div class="show-box">
+				    <strong>Vídeo de show</strong>
+				    <span class="msg" style="margin:0;">Las luces siguen el ritmo de la canción y el vídeo pasa por las escenas del evento.</span>
+				    <div class="logo-actions" style="margin:0;align-items:center;">
+				      <label class="fit-check" for="show-dur">Duración <select id="show-dur"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+				      <label class="fit-check"><input type="checkbox" id="show-scenes" checked /> Ceremonia → Cena → Fiesta</label>
+				    </div>
+				    <div class="logo-actions" style="margin:0;align-items:center;">
+				      <input class="file-input" id="show-music" type="file" accept="audio/*" />
+				      <label for="show-music" class="btn btn-sm" style="margin:0;">Añadir canción</label>
+				      <span class="msg" id="show-music-name" style="margin:0;">Sin canción: pulso de 124 BPM</span>
+				      <button type="button" class="btn btn-sm" id="show-music-clear" hidden>Quitar</button>
+				    </div>
+				    <button type="button" class="btn btn-sm btn-pri" id="show-btn">Grabar vídeo de show</button>
+				  </div>
+				  <div class="project-row">
+				    <strong>Proyecto</strong>
+				    <span class="msg" style="margin:0;">Se guarda solo en este navegador. Para guardarlo por cliente o pasarlo a otro equipo:</span>
+				    <button type="button" class="btn btn-sm" id="project-save">Guardar proyecto</button>
+				    <input class="file-input" id="project-input" type="file" accept=".json,application/json" />
+				    <label for="project-input" class="btn btn-sm" style="margin:0;">Abrir proyecto</label>
+				  </div>
+				  <p class="msg" id="project-msg" role="status"></p>
+				  <div class="share-box pro-only" id="share-box" hidden>
+				    <strong>Enviar al cliente</strong>
+				    <span class="msg" style="margin:0;">Crea un enlace privado: el cliente ve el montaje en 3D y en su sala (AR), el presupuesto, y puede aprobarlo y pagar la reserva.</span>
+				    <button type="button" class="btn btn-sm btn-pri" id="share-btn">Crear enlace para el cliente</button>
+				    <div class="share-out" id="share-out" hidden>
+				      <input type="text" id="share-link" readonly aria-label="Enlace para el cliente" />
+				      <div class="insp-btns"><button type="button" class="btn btn-sm" id="share-copy">Copiar</button><a class="btn btn-sm" id="share-wa" href="#" target="_blank" rel="noopener">Enviar por WhatsApp</a></div>
+				      <canvas id="share-qr" width="10" height="10" aria-label="Código QR del enlace"></canvas>
+				    </div>
+				    <p class="msg" id="share-msg" role="status"></p>
+				  </div>
+				</div>
+				<dialog class="ar-dialog" id="ar-dialog" aria-labelledby="ar-title">
+				  <div class="ar-head"><strong id="ar-title">Tu montaje en tu espacio</strong><button type="button" id="ar-close" aria-label="Cerrar">×</button></div>
+				  <model-viewer id="ar-view" ar ar-modes="webxr scene-viewer quick-look" ar-placement="floor" ar-scale="fixed" camera-controls shadow-intensity="1" exposure="1.1" alt="Montaje 3D de Media Show BCN" style="width:100%;height:min(60vh,520px);background:#111;"></model-viewer>
+				  <p class="msg" id="ar-msg" role="status"></p>
+				  <button type="button" class="btn btn-pri" id="ar-go" hidden>Ver en tu espacio</button>
+				  <div id="ar-qr-box" hidden><canvas id="ar-qr" width="10" height="10" aria-label="Código QR para abrir en el móvil"></canvas></div>
+				</dialog>
+
+				<div class="panel-box">
+					<h3>1. Pack, aforo y espacio</h3>
+					<div class="grid-2">
+						<div><label for="guests-range">Asistentes estimados: <strong id="guests-val" style="color:var(--accent);">100</strong></label><input id="guests-range" type="range" min="30" max="300" step="10" value="100" /></div>
+						<div><label for="pack-select">Pack</label><select id="pack-select"></select></div>
+						<div><label for="hours-select">Duración del servicio</label><select id="hours-select"></select></div>
+						<div><label for="date-input">Fecha del evento</label><input id="date-input" type="date" /></div>
+						<div><label for="space-select">Tipo de espacio</label><select id="space-select"><option value="Interior" selected>Interior</option><option value="Exterior">Exterior</option></select></div>
+						<div><label for="zone-select">Ubicación</label><select id="zone-select"><option value="bcn" selected>Barcelona ciudad</option><option value="amb">Área metropolitana</option><option value="cat">Resto de Cataluña</option></select></div>
+						<div style="grid-column:1 / -1;"><label for="dm-select">Escena de iluminación DMX</label><select id="dm-select"><option value="dm" selected>Show Naranja &amp; Cian</option><option value="amber">Gala Ámbar Cálido</option><option value="corp">Corporativo Limpio</option></select></div>
+					</div>
+					<p class="msg" id="space-note"></p>
+				</div>
+
+				<details class="panel-box extras-box">
+					<summary class="extras-sum"><h3>2. Servicios adicionales</h3><span>Toca para añadir o ajustar extras</span></summary>
+					<div id="extras-list"></div>
+					<div class="logo-panel" id="logo-panel" hidden>
+						<div class="logo-thumb" id="logo-thumb" aria-hidden="true"></div>
+						<div>
+							<strong style="font-size:13.5px;">Tu logo en las pantallas 55"</strong>
+							<p class="msg" style="margin-top:2px;">PNG, SVG, JPG o WebP, hasta 5 MB. Se muestra en el 3D al momento y se adjunta a tu reserva.</p>
+							<div class="logo-actions">
+								<input class="file-input" id="logo-input" type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" />
+								<label for="logo-input" class="btn btn-sm btn-pri" style="margin:0;">Subir logo</label>
+								<button type="button" class="btn btn-sm" id="logo-remove" hidden>Quitar logo</button>
+							</div>
+							<p class="msg" id="logo-msg" role="status"></p>
+						</div>
+					</div>
+				</details>
+			</div>
+
+			<details class="quote-summary" open aria-label="Resumen del presupuesto">
+				<summary class="qs-head"><span class="eyebrow">Cotización orientativa</span><strong id="quote-total-sm">0,00 €</strong></summary>
+				<div class="qs-body">
+				<div class="eyebrow" hidden>Cotización orientativa</div>
+				<div id="pack-badge" style="font-weight:700;font-size:16px;"></div>
+				<div class="total-big" id="quote-total" aria-live="polite">0,00 €</div>
+				<div style="font-size:12px;color:var(--gray);">IVA incluido · Reserva <span id="dep-pct"></span> %: <strong id="quote-deposit" style="color:var(--white);">0,00 €</strong></div>
+				<div class="pack-hint" id="pack-hint" hidden></div>
+				<div id="quote-lines" style="margin-top:12px;"></div>
+				<div style="margin-top:14px;"><label for="client-name">Nombre o empresa</label><input id="client-name" type="text" autocomplete="name" placeholder="Ej. Laura Martí / Estudio Gràcia" /></div>
+				<div style="margin-top:10px;"><label for="client-phone">Teléfono / WhatsApp</label><input id="client-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="Ej. 612 345 678" /></div>
+				<label class="consent" for="consent-check"><input type="checkbox" id="consent-check" /><span>He leído la <a href="<?php echo esc_url( $msb_links['privacidad'] ); ?>" target="_blank">política de privacidad</a> y las <a href="<?php echo esc_url( $msb_links['condiciones'] ); ?>" target="_blank">condiciones de reserva</a>, y acepto enviar estos datos a Media Show BCN.</span></label>
+				<div style="display:flex;flex-direction:column;gap:8px;margin-top:14px;">
+					<button type="button" class="btn btn-pri" id="reserve-btn" hidden>Reservar y pagar <span id="reserve-amount"></span></button>
+					<a class="btn" id="wa-quote-btn" href="<?php echo esc_url( $msb_wa ); ?>" target="_blank" rel="noopener" aria-disabled="true">Enviar resumen por WhatsApp</a>
+					<button type="button" class="btn" onclick="toggleProposal()" id="proposal-toggle">Ver propuesta oficial</button>
+					<p class="msg" id="wa-msg" role="status"></p>
+					<form class="solicitud-box" id="solicitud-form" novalidate>
+						<strong>¿Prefieres que te llamemos?</strong>
+						<p class="msg">Preparamos la propuesta a partir de esta configuración. Sin compromiso.</p>
+						<div class="acceso-two"><label>Nombre<input name="nombre" type="text" autocomplete="name" required /></label><label>Teléfono<input name="telefono" type="tel" autocomplete="tel" required /></label></div>
+						<label>Correo<input name="email" type="email" autocomplete="email" required /></label>
+						<label>Comentarios (opcional)<textarea name="mensaje" rows="2"></textarea></label>
+						<label class="fit-check"><input name="privacidad" type="checkbox" required /> He leído la <a href="#" data-legal="privacidad" target="_blank" rel="noopener">política de privacidad</a> y acepto que me contactéis.</label>
+						<label class="acceso-web" aria-hidden="true">Web<input name="web" type="text" tabindex="-1" autocomplete="off" /></label>
+						<button type="submit" class="btn btn-sm btn-pri">Quiero que me llamen</button>
+						<p class="msg" role="status"></p>
+					</form>
+				</div>
+				<div class="proposal-box" id="proposal-box">
+					<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;">
+						<div><div class="p-muted" style="font-weight:700;text-transform:uppercase;letter-spacing:0.08em;">Media Show BCN · Propuesta <span id="prop-ref"></span></div><h3 id="prop-title"></h3></div>
+						<img class="p-logo" id="prop-logo" alt="Logo del cliente" hidden />
+					</div>
+					<p class="p-muted" id="prop-meta" style="margin:8px 0 12px;"></p>
+					<div class="p-lines" id="prop-lines"></div>
+					<p class="p-muted" id="prop-sizes" hidden></p>
+					<div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px;"><span class="p-muted" style="font-weight:600;">Total con IVA</span><span class="p-total" id="prop-total">0,00 €</span></div>
+					<p class="p-muted" style="border-top:1px solid var(--rule-crudo);padding-top:10px;margin-top:10px;">Importe orientativo, sujeto a disponibilidad de fecha, visita técnica y condiciones del recinto. Validez: 15 días. Reserva y resto antes del evento según las condiciones de reserva.</p>
+					<p class="p-muted" style="margin-top:8px;">Media Show BCN · <?php echo esc_html( msb_opt( 'base' ) ); ?> · 24/7 (IA): <?php echo esc_html( msb_opt( 'phone_label' ) ); ?> · WhatsApp: <?php echo esc_html( msb_opt( 'whatsapp_label' ) ); ?> · <?php echo esc_html( msb_opt( 'email' ) ); ?></p>
+					<button type="button" class="btn btn-sm no-print pro-only" style="margin-top:12px;background:var(--bg);" onclick="printProposal()">Imprimir o guardar en PDF</button>
+				</div>
+				</div>
+			</details>
+		</div>
+	</div>
+	</main>
+
+	<dialog class="photo-dialog" id="photo-dialog">
+		<img id="photo-dialog-img" alt="" />
+		<p id="photo-dialog-cap"></p>
+		<form method="dialog"><button class="btn btn-sm">Cerrar</button></form>
+	</dialog>
+
+	<?php msb_p_footer(); ?>
+<?php wp_footer(); ?>
+</body>
+</html>

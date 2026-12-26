@@ -1,0 +1,45 @@
+--- mediashowbcn-web/wordpress/mediashow-bcn/mediashow-bcn.php	2026-12-18 19:26:49.000000000 +0000
++++ nuevo/mediashow-bcn.php	2026-12-18 21:01:52.219891606 +0000
+@@ -2,7 +2,7 @@
+ /**
+  * Plugin Name:       Media Show BCN — Web y Cotizador 3D
+  * Description:       Web oficial de Media Show BCN con cotizador técnico 3D. Packs, extras y equipos se gestionan como productos de WooCommerce con sus fotos; la reserva del 50 % se paga en el checkout.
+- * Version:           7.41.1
++ * Version:           7.42.0
+  * Author:            Media Show BCN
+  * Requires at least: 6.2
+  * Requires PHP:      7.4
+@@ -12,7 +12,7 @@
+ 
+ defined( 'ABSPATH' ) || exit;
+ 
+-define( 'MSB_VERSION', '7.41.1' );
++define( 'MSB_VERSION', '7.42.0' );
+ define( 'MSB_FILE', __FILE__ );
+ define( 'MSB_DIR', plugin_dir_path( __FILE__ ) );
+ define( 'MSB_URL', plugin_dir_url( __FILE__ ) );
+@@ -26,9 +26,6 @@
+ require_once MSB_DIR . 'includes/presupuesto.php';
+ require_once MSB_DIR . 'includes/paginas.php';
+ require_once MSB_DIR . 'includes/revista.php';
+-require_once MSB_DIR . 'includes/foco-app.php';
+-require_once MSB_DIR . 'includes/foco-api.php';
+-require_once MSB_DIR . 'includes/foco-v12.php';
+ require_once MSB_DIR . 'includes/booking.php';
+ require_once MSB_DIR . 'includes/setup.php';
+ require_once MSB_DIR . 'includes/chat.php';
+--- mediashowbcn-web/wordpress/mediashow-bcn/templates/revista.php	2026-12-18 19:26:49.000000000 +0000
++++ nuevo/templates/revista.php	2026-12-18 21:01:52.221617507 +0000
+@@ -7,7 +7,7 @@
+ $u    = get_permalink();
+ $priv = add_query_arg( 'privacidad', '1', $u );
+ $app  = home_url( '/revista/app/' );
+-$vid  = MSB_URL . 'assets/foco-app/vid/';
++$vid  = home_url( '/revista/app/vid/' ); // el vídeo está en el plugin «FOCO · Recursos de la app»
+ $adc  = msb_opt( 'adsense_client' );
+ $ads  = msb_opt( 'adsense_slot' );
+ $wa   = 'https://wa.me/34615782087?text=' . rawurlencode( 'Hola, quiero anunciar mi marca en la web de FOCO' );
+--- mediashowbcn-web/wordpress/mediashow-bcn/.gitignore	2026-12-18 19:26:49.000000000 +0000
++++ nuevo/.gitignore	2026-12-18 21:01:52.221617507 +0000
+@@ -1 +0,0 @@
+-assets/foco-app/map/bcn.pmtiles
