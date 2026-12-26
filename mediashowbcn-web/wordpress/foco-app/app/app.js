@@ -594,13 +594,22 @@ async function initMap() {
       tiles = new pmtiles.PMTiles({ getKey: () => 'bcn', getBytes: async (off, len) => ({ data: buf.slice(off, off + len) }) });
     }
     maplibregl.addProtocol('fglyph', async p => { const [, f, r] = p.url.match(/^fglyph:\/\/([^/]+)\/(.+)$/); const n = decodeURIComponent(f).split(',')[0].replace(/ /g, '-'); return { data: b64(await (await fetch(BASE + 'map/fonts/' + n + '/' + r + '.pbf.txt')).arrayBuffer()) } });
-    const protocol = new pmtiles.Protocol(); protocol.add(tiles);
+    // 28.2.2: los alrededores van en un archivo aparte, con menos detalle, debajo de la ciudad: el mapa ya no se corta en los bordes
+    let ent = null;
+    try { const pe = new pmtiles.PMTiles(new URL(BASE + 'map/entorno.pmtiles', location.href).href); await pe.getHeader(); ent = pe } catch {}
+    const protocol = new pmtiles.Protocol(); protocol.add(tiles); if (ent) protocol.add(ent);
     maplibregl.addProtocol('pmtiles', protocol.tile);
     const style = {
       version: 8, glyphs: 'fglyph://{fontstack}/{range}', sprite: BASE + 'map/sprites/dark',
       sources: { protomaps: { type: 'vector', url: 'pmtiles://' + tiles.source.getKey(), attribution: '© <a href="https://openstreetmap.org/copyright">OpenStreetMap</a> · <a href="https://protomaps.com">Protomaps</a>' } },
       layers: basemaps.layers('protomaps', flavor(), { lang: 'es' })
     };
+    if (ent) {
+      style.sources.entorno = { type: 'vector', url: 'pmtiles://' + ent.source.getKey() };
+      const sym = l => l.type === 'symbol', bg = style.layers.filter(l => l.type === 'background'), ciu = style.layers.filter(l => l.type !== 'background');
+      const alr = basemaps.layers('entorno', flavor(), { lang: 'es' }).filter(l => l.type !== 'background' && !/^(address_label|pois|buildings)$/.test(l.id)).map(l => ({ ...l, id: 'ent-' + l.id }));
+      style.layers = [...bg, ...alr.filter(l => !sym(l)), ...ciu.filter(l => !sym(l)), ...alr.filter(sym), ...ciu.filter(sym)];
+    }
     map = new maplibregl.Map({ container: 'map', style, center: [2.172, 41.389], zoom: RM ? 13.6 : 12.6, minZoom: 11.5, maxZoom: 18.5, maxBounds: [[2.03, 41.30], [2.28, 41.48]], attributionControl: { compact: true }});
     map.on('load', () => {
       $('#mapload').hidden = true;
@@ -620,7 +629,7 @@ async function initMap() {
       map.addLayer({ id: 'ruta-p', type: 'circle', source: 'ruta', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 13, 'circle-color': '#E65837', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
       map.addLayer({ id: 'ruta-n', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Medium'], 'text-size': 14, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
       map.addLayer({ id: 'ruta-t', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Medium'], 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [1.5, 0], 'text-allow-overlap': true }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 2 } });
-      map.addSource('dim', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[1.9, 41.2], [2.4, 41.2], [2.4, 41.6], [1.9, 41.6], [1.9, 41.2]]] } } });
+      map.addSource('dim', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 40], [4, 40], [4, 43], [0, 43], [0, 40]]] } } });
       map.addLayer({ id: 'dim', type: 'fill', source: 'dim', layout: { visibility: 'none' }, paint: { 'fill-color': '#0f0e12', 'fill-opacity': .5 } }, 'ruta-l');
       map.on('click', 'cl', async e => { const f = e.features[0], z = await map.getSource('v').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + .3 }) });
       map.on('click', 'pt', e => selectVenue(e.features[0].properties.id, true, true));
@@ -2023,7 +2032,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '28.1.0';
+const V26 = '28.2.2';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 

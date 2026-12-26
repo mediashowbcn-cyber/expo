@@ -144,3 +144,9 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - Compra dentro de la app: tipo, cantidad, nombre, correo y casilla de privacidad. Gratis: las entradas salen al momento, se guardan en la app («Tus entradas») y llegan por correo. De pago: abre la página de pago de WooCommerce, sin pedir la cuenta de Media Show (necesita mediashow-bcn 7.45.2).
 - API: GET /wp-json/foco/v28/entradas y POST /wp-json/foco/v28/comprar (campo trampa y límite de 8 intentos cada 15 min por IP).
 - app.js?v=28.1.0, i18n-v26.js?v=28.1, v27.css?v=28.1.0, sw foco-app-v28.1.0. El zip incluye el APK.
+
+## 28.2.2 (sobre 28.2.1) · el mapa ya no se corta en los bordes
+- Causa: map/bcn.pmtiles solo cubre 2,05–2,26 E y 41,31–41,47 N. En tabletas o con el mapa inclinado se veía el fondo vacío.
+- Nuevo app/map/entorno.pmtiles (alrededores, zoom 9–12, OpenStreetMap/Protomaps v4). Se dibuja debajo de la ciudad con los mismos colores y se pide por trozos. Si no carga, el mapa funciona como antes.
+- Se genera con mediashowbcn-web/herramientas/extrae-entorno-mapa.py (argumentos: carpeta con el paquete pmtiles, bcn.pmtiles, salida).
+- app.js?v=28.2.2, v26.css y v27.css?v=28.2.2, sw foco-app-v28.2.2. El zip incluye el APK. No hace falta subir FOCO · Recursos.

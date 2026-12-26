@@ -3,6 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
+- 2026-12-26 · Claude · FOCO · App 28.2.2 · LISTO PARA SUBIR: el mapa ya no se corta en los bordes (nuevo app/map/entorno.pmtiles). sha256 50b384fb…add3 · falta el sí de Félix
 - 2026-12-25 · Claude · FOCO · App 27.3.0 · SUBIDO (con el sí de Félix; preparada por la sesión FOCO, commit 77a0abc0, sha256 80d8009f…1e73). Comprobado en producción: app.js?v=27.3.0, sw foco-app-v27.3.0; Hoy con 6 tarjetas (1 evento de la agenda + 3 planes FOCO + 2 locales de la revista, .h27x), el plan abre su ficha; Chollos 27.2 intacto; móvil y ordenador sin errores de JS; API, APK y tienda 200, admin 401 · —
 - 2026-12-25 · Claude · Media Show BCN 7.45.1 · SUBIDO (con el sí de Félix). Comprobado en producción: escaparate legible en el tema oscuro, «Desde 200 personas» en Producción integral, packs ordenados por precio en móvil y ordenador, filtro por invitados correcto, sin errores de JS; todas las páginas 200 · —
 - 2026-12-25 · Claude · SUBIDAS (con el sí de Félix) foco-app 27.2.0 y Media Show BCN 7.45.0. Comprobado en producción: app.js?v=27.2.0, sw foco-app-v27.2.0, barra de Chollos nueva; /tienda/ con 4 packs, categorías y filtro; todas las páginas 200, sin errores de JS. Fallos vistos en vivo, corregidos en 7.45.1 (preparada, sin subir): colores del escaparate en el tema oscuro, «Más de 199 personas» con el aforo mínimo del producto, orden en el móvil · —
