@@ -45,23 +45,6 @@ main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;hei
 /* v27.1 · Hoy: titular grande y tarjetas de eventos tipo stories */
 #saludo25{display:none}
 .hoy27{margin:6px 0 4px}
-.h27k{margin:0;font-size:12.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--p);text-shadow:0 0 10px rgba(255,61,139,.55)}
-.h27k::first-letter{text-transform:uppercase}
-.h27h{margin:10px 0 0;font:400 54px/.92 "Bebas Neue",Impact,sans-serif;letter-spacing:.01em}
-.h27h span{color:var(--o);text-shadow:0 0 24px rgba(255,90,54,.55)}
-.h27r{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;margin:16px -16px 6px;padding:4px 16px 14px}
-.h27r::-webkit-scrollbar{display:none}
-.h27c{flex:0 0 min(72vw,280px);height:300px;scroll-snap-align:start;position:relative;overflow:hidden;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:8px;padding:18px;border-radius:28px;border:1px solid rgba(255,61,139,.4);background:#15131A;color:var(--ink);text-align:left;font:inherit;cursor:pointer}
-.h27c.on{border-color:rgba(255,90,54,.7);box-shadow:0 0 0 1px rgba(255,90,54,.25),0 18px 46px rgba(255,90,54,.25)}
-.h27g{position:absolute;inset:0;background:radial-gradient(120% 80% at 80% 0%,rgba(255,90,54,.45),rgba(255,61,139,.18) 45%,rgba(21,19,26,0) 75%)}
-.h27c:nth-child(3n+2) .h27g{background:radial-gradient(120% 80% at 20% 0%,rgba(255,61,139,.45),rgba(124,77,255,.2) 45%,rgba(21,19,26,0) 75%)}
-.h27c:nth-child(3n) .h27g{background:radial-gradient(120% 80% at 70% 0%,rgba(255,194,75,.35),rgba(255,90,54,.18) 45%,rgba(21,19,26,0) 75%)}
-.h27t{position:relative;padding:5px 10px;border-radius:999px;background:var(--o);color:#120C0A;font-size:12px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
-.h27c:nth-child(3n+2) .h27t{background:var(--p);color:#16060D}
-.h27c b{position:relative;font:400 32px/.98 "Bebas Neue",Impact,sans-serif;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
-.h27c small{position:relative;font-size:14px;color:#C9C3BA;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.h27v{color:var(--mute);margin:12px 0}
-@media (min-width:900px){.h27h{font-size:72px}.h27c{flex-basis:280px}}
 /* 27.2 · chollos con descuento, qué incluye, ordenar y «Acaban pronto» */
 .ch27 .chi{overflow:hidden}.ch27 .chi img{aspect-ratio:4/3}
 .ch27 .chi::after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(180deg,rgba(5,5,7,0),rgba(5,5,7,.88));pointer-events:none}
@@ -101,27 +84,4 @@ main::before{content:"";position:absolute;top:-140px;left:-100px;width:420px;hei
 @media (min-width:1100px){.ch26{grid-template-columns:repeat(3,1fr)}}
 
 /* v27.3 · Hoy, tarjetas de relleno (planes FOCO y locales de la revista), con su foto */
-.h27x{background-size:cover;background-position:center;border-color:rgba(255,255,255,.16)}
-.h27c.h27x .h27t{background:rgba(5,5,7,.72);color:var(--ink);border:1px solid rgba(255,255,255,.22);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
 /* 28.1 · Entradas */
-.en28l{display:grid;gap:16px}
-.en28{border-radius:22px;overflow:hidden;background:#121117;border:1px solid rgba(255,61,139,.28)}
-.en28i{position:relative;aspect-ratio:16/9;background:linear-gradient(135deg,rgba(255,61,139,.35),rgba(255,90,54,.25))}
-.en28i img{width:100%;height:100%;object-fit:cover;display:block}
-.en28f{position:absolute;left:12px;top:12px;display:flex;flex-direction:column;align-items:center;min-width:52px;padding:6px 8px;border-radius:14px;background:rgba(5,5,7,.82);font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:#F6F2EA}
-.en28f b{font:700 24px/1 'Bebas Neue',system-ui,sans-serif}
-.en28i .tag{position:absolute;right:12px;top:12px}.en28x{background:#3a3640;color:#F6F2EA}.en28p{background:var(--o);color:#120C0A}
-.en28b{padding:14px 16px 16px}.en28b h4{margin:0 0 4px;font:400 26px/1.05 'Bebas Neue',system-ui,sans-serif;letter-spacing:.01em}
-.en28m{margin:0;color:#A9A29A;font-size:14px}.en28d{margin:8px 0 0;font-size:14px}
-.en28r{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}.en28pr b{font:400 26px/1 'Bebas Neue',system-ui,sans-serif;color:var(--o)}
-.en28r .btn[disabled]{opacity:.5;box-shadow:none}
-.en28mis{margin-bottom:16px}.en28t{display:grid;gap:2px;padding:12px 14px;margin:0 0 10px;border-radius:16px;background:#1C1A22;border:1px solid rgba(255,90,54,.35);color:inherit;text-decoration:none}
-.en28t span{color:#A9A29A;font-size:13px}.en28t em{font:600 13px ui-monospace,monospace;letter-spacing:.1em;color:var(--o);font-style:normal}
-.en28v p{margin:0 0 6px}
-.en28s .k{margin:0;color:#FF3D8B;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.en28s h2{margin:4px 0 6px}
-.en28s form{display:grid;gap:12px;margin-top:14px}.en28s label{display:grid;gap:6px;font-size:14px;color:#A9A29A}
-.en28s input:not([type=checkbox]),.en28s select{font:inherit;color:inherit;background:#1C1A22;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px}
-.en28q{display:flex;gap:8px;align-items:center}.en28q input{width:70px;text-align:center}.en28q button{width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:transparent;color:inherit;font-size:20px;cursor:pointer}
-.en28c{display:flex!important;grid-template-columns:none;gap:10px;align-items:flex-start}.en28c input{margin-top:3px;width:18px;height:18px;accent-color:var(--o)}
-.en28tot{margin:0;font-size:16px}.en28e{margin:0;color:#FF7A7A;font-size:14px;min-height:1em}
-@media (min-width:1100px){.en28l{grid-template-columns:repeat(2,1fr)}}

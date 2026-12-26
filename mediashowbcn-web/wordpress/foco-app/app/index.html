@@ -16,7 +16,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebApplication","name":"FOCO Barcelona","url":"https://mediashowbcn.com/revista/app/","applicationCategory":"TravelApplication","operatingSystem":"Web, iOS, Android","inLanguage":"es","offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"},"publisher":{"@type":"Organization","name":"Media Show BCN","url":"https://mediashowbcn.com/"}}</script>
 <meta name="claude:search" content="FOCO Barcelona es una guía de la noche en forma de app: agenda de esta noche, planes recomendados de tres paradas, mapa vectorial en 3D con los locales, buscador, fichas con reseñas de los usuarios y la revista para hojear. Diseño gris carbón estilo iPhone con barra de pestañas, hojas deslizantes y naranja FOCO. Parecida a una guía de ocio como Time Out.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#1B1A1F">
+<meta name="theme-color" content="#FF5A2B">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="FOCO">
@@ -25,6 +25,10 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="lib/maplibre-gl.css">
 <link rel="stylesheet" href="app.css?v=26">
+<link rel="stylesheet" href="v25.css?v=26">
+<link rel="stylesheet" href="v26.css?v=28.3.0">
+<link rel="stylesheet" href="v27.css?v=29.0.0">
+<link rel="stylesheet" href="v29.css?v=29.0.0">
 </head>
 <body>
 <noscript><p>FOCO Barcelona es la app gratuita de la revista FOCO: agenda de la noche, mapa de locales, planes y cómo volver a casa. Necesita JavaScript. <a href="https://mediashowbcn.com/revista/">Ver la revista FOCO</a>.</p></noscript>
@@ -35,8 +39,8 @@
     <a href="#noche" data-tab="noche"><svg><use href="#i-moon"/></svg><span>Hoy</span></a>
     <a href="#mapa" data-tab="mapa"><svg><use href="#i-map"/></svg><span>Mapa</span></a>
     <a href="#planes" data-tab="planes" class="side-only"><svg><use href="#i-route"/></svg><span>Planes</span></a>
-    <a href="#chollos" data-tab="chollos"><svg><use href="#i-tag"/></svg><span>Chollos</span><em class="nb" id="nb-chollos" hidden></em></a>
-    <a href="#entradas" data-tab="entradas" class="side-only"><svg><use href="#i-cal"/></svg><span>Entradas</span></a>
+    <a href="#chollos" data-tab="chollos" class="side-only"><svg><use href="#i-tag"/></svg><span>Chollos</span><em class="nb" id="nb-chollos" hidden></em></a>
+    <a href="#entradas" data-tab="entradas"><svg><use href="#i-ticket"/></svg><span>Entradas</span></a>
     <small class="nh side-only">Descubrir</small>
     <a href="#explorar" data-tab="explorar" class="side-only"><svg><use href="#i-search"/></svg><span>Explorar</span></a>
     <a href="#revista" data-tab="revista"><svg><use href="#i-book"/></svg><span>Revista</span><em class="nb" id="nb-news" hidden></em></a>
@@ -50,6 +54,12 @@
     <section id="v-noche" class="view" aria-labelledby="t-noche">
       <header class="bar home"><div class="hl"><span class="logo" role="img" aria-label="FOCO">F<i></i>C<i></i></span><h1 id="t-noche"><span class="vh">Esta noche en </span>Barcelona</h1></div><div class="hr"><a class="hb" href="#explorar" aria-label="Buscar"><svg><use href="#i-search"/></svg></a><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></div><p class="hsub"><span id="hoy"></span> · <b id="hclock"></b><span class="sal"> · <span id="saludo"></span></span></p></header>
       <div class="pad">
+        <div class="he29"><i></i><i></i>
+          <h2>Esta noche en Barcelona</h2>
+          <button type="button" class="bu29" data-busca29><svg><use href="#i-search"/></svg><span>Artista, sala o barrio</span></button>
+          <div class="fe29"><button type="button" data-ir29="hoy">Hoy</button><button type="button" data-ir29="manana">Mañana</button><button type="button" data-ir29="finde">Este finde</button><button type="button" data-ir29="gratis">Gratis</button></div>
+        </div>
+        <section id="hoy29"><div class="es29" aria-hidden="true"><i></i><i></i><i></i></div></section>
         <div class="metrobar" id="metrobar" hidden role="status"><svg><use href="#i-metro"/></svg><b></b><button type="button" data-ah="metro">Ver cómo vuelvo</button></div>
         <div class="ahora" id="ahora" aria-label="Ahora mismo"></div>
         <div class="getapp" id="getapp" hidden><img src="icons/icon-192.png" alt=""><a href="descargar/" data-dl="banner"><b>FOCO en tu pantalla de inicio</b><span id="getapp-t">Descarga gratis la app</span></a><button type="button" aria-label="Cerrar">×</button></div>
@@ -114,12 +124,15 @@
     </section>
 
     <section id="v-entradas" class="view" aria-labelledby="t-entradas">
-      <header class="bar"><h1 id="t-entradas">Entradas</h1><span class="date" id="nentradas"></span></header>
+      <header class="bar"><h1 id="t-entradas">Entradas</h1><a class="hb" href="#guardados" aria-label="Guardados"><svg><use href="#i-heart"/></svg></a></header>
       <div class="pad">
-        <p class="lead">Entradas para las noches de FOCO y de los locales de la revista. Pagas aquí y te llegan al correo con su QR.</p>
+        <label class="search"><svg><use href="#i-search"/></svg><input id="en-q" type="search" placeholder="Artista, sala o barrio" autocomplete="off" aria-label="Buscar eventos"></label>
+        <div class="chips" id="en-cuando" aria-label="Cuándo"></div>
+        <div class="chips" id="en-tipo" aria-label="Qué tipo de evento"></div>
         <div id="en-mias"></div>
-        <div id="en-list" class="en28l"></div>
-        <div class="card promo"><h3>¿Organizas un evento?</h3><p>Vende tus entradas en FOCO: la redacción lo da de alta y tú recibes la lista de asistentes.</p><button type="button" class="btn" data-open="anunciate">Quiero vender entradas</button></div>
+        <div id="en-res" class="rs29" aria-live="polite"></div>
+        <div id="en-list"></div>
+        <div class="card promo"><h3>¿Organizas un evento?</h3><p>Publícalo gratis en la agenda o vende tus entradas con QR en FOCO. Tú recibes la lista de asistentes.</p><button type="button" class="btn" data-open="anunciate">Vender entradas</button></div>
       </div>
     </section>
 
@@ -216,6 +229,7 @@
   <symbol id="i-fork" viewBox="0 0 24 24"><path d="M7 3v8a2 2 0 0 0 2 2v8M11 3v8a2 2 0 0 1-2 2M17 3c-2 2-2.5 5-2.5 8h3V21"/></symbol>
   <symbol id="i-dice" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r=".8" fill="currentColor"/><circle cx="15" cy="15" r=".8" fill="currentColor"/><circle cx="15" cy="9" r=".8" fill="currentColor"/><circle cx="9" cy="15" r=".8" fill="currentColor"/></symbol>
   <symbol id="i-star" viewBox="0 0 24 24"><path d="m12 3.5 2.6 5.4 5.9.8-4.3 4.1 1 5.8L12 16.8l-5.2 2.8 1-5.8-4.3-4.1 5.9-.8L12 3.5Z"/></symbol>
+  <symbol id="i-ticket" viewBox="0 0 24 24"><path d="M3 9V6h18v3a3 3 0 0 0 0 6v3H3v-3a3 3 0 0 0 0-6zM14 6v2.5M14 11v2M14 15.5V18"/></symbol>
   <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 12.2V4.5a1 1 0 0 1 1-1h7.7l8.3 8.3a1.4 1.4 0 0 1 0 2l-6.7 6.7a1.4 1.4 0 0 1-2 0l-8.3-8.3Z"/><circle cx="8.2" cy="8.2" r="1.6"/></symbol>
   <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5c1.2-3.8 4-5.6 7.5-5.6s6.3 1.8 7.5 5.6"/></symbol>
   <symbol id="i-news" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="14" height="15" rx="2"/><path d="M17.5 8.5h3v9a2 2 0 0 1-2 2h-1M7 8.5h7M7 12h7M7 15.5h4"/></symbol>
@@ -230,7 +244,7 @@
 <script src="lib/basemaps.js"></script>
 <script src="i18n.js?v=26"></script>
 <script src="i18n-v25.js?v=26"></script>
-<script src="i18n-v26.js?v=28.1"></script>
-<script src="app.js?v=28.3.0"></script>
+<script src="i18n-v26.js?v=29.0"></script>
+<script src="app.js?v=29.0.0"></script>
 </body>
 </html>

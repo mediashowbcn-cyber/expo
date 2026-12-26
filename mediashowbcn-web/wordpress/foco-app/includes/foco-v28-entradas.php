@@ -158,7 +158,7 @@ function foco28e_cuando($ev) {
 
 function foco28e_pagina($e) {
   $ev = foco28e_evento($e['product_id']);
-  $est = ['valida' => ['Válida', '#3DDC97'], 'usada' => ['Ya usada', '#FFC24B'], 'anulada' => ['Anulada', '#FF5A5A']][$e['estado']] ?? ['—', '#A9A29A'];
+  $est = ['valida' => ['Válida', '#0B7348'], 'usada' => ['Ya usada', '#8A5200'], 'anulada' => ['Anulada', '#B3142B']][$e['estado']] ?? ['—', '#5F5878'];
   $app = home_url('/revista/app/');
   status_header(200);
   header('Content-Type: text/html; charset=utf-8'); header('Cache-Control: private, no-store'); header('X-Robots-Tag: noindex, nofollow');
@@ -166,30 +166,33 @@ function foco28e_pagina($e) {
 <title>Entrada · <?php echo esc_html($ev['t']); ?> · FOCO</title><meta name="robots" content="noindex,nofollow">
 <link rel="icon" href="<?php echo esc_url($app . 'icon-192.png'); ?>">
 <style>
-body{margin:0;background:#050507;color:#F6F2EA;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
-main{max-width:420px;margin:0 auto;padding:22px 16px 40px}a{color:#FF5A36}
-.tk{border-radius:26px;background:#121117;border:1px solid rgba(255,61,139,.45);overflow:hidden}
-.top{padding:18px;background:linear-gradient(135deg,rgba(255,61,139,.35),rgba(255,90,54,.25))}
-.k{font-size:12px;font-weight:700;letter-spacing:.08em;color:#FFB3CF;margin:0}
-h1{font-size:30px;line-height:1.05;margin:6px 0 4px}
-.qr{width:230px;margin:20px auto 6px;border-radius:14px;overflow:hidden}.qr svg{display:block;width:100%;height:auto}
-.est{text-align:center;font-weight:700;font-size:18px}.code{text-align:center;font:600 15px ui-monospace,monospace;letter-spacing:.12em;color:#A9A29A}
-.cut{border-top:2px dashed rgba(255,255,255,.18);margin:14px}
-dl{display:grid;grid-template-columns:auto 1fr;gap:8px 14px;padding:0 18px 18px;margin:0;font-size:14px}dt{color:#A9A29A}dd{margin:0;font-weight:600}
-.bt{display:flex;gap:10px;margin-top:16px}.bt a,.bt button{flex:1;text-align:center;padding:13px;border-radius:999px;border:0;font:700 15px system-ui;cursor:pointer;text-decoration:none}
-.p{background:#FF5A36;color:#120C0A}.s{background:#1C1A22;color:#F6F2EA}
-@media print{body{background:#fff;color:#000}.tk{border-color:#000;background:#fff}.top{background:none}.bt{display:none}.k{color:#000}}
+@font-face{font-family:"Bebas Neue";src:url(<?php echo esc_url($app . 'fonts/bebas-neue.woff2'); ?>) format("woff2");font-display:swap}
+body{margin:0;background:#FF5A2B;color:#1A1238;font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:400px;margin:0 auto;padding:20px 16px 40px}
+.logo{display:block;margin:0 0 14px;font:34px/1 "Bebas Neue",Impact,sans-serif;color:#1A1238;text-decoration:none}.logo i{display:inline-block;width:.6em;height:.6em;margin:0 .04em;border-radius:50%;background:#fff}
+.tk{border-radius:24px;background:#fff;overflow:hidden}
+.top{padding:22px 22px 6px}.k{margin:0;font-weight:700;color:#CF3D10}
+h1{font:400 42px/.95 "Bebas Neue",Impact,sans-serif;margin:4px 0 8px;overflow-wrap:break-word}
+.qr{width:min(270px,76%);margin:14px auto 6px}.qr svg{display:block;width:100%;height:auto}
+.est{width:max-content;margin:0 auto;padding:5px 16px;border-radius:999px;font-weight:700;color:#fff}.code{text-align:center;font-weight:600;letter-spacing:.1em;color:#5F5878;margin-top:8px}
+.cut{position:relative;border-top:2px dashed #CFC9DF;margin:20px 22px}.cut::before,.cut::after{content:"";position:absolute;top:-13px;width:24px;height:24px;border-radius:50%;background:#FF5A2B}.cut::before{left:-34px}.cut::after{right:-34px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;padding:0 22px 22px;margin:0;font-size:15px}dt{color:#5F5878}dd{margin:0;font-weight:600}
+.nota{font-size:14.5px;text-align:center}
+.bt{display:flex;gap:10px}.bt a,.bt button{flex:1;text-align:center;padding:15px;border-radius:14px;border:0;font:700 16px system-ui;cursor:pointer;text-decoration:none}
+.p{background:#1A1238;color:#fff}.s{background:#fff;color:#1A1238}
+@media print{body{background:#fff}.tk{border:1px solid #000}.bt,.cut::before,.cut::after{display:none}}
 </style></head><body><main>
-<div class="tk"><div class="top"><p class="k">ENTRADA FOCO · <?php echo esc_html(mb_strtoupper($e['tipo'])); ?></p><h1><?php echo esc_html($ev['t']); ?></h1><div><?php echo esc_html(foco28e_cuando($ev)); ?></div></div>
+<a class="logo" href="<?php echo esc_url($app); ?>" aria-label="FOCO">F<i></i>C<i></i></a>
+<div class="tk"><div class="top"><p class="k"><?php echo esc_html($e['tipo']); ?></p><h1><?php echo esc_html($ev['t']); ?></h1><div><?php echo esc_html(foco28e_cuando($ev)); ?></div></div>
 <div class="qr"><?php echo foco28e_qr_svg(foco28e_url($e['code'])); // phpcs:ignore WordPress.Security.EscapeOutput -- SVG generado aquí, sin datos del usuario ?></div>
-<div class="est" style="color:<?php echo esc_attr($est[1]); ?>"><?php echo esc_html($est[0]); ?></div>
+<div class="est" style="background:<?php echo esc_attr($est[1]); ?>"><?php echo esc_html($est[0]); ?></div>
 <div class="code"><?php echo esc_html(implode(' ', str_split($e['code'], 4))); ?></div>
 <div class="cut"></div>
 <dl><dt>Nombre</dt><dd><?php echo esc_html($e['nombre'] ?: '—'); ?></dd>
 <?php if ($ev['lugar']) : ?><dt>Lugar</dt><dd><?php echo esc_html($ev['lugar']); ?></dd><?php endif; ?>
 <?php if ($ev['direccion']) : ?><dt>Dirección</dt><dd><?php echo esc_html($ev['direccion']); ?></dd><?php endif; ?>
 <dt>Pedido</dt><dd>#<?php echo esc_html($e['order_id']); ?></dd></dl></div>
-<p style="font-size:13px;color:#A9A29A;text-align:center">Enséñala en la puerta desde el móvil o impresa. Cada QR solo vale una vez.</p>
+<p class="nota">Enséñala en la puerta desde el móvil o impresa. Cada QR solo vale una vez.</p>
 <div class="bt"><button class="s" type="button" onclick="print()">Imprimir</button><a class="p" href="<?php echo esc_url($app); ?>">Abrir FOCO</a></div>
 </main></body></html><?php
 }
@@ -244,10 +247,12 @@ function foco28e_hoy() { return current_time('Y-m-d'); }
 function foco28e_euros($v) { $v = (float) $v; return (floor($v) == $v ? number_format($v, 0, ',', '.') : number_format($v, 2, ',', '.')) . ' €'; }
 function foco28e_quedan($p) { return $p->managing_stock() ? max(0, (int) $p->get_stock_quantity()) : null; }
 
-function foco28e_publicas() {
+// Los eventos de prueba (meta _foco_prueba) solo salen con ?pruebas=1: el público no los ve
+function foco28e_publicas($pruebas = false) {
   if (!function_exists('wc_get_products')) return [];
   $out = [];
   foreach (wc_get_products(['status' => 'publish', 'limit' => 60, 'meta_key' => '_foco_entrada', 'meta_value' => 'yes', 'return' => 'objects']) as $p) {
+    if (!$pruebas && get_post_meta($p->get_id(), '_foco_prueba', true)) continue;
     $ev = foco28e_evento($p->get_id());
     if ($ev['fecha'] && $ev['fecha'] < foco28e_hoy()) continue;
     $tipos = [];
@@ -268,8 +273,8 @@ function foco28e_publicas() {
 }
 
 add_action('rest_api_init', function () {
-  register_rest_route('foco/v28', '/entradas', ['methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function () {
-    $r = rest_ensure_response(foco28e_publicas()); $r->header('Cache-Control', 'no-store'); return $r;
+  register_rest_route('foco/v28', '/entradas', ['methods' => 'GET', 'permission_callback' => '__return_true', 'callback' => function (WP_REST_Request $req) {
+    $r = rest_ensure_response(foco28e_publicas($req->get_param('pruebas') === '1')); $r->header('Cache-Control', 'no-store'); return $r;
   }]);
   register_rest_route('foco/v28', '/comprar', ['methods' => 'POST', 'permission_callback' => '__return_true', 'callback' => 'foco28e_comprar']);
 });

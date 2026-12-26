@@ -158,3 +158,10 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - sw: la página de la entrada se pide primero a la red (antes la app podía enseñar «Válida» con una entrada ya usada) y la de puerta no se guarda.
 - Probado en WordPress 6.5 + MariaDB locales, con WooCommerce simulado solo para listar los eventos, y con cámara simulada en Chromium. Falta probar con un móvil real.
 - app.js, v26.css y v27.css?v=28.3.0, sw foco-app-v28.3.0. El zip incluye el APK.
+
+## 29.0.0 · Claro y Entradas (sin subir)
+- `app/v29.css`: aspecto claro. Arriba, lo que antes era oscuro; debajo, las piezas nuevas. Los CSS se cargan desde `index.html`, ya no desde `app.js`.
+- `app/app.js`, bloque «FOCO v29»: catálogo (agenda BCN + entradas FOCO), portada, ficha, compra en dos pasos y eventos guardados. Los carteles son tipográficos: la agenda no trae fotos.
+- `/wp-json/foco/v28/entradas` no devuelve los productos con `_foco_prueba`; con `?pruebas=1` sí. En la app: `/revista/app/?pruebas=1`.
+- Mapa claro. `SIN_METRO` quita estaciones cerradas o sin abrir.
+- Vuelta atrás: subir `foco-app-28.3.0.zip` (en el historial de git).

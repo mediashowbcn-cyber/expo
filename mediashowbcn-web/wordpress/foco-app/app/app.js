@@ -55,12 +55,13 @@ const REAL = [
   { id: 'foco-n01', f: '2027-02-03', h: '10:00', t: 'Sale FOCO Nº 01', d: 'Recógela gratis en los puntos FOCO de toda la ciudad.', img: 'img/portada-720.webp', real: true },
   { id: 'foco-session-01', f: '2027-03-18', h: '20:30', t: 'FOCO Session #01', d: 'La primera noche de FOCO, producida por Media Show BCN. Aforo de 90 personas. El lugar se anuncia con la invitación.', img: 'img/backstage-1280.webp', real: true }];
 
+const SIN_METRO = new Set(['Banc', 'Bordeta', 'Correus', 'Ferran', 'Gaudí', 'MNAC', 'Eixample Nord', 'Sant Feliu-Consell Comarcal']); // cerradas o sin abrir: no se puede ir
 async function load() {
   const [l, e, p] = await Promise.all([
     fetch(url('locales')).then(r => r.json()),
     fetch(url('eventos')).then(r => r.ok ? r.json() : []).catch(() => []),
     fetch(url('planes')).then(r => r.ok ? r.json() : []).catch(() => []),
-    fetch(url('metro')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { MT = Array.isArray(a) ? a : [] }),
+    fetch(url('metro')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { MT = (Array.isArray(a) ? a : []).filter(s => !SIN_METRO.has(s.n)) }),
     fetch(url('anuncios')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { ADS = Array.isArray(a) ? a : [] }),
     fetch(url('articulos')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { AR = Array.isArray(a) ? a : [] }),
     fetch(url('noticias')).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { NW = Array.isArray(a) ? a : [] })]);
@@ -375,7 +376,7 @@ async function share(title, text, hash) {
 function ics(ev) {
   const [H, M] = ev.h.split(':').map(Number), d = fromKey(ev.f); d.setHours(H, M);
   const e = new Date(d.getTime() + 3 * 36e5), f = x => `${x.getFullYear()}${String(x.getMonth() + 1).padStart(2, '0')}${String(x.getDate()).padStart(2, '0')}T${String(x.getHours()).padStart(2, '0')}${String(x.getMinutes()).padStart(2, '0')}00`;
-  const l = byId(ev.l), txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FOCO//App//ES', 'BEGIN:VEVENT', `UID:${ev.id}@foco`, `DTSTART;TZID=Europe/Madrid:${f(d)}`, `DTEND;TZID=Europe/Madrid:${f(e)}`, `SUMMARY:${ev.t}`, `LOCATION:${l ? l.n + (l.a ? ', ' + l.a : '') : 'Barcelona'}`, `DESCRIPTION:${(ev.d || 'Plan de la app FOCO').replace(/\n/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const l = byId(ev.l), txt = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//FOCO//App//ES', 'BEGIN:VEVENT', `UID:${ev.id}@foco`, `DTSTART;TZID=Europe/Madrid:${f(d)}`, `DTEND;TZID=Europe/Madrid:${f(e)}`, `SUMMARY:${ev.t}`, `LOCATION:${l ? l.n + (l.a ? ', ' + l.a : '') : ev.lugar ? [ev.lugar, ev.a, 'Barcelona'].filter(Boolean).join(', ') : 'Barcelona'}`, `DESCRIPTION:${(ev.d || 'Plan de la app FOCO').replace(/\n/g, ' ')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/calendar' })); a.download = ev.id + '.ics'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
 }
 document.addEventListener('click', e => {
@@ -562,12 +563,8 @@ const COL = { salas: '#E65837', cocteles: '#C88BFF', bares: '#F2B84B', cenar: '#
 let mapPts = () => L.filter(l => l.lat && (!mapCat || groupOf(l.c).id === mapCat) && (!mapQ || norm(l.n + ' ' + l.b + ' ' + l.c).includes(mapQ)));
 const BASE = new URL('.', location.href).href;
 function flavor() {
-  const f = { ...basemaps.namedFlavor('dark') };
-  Object.assign(f, { background: '#2a2930', earth: '#2f2e35', water: '#1e3442', buildings: '#3b3a42', pedestrian: '#34333a',
-    park_a: '#2c3a31', park_b: '#2f4034', wood_a: '#2c3a31', wood_b: '#2f4034', beach: '#3a3630', sand: '#3a3630',
-    other: '#45444c', minor_a: '#4a4951', minor_b: '#4a4951', minor_service: '#403f47', link: '#57555d', major: '#5d5b63', highway: '#7a6a62',
-    railway: '#55535b', boundaries: '#5a5862' });
-  return f;
+  return { ...basemaps.namedFlavor('light'), background: '#F1EFF6', earth: '#F6F4FA', water: '#A9D7F2', buildings: '#E6E2F0', pedestrian: '#EFECF6',
+    park_a: '#CDEBCB', park_b: '#BFE4BE', wood_a: '#CDEBCB', wood_b: '#BFE4BE', beach: '#FBEBC4', sand: '#FBEBC4', other: '#ffffff', minor_a: '#ffffff', minor_b: '#ffffff', minor_service: '#ffffff', link: '#ffffff', major: '#ffffff', highway: '#FFD9A8' };
 }
 function venuesGeo() {
   return { type: 'FeatureCollection', features: mapPts().map(l => ({ type: 'Feature', id: L.indexOf(l), properties: { id: l.id, n: l.n, foco: l.foco ? 1 : 0, col: COL[groupOf(l.c).id], grp: groupOf(l.c).id, sk: l.foco ? 0 : 1 }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) };
@@ -610,25 +607,26 @@ async function initMap() {
       const alr = basemaps.layers('entorno', flavor(), { lang: 'es' }).filter(l => l.type !== 'background' && !/^(address_label|pois|buildings)$/.test(l.id)).map(l => ({ ...l, id: 'ent-' + l.id }));
       style.layers = [...bg, ...alr.filter(l => !sym(l)), ...ciu.filter(l => !sym(l)), ...alr.filter(sym), ...ciu.filter(sym)];
     }
+    style.layers.forEach(l => { if (/pois$/.test(l.id) && l.layout) delete l.layout['icon-image'] }); // los iconos del fondo son para mapa oscuro: solo el nombre
     map = new maplibregl.Map({ container: 'map', style, center: [2.172, 41.389], zoom: RM ? 13.6 : 12.6, minZoom: 11.5, maxZoom: 18.5, maxBounds: [[2.03, 41.30], [2.28, 41.48]], attributionControl: { compact: true }});
     map.on('load', () => {
       $('#mapload').hidden = true;
       const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
       map.addLayer({ id: 'edificios-3d', type: 'fill-extrusion', source: 'protomaps', 'source-layer': 'buildings', minzoom: 14.5,
-        paint: { 'fill-extrusion-color': '#45434c', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, .85] } }, lbl);
+        paint: { 'fill-extrusion-color': '#DDD8EA', 'fill-extrusion-height': ['coalesce', ['get', 'height'], 12], 'fill-extrusion-base': ['coalesce', ['get', 'min_height'], 0], 'fill-extrusion-opacity': ['interpolate', ['linear'], ['zoom'], 14.5, 0, 15.5, .85] } }, lbl);
       addPinIcons(); map.addSource('v', { type: 'geojson', data: venuesGeo(), cluster: true, clusterMaxZoom: 13, clusterRadius: 42 });
       map.addLayer({ id: 'cl', type: 'circle', source: 'v', filter: ['has', 'point_count'], paint: { 'circle-color': '#E65837', 'circle-opacity': .92, 'circle-radius': ['step', ['get', 'point_count'], 16, 10, 20, 30, 26], 'circle-stroke-width': 3, 'circle-stroke-color': 'rgba(230,88,55,.35)' } });
       map.addLayer({ id: 'cl-n', type: 'symbol', source: 'v', filter: ['has', 'point_count'], layout: { 'text-field': ['get', 'point_count_abbreviated'], 'text-font': ['Noto Sans Medium'], 'text-size': 13 }, paint: { 'text-color': '#fff' } });
       // v11: iconos por tipo de sitio con su nombre; si se pisan, el mapa esconde los menos importantes (FOCO primero)
       map.addLayer({ id: 'pt', type: 'symbol', source: 'v', filter: ['!', ['has', 'point_count']], layout: { 'icon-image': ['concat', 'g-', ['get', 'grp']], 'icon-size': ['interpolate', ['linear'], ['zoom'], 12, .62, 15, .9, 17, 1], 'icon-allow-overlap': ['step', ['zoom'], false, 15.6, true], 'icon-padding': 1, 'symbol-sort-key': ['get', 'sk'],
         'text-field': ['step', ['zoom'], '', 13.4, ['case', ['==', ['get', 'foco'], 1], ['get', 'n'], ''], 14.8, ['get', 'n']], 'text-font': ['Noto Sans Medium'], 'text-size': 11.5, 'text-offset': [0, 1.25], 'text-anchor': 'top', 'text-optional': true, 'text-max-width': 9 },
-        paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.6 } });
+        paint: { 'text-color': '#1A1238', 'text-halo-color': '#ffffff', 'text-halo-width': 1.6 } });
       map.addLayer({ id: 'pt-n', type: 'symbol', source: 'v', filter: ['==', ['get', 'id'], '__ninguno__'], layout: {} });
       map.addSource('ruta', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
       map.addLayer({ id: 'ruta-l', type: 'line', source: 'ruta', filter: ['==', '$type', 'LineString'], layout: { 'line-cap': 'round' }, paint: { 'line-color': '#E65837', 'line-width': 4, 'line-dasharray': [1, 1.6] } });
       map.addLayer({ id: 'ruta-p', type: 'circle', source: 'ruta', filter: ['==', '$type', 'Point'], paint: { 'circle-radius': 13, 'circle-color': '#E65837', 'circle-stroke-width': 3, 'circle-stroke-color': '#fff' } });
       map.addLayer({ id: 'ruta-n', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'i'], 'text-font': ['Noto Sans Medium'], 'text-size': 14, 'text-allow-overlap': true }, paint: { 'text-color': '#fff' } });
-      map.addLayer({ id: 'ruta-t', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Medium'], 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [1.5, 0], 'text-allow-overlap': true }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 2 } });
+      map.addLayer({ id: 'ruta-t', type: 'symbol', source: 'ruta', filter: ['==', '$type', 'Point'], layout: { 'text-field': ['get', 'lab'], 'text-font': ['Noto Sans Medium'], 'text-size': 12.5, 'text-anchor': 'left', 'text-offset': [1.5, 0], 'text-allow-overlap': true }, paint: { 'text-color': '#1A1238', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } });
       map.addSource('dim', { type: 'geojson', data: { type: 'Feature', geometry: { type: 'Polygon', coordinates: [[[0, 40], [4, 40], [4, 43], [0, 43], [0, 40]]] } } });
       map.addLayer({ id: 'dim', type: 'fill', source: 'dim', layout: { visibility: 'none' }, paint: { 'fill-color': '#0f0e12', 'fill-opacity': .5 } }, 'ruta-l');
       map.on('click', 'cl', async e => { const f = e.features[0], z = await map.getSource('v').getClusterExpansionZoom(f.properties.cluster_id); map.easeTo({ center: f.geometry.coordinates, zoom: z + .3 }) });
@@ -655,7 +653,7 @@ function addPinIcons() {
   for (const g of GROUPS) {
     const id = 'g-' + g.id; if (map.hasImage(id)) continue;
     const s = 64, c = document.createElement('canvas'); c.width = c.height = s; const x = c.getContext('2d');
-    x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fillStyle = COL[g.id]; x.fill(); x.lineWidth = 5; x.strokeStyle = '#1B1A1F'; x.stroke();
+    x.beginPath(); x.arc(32, 32, 27, 0, 7); x.fillStyle = COL[g.id]; x.fill(); x.lineWidth = 5; x.strokeStyle = '#ffffff'; x.stroke();
     x.save(); x.translate(17, 17); x.scale(1.25, 1.25); x.strokeStyle = '#1B1A1F'; x.fillStyle = '#1B1A1F'; x.lineWidth = 2.6; x.lineCap = 'round'; x.lineJoin = 'round';
     x.stroke(new Path2D(ICO[g.id] || ICO.otros));
     if (g.id === 'salas') { x.beginPath(); x.arc(6.5, 18, 2.8, 0, 7); x.arc(17.5, 16, 2.8, 0, 7); x.fill() }
@@ -735,19 +733,12 @@ function hexes(list, r, hf) { // pequeños prismas hexagonales («faros») sobre
   return { type: 'FeatureCollection', features: list.map(l => { const dx = r / (111320 * Math.cos(l.lat * Math.PI / 180)), dy = r / 110540; return { type: 'Feature', properties: { h: hf(l), col: COL[groupOf(l.c).id] }, geometry: { type: 'Polygon', coordinates: [Array.from({ length: 7 }, (_, i) => [l.lon + dx * Math.cos(i * Math.PI / 3), l.lat + dy * Math.sin(i * Math.PI / 3)])] } } }) };
 }
 function ring(c, m) { const dx = m / (111320 * Math.cos(c.lat * Math.PI / 180)), dy = m / 110540; return Array.from({ length: 65 }, (_, i) => [c.lon + dx * Math.cos(i / 32 * Math.PI), c.lat + dy * Math.sin(i / 32 * Math.PI)]) }
-function skyFor(h) { // del atardecer a la madrugada
-  const t = Math.min(1, Math.max(0, (h - 19) / 4)), dawn = Math.max(0, (h - 28.5) / 1.5);
-  const mix = (a, b, k) => '#' + [0, 2, 4].map(i => Math.round(parseInt(a.slice(1 + i, 3 + i), 16) * (1 - k) + parseInt(b.slice(1 + i, 3 + i), 16) * k).toString(16).padStart(2, '0')).join('');
-  const sky = dawn ? mix('#0b0a14', '#5a4a7a', dawn) : mix('#5b3d6e', '#0b0a14', t), hor = dawn ? mix('#2a1f2e', '#e08a5a', dawn) : mix('#e0784a', '#2a1f2e', t);
-  return { sky, hor, bld: dawn ? mix('#3a3842', '#5a5260', dawn) : mix('#5a4c58', '#3a3842', t) };
-}
 function paintHour() {
   if (!map?.getSource('amb')) return; const h = clockH;
   const pts = mapPts();
   map.getSource('amb').setData({ type: 'FeatureCollection', features: pts.map(l => ({ type: 'Feature', properties: { w: actOf(l, h) }, geometry: { type: 'Point', coordinates: [l.lon, l.lat] } })) });
   map.getSource('faros').setData(hexes(pts.filter(l => l.foco || actOf(l, h) > .55), 9, l => 14 + Math.round(actOf(l, h) * 80)));
-  const s = skyFor(h); try { map.setSky({ 'sky-color': s.sky, 'horizon-color': s.hor, 'fog-color': '#1b1a1f', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .85, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 12, 1, 17, .4] }) } catch {}
-  if (map.getLayer('edificios-3d')) map.setPaintProperty('edificios-3d', 'fill-extrusion-color', s.bld);
+  try { map.setSky({ 'sky-color': '#BFE3F7', 'horizon-color': '#F6F4FA', 'fog-color': '#F6F4FA', 'sky-horizon-blend': .6, 'horizon-fog-blend': .7, 'fog-ground-blend': .85, 'atmosphere-blend': ['interpolate', ['linear'], ['zoom'], 12, 1, 17, .4] }) } catch {}
   const busy = pts.map(l => [l, actOf(l, h)]).sort((a, b) => b[1] - a[1]), hot = busy.filter(x => x[1] > .6).length;
   $('#mclk-t').textContent = hh(h); $('#mclk-s').textContent = `${hot} sitios a tope · ${metroAt(h).txt}`;
   $('#mclk-r').value = h; $('#mclk-r').style.setProperty('--p', ((h - 19) / 11 * 100) + '%');
@@ -774,7 +765,7 @@ function drawPie() {
   map.getSource('pie').setData({ type: 'FeatureCollection', features: [15, 10, 5].map(m => ({ type: 'Feature', properties: { m: `${m} min`, k: m }, geometry: { type: 'Polygon', coordinates: [ring(c, m * 80 / 1.3)] } })) });
 }
 function nearSt(p, n = 3) { return MT.map(s => ({ ...s, d: km(p, s) })).sort((a, b) => a.d - b.d).slice(0, n) }
-const badge = l => `<i class="lb" style="--lc:${LCOL[l] || '#888'}">${esc(l)}</i>`;
+const badge = l => `<i class="lb${/^L(4|11|9|10|5|8|6)$/.test(l) ? ' osc' : ''}" style="--lc:${LCOL[l] || '#888'}">${esc(l)}</i>`;
 function mapVivo() {
   const lbl = map.getStyle().layers.find(l => l.type === 'symbol')?.id;
   // metro: las líneas vienen del propio mapa base; las estaciones, de data/metro.json
@@ -795,11 +786,11 @@ function mapVivo() {
   map.addSource('pie', { type: 'geojson', data: { type: 'FeatureCollection', features: [] } });
   map.addLayer({ id: 'pie-f', type: 'fill', source: 'pie', paint: { 'fill-color': ['match', ['get', 'k'], 5, '#4FD1A1', 10, '#F2B84B', '#E65837'], 'fill-opacity': .07 } }, 'amb-h');
   map.addLayer({ id: 'pie-l', type: 'line', source: 'pie', paint: { 'line-color': ['match', ['get', 'k'], 5, '#4FD1A1', 10, '#F2B84B', '#E65837'], 'line-width': 1.5, 'line-dasharray': [2, 2] } }, 'amb-h');
-  map.addLayer({ id: 'pie-n', type: 'symbol', source: 'pie', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'm'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 }, paint: { 'text-color': '#F6F2EA', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
+  map.addLayer({ id: 'pie-n', type: 'symbol', source: 'pie', layout: { 'symbol-placement': 'line', 'text-field': ['get', 'm'], 'text-font': ['Noto Sans Medium'], 'text-size': 11 }, paint: { 'text-color': '#1A1238', 'text-halo-color': '#ffffff', 'text-halo-width': 1.4 } });
   // pines patrocinados (anuncios.json con tipo «pin» y lat/lon)
   const pins = ADS.filter(a => adOn(a) && a.tipo === 'pin' && a.lat && a.lon);
   map.addSource('pins', { type: 'geojson', data: { type: 'FeatureCollection', features: pins.map((a, i) => ({ type: 'Feature', properties: { i, t: a.marca || a.titulo || '' }, geometry: { type: 'Point', coordinates: [+a.lon, +a.lat] } })) } });
-  map.addLayer({ id: 'pins-c', type: 'circle', source: 'pins', paint: { 'circle-radius': 9, 'circle-color': '#F2B84B', 'circle-stroke-width': 3, 'circle-stroke-color': '#1B1A1F' } });
+  map.addLayer({ id: 'pins-c', type: 'circle', source: 'pins', paint: { 'circle-radius': 9, 'circle-color': '#F2B84B', 'circle-stroke-width': 3, 'circle-stroke-color': '#ffffff' } });
   map.addLayer({ id: 'pins-n', type: 'symbol', source: 'pins', layout: { 'text-field': ['concat', ['get', 't'], '\nPatrocinado'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-offset': [0, 1.4], 'text-anchor': 'top' }, paint: { 'text-color': '#F2B84B', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
   map.on('click', 'pins-c', e => { const a = pins[e.features[0].properties.i]; openSheet(`<div class="sp">${a.img ? `<div class="ph"><img src="${esc(a.img)}" alt=""></div>` : ''}<div class="bd" style="padding-top:28px"><span class="adl">Patrocinado</span><h2 id="s-title">${esc(a.titulo || a.marca)}</h2><p>${esc(a.texto || '')}</p>${a.url ? `<a class="btn" target="_blank" rel="noopener sponsored" href="${esc(utm(a.url))}">${esc(a.cta || 'Ver más')}</a>` : ''}</div></div>`) });
   map.on('click', 'metro-s', e => { const p = e.features[0].properties; toast(`Ⓜ ${p.n} · ${p.ls}`) });
@@ -1250,7 +1241,6 @@ function svc25(d = new Date()) {
   const wd = s.getDay(), tipo = wd === 5 ? 'vie' : wd === 6 ? 'sab' : wd === 0 ? 'dom' : 'lab';
   return { tipo, now: d.getHours() * 60 + d.getMinutes() + (d.getHours() < 5 ? 1440 : 0) };
 }
-const v25css = document.createElement('link'); v25css.rel = 'stylesheet'; v25css.href = 'v25.css?v=' + V25; document.head.appendChild(v25css);
 const chip25 = (t, cls = '') => `<span class="c25 ${cls}">${esc(t)}</span>`;
 const srcNote = t => `<p class="note src25">${T('Fuente')}: ${esc(t)}</p>`;
 
@@ -2032,8 +2022,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '28.3.0';
-{ const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
+const V26 = '29.0.0';
 TABS.push('chollos');
 
 /* ---------- navegación: «Noticias» abre la revista en su pestaña ---------- */
@@ -2120,7 +2109,7 @@ async function renderChollos() {
   const me = ME && Date.now() - ME.t < 30 * 6e4 ? ME : here;
   let list = all.filter(c => (chWhen === 'todo' || c[chWhen]) && (!chTipo || c.tipo === chTipo));
   list.sort((a, b) => (b.hoy - a.hoy) || (me && a.loc?.lat && b.loc?.lat ? km(me, a.loc) - km(me, b.loc) : 0) || (a.src === 'casa') - (b.src === 'casa'));
-  $('#nchollos').textContent = `${all.filter(c => c.hoy).length} ${T('esta noche')}`;
+  { const n = all.filter(c => c.hoy).length; $('#nchollos').textContent = n ? `${n} ${T('esta noche')}` : '' };
   $('#ch-list').innerHTML = list.length ? list.map(c => chCard(c, me)).join('')
     : `<div class="empty25"><p>${chWhen === 'hoy' ? T('Esta noche todavía no hay chollos publicados.') : T('No hay chollos de este tipo ahora mismo.')}</p><p>${T('Los publican los propios locales desde su panel FOCO y la redacción. Vuelve pronto o activa los avisos.')}</p></div>`;
   if (LANG !== 'es') trNode($('#v-chollos'));
@@ -2203,7 +2192,7 @@ async function mapa26() {
   map.addSource('ch26', { type: 'geojson', data: fc([]) });
   map.addLayer({ id: 'ch26', type: 'symbol', source: 'ch26', minzoom: 12.5, layout: { 'text-field': '€', 'text-font': ['Noto Sans Medium'], 'text-size': 12, 'text-offset': [1.05, -1.05], 'text-allow-overlap': true }, paint: { 'text-color': '#1B1A1F', 'text-halo-color': '#F2B84B', 'text-halo-width': 6 } });
   // datos abiertos: aparecen al acercarte
-  const dot = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 3, 17, 7], 'circle-color': col, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#1B1A1F' } }, 'hoy26') };
+  const dot = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 3, 17, 7], 'circle-color': col, 'circle-stroke-width': 1.5, 'circle-stroke-color': '#ffffff' } }, 'hoy26') };
   dot('bicing', '#E3352B', 14); dot('nitbus', '#F2B84B', 13.5); dot('farmacias', '#4FD1A1', 13.5); dot('cultura', '#C88BFF', 13.8);
   map.addLayer({ id: 'bicing-n', type: 'symbol', source: 'bicing', minzoom: 15.4, layout: { visibility: 'none', 'text-field': ['get', 'k'], 'text-font': ['Noto Sans Medium'], 'text-size': 10.5, 'text-offset': [0, 1.1], 'text-anchor': 'top', 'text-optional': true }, paint: { 'text-color': '#ffd2cf', 'text-halo-color': '#1B1A1F', 'text-halo-width': 1.4 } });
   // los barrios oficiales
@@ -2536,7 +2525,7 @@ function compartir26(red, k, id) {
   }
 }
 function redesSheet26() {
-  const b = $('#sbody'); if (!b || b.querySelector('.sh26')) return;
+  const b = $('#sbody'); if (!b || b.querySelector('.sh26, .fi29') || (navigator.share && !EMBED)) return; // el móvil ya abre su propio menú de compartir
   const sh = b.querySelector('[data-share]');
   if (sh) { const [k, id] = sh.dataset.share.split(':'); (sh.closest('.acts') || sh).insertAdjacentHTML('afterend', shareRow26(k, id)) }
   if (b.querySelector('.abody')) { const s = siguenos26('in-sheet'); if (s) (b.querySelector('.src') || b.lastElementChild).insertAdjacentHTML('beforebegin', s) }
@@ -2631,7 +2620,7 @@ L26.push(['directo', '🎸 Música en directo'], ['miradores', '🌃 Miradores']
     const nuevo = map && !map.getSource('barris');
     await _m26();
     if (!nuevo || !map || map.getSource('directo')) return;
-    const capa = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 4, 17, 9], 'circle-color': col, 'circle-stroke-width': 2, 'circle-stroke-color': '#1B1A1F' } }, map.getLayer('hoy26') ? 'hoy26' : undefined); map.on('click', id, e => infoPunto(id, e.features[0].properties)); map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') };
+    const capa = (id, col, mz) => { map.addSource(id, { type: 'geojson', data: fc([]) }); map.addLayer({ id, type: 'circle', source: id, minzoom: mz, layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], mz, 4, 17, 9], 'circle-color': col, 'circle-stroke-width': 2, 'circle-stroke-color': '#ffffff' } }, map.getLayer('hoy26') ? 'hoy26' : undefined); map.on('click', id, e => infoPunto(id, e.features[0].properties)); map.on('mouseenter', id, () => map.getCanvas().style.cursor = 'pointer'); map.on('mouseleave', id, () => map.getCanvas().style.cursor = '') };
     capa('directo', '#FF5FA2', 11.5); capa('miradores', '#7FD3FF', 11);
     ['directo', 'miradores'].forEach(k => lay26[k] && setLay26(k, true, true));
   };
@@ -2684,7 +2673,7 @@ if (!PRESET263[modo263]) modo263 = 'noche';
 function colorGrupos263() {
   if (!map?.getLayer('cl')) return;
   const ex = ['case']; for (const g of GROUPS) ex.push(['all', ...GROUPS.filter(o => o !== g).map(o => ['>=', ['get', g.id], ['get', o.id]])], COL[g.id]); ex.push('#E65837');
-  map.setPaintProperty('cl', 'circle-color', ex); map.setPaintProperty('cl', 'circle-stroke-color', 'rgba(27,26,31,.85)'); map.setPaintProperty('cl', 'circle-stroke-width', 3);
+  map.setPaintProperty('cl', 'circle-color', ex); map.setPaintProperty('cl', 'circle-stroke-color', '#ffffff'); map.setPaintProperty('cl', 'circle-stroke-width', 3);
   map.setPaintProperty('cl-n', 'text-color', '#1B1A1F');
 }
 function aplicarModo263(m, quiet) {
@@ -2957,40 +2946,7 @@ const SHARE_BASE26 = window.FOCO_API ? location.origin + '/revista/app/compartir
   };
 }
 
-/* v27 · estilo «Neón nocturno» (v27.css), cargado después de v26.css */
-{ const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v27.css?v=' + V26; document.head.appendChild(c) }
 
-/* v27.1 · Hoy como el boceto «Neón nocturno»: titular grande y tarjetas de los eventos de hoy que se deslizan de lado */
-function hoy27() {
-  const pad = $('#v-noche .pad'); if (!pad) return;
-  const b = $('#hoy27') || (pad.insertAdjacentHTML('afterbegin', '<section id="hoy27" class="hoy27" aria-labelledby="hoy27t"></section>'), $('#hoy27'));
-  const now = new Date(), k = dayKey(now), hh = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
-  const evs = EV.filter(e => e.f === k && e.t).map(e => ({ e, h: e.h || '' }))
-    .filter(x => !x.h || x.h >= hh.slice(0, 2) + ':00' || hh < '06:00').sort((a, b) => (a.h || '99').localeCompare(b.h || '99')).slice(0, 12);
-  const card = ({ e }, i) => `<button type="button" class="h27c${i === 0 ? ' on' : ''}" data-h27="${esc(e.id)}">
-      <span class="h27g" aria-hidden="true"></span>
-      <span class="h27t">${esc([e.h, e.p].filter(Boolean).join(' · ') || T('Hoy'))}</span>
-      <b>${esc(e.t)}</b><small>${esc([e.lugar, e.s || e.cat].filter(Boolean).join(' · '))}</small></button>`;
-  // 27.2 · días con pocos eventos: se completa la fila con planes FOCO y locales de la revista, hasta 6 tarjetas
-  const falta = Math.max(0, 6 - evs.length), wd = now.getDay();
-  const pls = falta ? [...PL].sort((x, y) => ((x.id.length * 7 + wd) % 5) - ((y.id.length * 7 + wd) % 5)).slice(0, Math.min(3, falta)) : [];
-  const los = falta > pls.length ? L.filter(l => l.foco).sort((x, y) => ((x.id.length * 3 + wd) % 7) - ((y.id.length * 3 + wd) % 7)).slice(0, falta - pls.length) : [];
-  const foto = u => u ? ` style="background-image:linear-gradient(180deg,rgba(5,5,7,.1) 30%,rgba(5,5,7,.94) 82%),url('${esc(u)}')"` : '';
-  const extra = pls.map(p => `<button type="button" class="h27c h27x" data-h27p="${esc(p.id)}"${foto(p.img ? 'img/' + p.img + '-720.webp' : '')}>
-      <span class="h27t">${esc(T('Plan FOCO'))}${p.dur ? ' · ' + esc(p.dur) : ''}</span><b>${esc(p.t)}</b><small>${esc(p.para || p.d || '')}</small></button>`)
-    .concat(los.map(l => `<button type="button" class="h27c h27x" data-h27l="${esc(l.id)}"${foto(typeof imgOf === 'function' ? imgOf(l) : '')}>
-      <span class="h27t">${esc(T('En la revista'))}</span><b>${esc(l.n)}</b><small>${esc([l.c, l.b].filter(Boolean).join(' · '))}</small></button>`)).join('');
-  b.innerHTML = `<h2 id="hoy27t" class="h27h">${esc(T('Esta noche'))}<br><span>${esc(T('en Barcelona'))}</span></h2>
-    ${evs.length || extra ? `<div class="h27r" aria-label="${esc(T('Eventos de hoy'))}">${evs.map(card).join('')}${extra}</div>`
-      : `<p class="h27v">${esc(T('Hoy no hay más eventos en la agenda. Mira los planes o el mapa.'))}</p>`}`;
-  if (LANG !== 'es') trNode(b);
-}
-{
-  const _rn = renderNoche; renderNoche = () => { _rn(); try { hoy27() } catch (e) { console.warn('hoy27', e) } };
-  document.addEventListener('click', e => { const c = e.target.closest('[data-h27]'); if (!c || !c.dataset.h27) return; const ev = EV.find(x => x.id === c.dataset.h27); if (ev) openEvent(ev) });
-  document.addEventListener('click', e => { const c = e.target.closest('[data-h27p],[data-h27l]'); if (!c) return;
-    if (c.dataset.h27p) { const p = PL.find(x => x.id === c.dataset.h27p); if (p) openPlan(p) } else { const l = byId(c.dataset.h27l); if (l) openLocal(l) } });
-}
 
 /* ---------- 27.2 · Chollos: descuento, qué incluye, ordenar, filtros, guardados y «Acaban pronto» ----------
    Solo datos del panel: el descuento sale de «precio» y «antes»; si falta uno de los dos, no se muestra. */
@@ -3062,74 +3018,244 @@ function chollos272() {
 }
 
 /* =====================================================================
-   28.1 · ENTRADAS: comprar entradas de FOCO dentro de la app (gratis al momento; de pago, por la pasarela de la web)
+   FOCO v29 · CLARO Y ENTRADAS
+   - portada clara con buscador, carteles de esta noche, tipos de plan y fin de semana
+   - «Entradas»: la agenda oficial de la ciudad (Open Data BCN) y las entradas que vende FOCO en un solo catálogo,
+     con buscador, fechas, tipos, precio y distancia
+   - ficha del evento con fechas, metro más cercano, dónde ir antes y después, y compra en dos pasos
+   Los eventos de la agenda no traen foto: cada uno lleva un cartel tipográfico, sin imágenes inventadas.
    ===================================================================== */
 TABS.push('entradas');
-STORIES.splice(2, 0, ['#entradas', 'Entradas', '', 'i-cal', 'c2']);
 const EN_API = window.FOCO_API ? window.FOCO_API.replace(/foco\/v1\/?$/, 'foco/v28/') : null;
-let EN = null, enCargando = false;
+const PRUEBAS29 = new URLSearchParams(location.search).get('pruebas') === '1';
+let EN = null, enCargando = null;
 const misEntradas = () => store.get('foco.entradas', []);
-function enCuando(e) { return [e.fecha ? fmtLong(fromKey(e.fecha)) : '', e.hora ? T('puertas') + ' ' + e.hora : ''].filter(Boolean).join(' · ') }
+const euros29 = n => n > 0 ? n.toLocaleString('es-ES', { style: 'currency', currency: 'EUR', minimumFractionDigits: n % 1 ? 2 : 0 }) : T('Gratis');
 function enCargar() {
-  if (!EN_API || enCargando) return Promise.resolve(EN || []);
-  enCargando = true;
-  return fetch(EN_API + 'entradas', { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { EN = Array.isArray(a) ? a : []; enCargando = false; return EN });
+  if (EN) return Promise.resolve(EN);
+  if (!EN_API) return Promise.resolve(EN = []);
+  return enCargando || (enCargando = fetch(EN_API + 'entradas' + (PRUEBAS29 ? '?pruebas=1' : ''), { cache: 'no-store' }).then(r => r.ok ? r.json() : []).catch(() => []).then(a => { EN = Array.isArray(a) ? a : []; enCargando = null; return EN }));
 }
-function enCard(e) {
-  const q = e.tipos.reduce((s, t) => s + (t.quedan ?? 0), 0), pocas = e.tipos.every(t => t.quedan !== null) && q > 0 && q <= 20;
-  return `<article class="en28"><div class="en28i">${e.img ? `<img src="${esc(e.img)}" alt="" loading="lazy">` : ''}<span class="en28f">${e.fecha ? `<b>${fromKey(e.fecha).getDate()}</b>${esc(fromKey(e.fecha).toLocaleDateString('es-ES', { month: 'short' }).replace('.', ''))}` : '<b>·</b>'}</span>${e.agotado ? `<span class="tag en28x">${T('Agotadas')}</span>` : pocas ? `<span class="tag en28p">${T('Quedan')} ${q}</span>` : ''}</div>
-  <div class="en28b"><h4>${esc(e.t)}</h4><p class="en28m">${esc(enCuando(e))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>${e.d ? `<p class="en28d">${esc(e.d)}</p>` : ''}
-  <div class="en28r"><span class="en28pr">${e.desde > 0 && e.tipos.length > 1 ? T('Desde') + ' ' : ''}<b>${esc(T(e.desde_txt))}</b></span><button type="button" class="btn" data-en="${e.id}"${e.agotado ? ' disabled' : ''}>${e.agotado ? T('Agotadas') : e.desde > 0 ? T('Comprar') : T('Conseguir gratis')}</button></div></div></article>`;
+
+/* ---------- catálogo: una ficha por evento, con todas sus fechas ---------- */
+const TIPO29 = { 'Pop y rock': ['pop', 'Pop y rock'], 'Música': ['mus', 'Música'], 'Clásica': ['cla', 'Clásica'], 'Ópera': ['cla', 'Clásica'], 'Jazz y blues': ['jaz', 'Jazz y blues'], 'Danza': ['dan', 'Danza'], 'Espectáculo': ['dan', 'Danza'], 'Humor': ['hum', 'Humor'], 'Flamenco': ['fla', 'Flamenco'], 'Electrónica': ['ele', 'Electrónica'], 'DJ': ['ele', 'Electrónica'], 'Cantautores': ['can', 'Cantautores'], 'Experimental': ['mus', 'Música'], 'Músicas del mundo': ['mus', 'Música'] };
+const hash29 = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h };
+// «Concert "Alba Reche"» → «Alba Reche»; lo que va detrás de las comillas queda como subtítulo
+function titulo29(t) {
+  t = t.replace(/\s+/g, ' ').trim();
+  const m = /^["'“‘«]*\s*(?:Concerts?|Espectacles?|Monòleg|Teatre)(?:\s+de\s+(?:dansa|música|teatre))?\s*["'“‘«]{1,2}\s*(.{2,}?)\s*["'”’»]{1,2}(?=$|[\s,.])[,.]?\s*(.*)$/i.exec(t);
+  if (m) return [m[1], m[2].replace(/^[-–:,\s]+/, '')];
+  const q = /^["'“‘«](.+?)["'”’»],\s*(.+)$/.exec(t); if (q) return [cap(q[1]), q[2]];
+  const d = /^Concert (?:de |d['’]|a càrrec de )(.+)$/i.exec(t);
+  return [cap((d ? d[1] : t).replace(/["“”«»]/g, '')), ''];
+}
+let CAT29 = null, CAT29k = null;
+function catalogo29() {
+  if (CAT29 && CAT29k[0] === EV && CAT29k[1] === EN) return CAT29;
+  CAT29k = [EV, EN];
+  const g = new Map();
+  for (const e of EV) {
+    if (!e.bcn) continue;
+    const [n, sub] = titulo29(e.t), k = norm(n) + '|' + norm(e.lugar), tp = TIPO29[e.s] || ['mus', 'Música'], pr = e.p === 'Gratis' ? 0 : parseFloat((/[\d.,]+/.exec(e.p) || ['NaN'])[0].replace(/\.(?=\d{3})/g, '').replace(',', '.'));
+    if (!g.has(k)) g.set(k, { id: e.id, n, sub, k: tp[0], tipo: tp[1], lugar: e.lugar, a: e.a, b: e.b, lat: +e.lat || null, lon: +e.lon || null, pr: pr >= 0 ? pr : null, ses: [], h: hash29(n) });
+    const x = g.get(k); if (!x.ses.some(s => s.f === e.f && s.h === e.h)) x.ses.push({ id: e.id, f: e.f, h: e.h, u: e.u });
+    if (pr >= 0 && (x.pr === null || pr < x.pr)) x.pr = pr;
+  }
+  const own = (EN || []).map(e => ({ id: 'foco-' + e.id, own: e, n: e.t, sub: '', k: 'foc', tipo: 'FOCO', lugar: e.lugar, a: e.direccion, b: '', lat: null, lon: null, pr: e.desde, img: e.img, ses: [{ id: 'foco-' + e.id, f: e.fecha || dayKey(today), h: e.hora }], h: hash29(e.t) }));
+  CAT29 = [...own, ...g.values()];
+  CAT29.forEach(x => { x.q = norm([x.n, x.sub, x.lugar, x.b, x.tipo].join(' ')); x.loc = x.lugar && x.lugar.length > 3 ? L.find(l => l.n.length > 3 && norm(x.lugar).includes(norm(l.n))) || null : null });
+  return CAT29;
+}
+const ahora29 = () => { const d = new Date(Date.now() - 45 * 6e4); return dayKey(d) + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') };
+const sesiones29 = (x, a = '', b = '9999') => { const n = ahora29(); return x.ses.filter(s => s.f >= a && s.f <= b && s.f + (s.h || '23:59') >= n) };
+const enFechas29 = (a, b) => catalogo29().map(x => ({ x, s: sesiones29(x, a, b) })).filter(r => r.s.length).sort((p, q) => (p.s[0].f + p.s[0].h).localeCompare(q.s[0].f + q.s[0].h));
+const LC29 = () => ({ ca: 'ca-ES', en: 'en-GB', fr: 'fr-FR', it: 'it-IT' }[LANG] || 'es-ES');
+function dia29(f) {
+  const d = Math.round((fromKey(f) - today) / 864e5);
+  return d === 0 ? T('Hoy') : d === 1 ? T('Mañana') : cap(fromKey(f).toLocaleDateString(LC29(), { weekday: 'short', day: 'numeric', month: 'short' }).replace(/\./g, '').replace(',', ''));
+}
+const precio29 = x => x.pr === null ? '' : x.pr === 0 ? T('Gratis') : `${T('Desde')} ${euros29(x.pr)}`;
+const favev = () => store.get('foco.favev', []);
+
+/* ---------- piezas ---------- */
+function cartel29(x, txt = true) {
+  if (x.img) return `<span class="po foto"><img src="${esc(x.img)}" alt="" loading="lazy"></span>`;
+  const w = Math.max(...x.n.split(/[\s/-]+/).map(p => p.length)), l = x.n.length, fs = Math.min(l <= 9 ? 34 : l <= 16 ? 26 : l <= 28 ? 20 : l <= 46 ? 15.5 : 12, 205 / w);
+  return `<span class="po ${x.k} v${x.h % 6}" aria-hidden="true"><i></i><i></i>${txt ? `<b style="font-size:${fs.toFixed(1)}cqw">${esc(x.n)}</b>` : ''}</span>`;
+}
+const corazon29 = x => x.own ? '' : `<button type="button" class="fv29" data-fv29="${esc(x.id)}" aria-pressed="${favev().includes(x.id)}" aria-label="${T('Guardar')} ${esc(x.n)}"><svg><use href="#i-heart"/></svg></button>`;
+const tarjeta29 = ({ x, s }) => `<article class="ev29"><button type="button" class="ev29b" data-ev29="${esc(x.id)}" data-ses="${esc(s[0].id)}" aria-label="${esc(x.n)}">${cartel29(x)}<span class="ev29t"><b>${esc(dia29(s[0].f))}${s[0].h ? ', ' + esc(s[0].h) : ''}</b><span>${esc(x.lugar || x.a || x.b || 'Barcelona')}</span><em class="${x.pr === 0 ? 'gr' : ''}">${esc(precio29(x))}</em></span></button>${corazon29(x)}</article>`;
+const fila29 = ({ x, s }) => { const d = fromKey(s[0].f);
+  return `<article class="er29"><button type="button" class="er29b" data-ev29="${esc(x.id)}" data-ses="${esc(s[0].id)}">
+    <span class="er29i">${cartel29(x, false)}${x.img ? '' : `<span class="er29d"><b>${d.getDate()}</b>${esc(d.toLocaleDateString(LC29(), { month: 'short' }).replace('.', ''))}</span>`}</span>
+    <span class="er29t"><b>${esc(x.n)}</b><span>${esc([s[0].h, x.lugar || x.a || x.b].filter(Boolean).join(', '))}</span><span class="er29p"><em class="${x.pr === 0 ? 'gr' : ''}">${esc(precio29(x))}</em>${s.length > 1 ? `<small>${s.length} ${T('fechas')}</small>` : ''}${x.own ? `<small class="foc">${T('Se compra aquí')}</small>` : ''}</span></span></button>${corazon29(x)}</article>` };
+const carril29 = (t, rs, go, n = 10) => rs.length ? `<section><h3 class="sh">${esc(T(t))}${go ? `<button type="button" class="lk" data-ir29="${esc(go)}">${T('Ver todo')}</button>` : ''}</h3><div class="rail r29">${rs.slice(0, n).map(tarjeta29).join('')}</div></section>` : '';
+
+/* ---------- portada ---------- */
+const VERT29 = [['pop', 'Pop y rock', 'i-music'], ['jaz', 'Jazz y blues', 'i-glass'], ['ele', 'Electrónica', 'i-around'], ['cla', 'Clásica', 'i-star'], ['fla', 'Flamenco', 'i-heart'], ['hum', 'Humor', 'i-chat'], ['dan', 'Danza', 'i-user'], ['can', 'Cantautores', 'i-book'], ['mus', 'Música', 'i-music']];
+function portada29() {
+  const pad = $('#v-noche .pad'); if (!pad) return;
+  if (!$('#ciu29')) {
+    ($('#ahora') || $('#hoy29')).insertAdjacentHTML('afterend', '<div id="ciu29"></div><div id="mas29"></div>');
+    const ar = $('#h-arts'); if (ar) ar.before($('#h-news'));
+  }
+  if ($('#ticker').parentElement.id !== 'ciu29') $('#ciu29').append($('#ticker'));
+  const ah = $('#ah26'); if (ah && ah.parentElement?.id !== 'ciu29') $('#ciu29').append(ah);
+  const hoy = dayKey(today), man = dayKey(addD(today, 1)), noche = enFechas29(hoy, hoy), [fa, fb] = whenRange('finde').map(dayKey);
+  const foco = r => (r.x.loc ? 0 : 1) + (r.x.pr === 0 ? .5 : 0), orden = a => [...a].sort((p, q) => foco(p) - foco(q));
+  const usados = new Set(), sin = a => a.filter(r => !usados.has(r.x.id)), toma = (a, n = 10) => { const o = sin(a).slice(0, n); o.forEach(r => usados.add(r.x.id)); return o };
+  const primera = toma(orden(noche)), falta = primera.length < 4, manana = falta ? toma(enFechas29(man, man), 8) : [];
+  const venta = catalogo29().filter(x => x.own).map(x => ({ x, s: sesiones29(x) })).filter(r => r.s.length); venta.forEach(r => usados.add(r.x.id));
+  const cuantos = Object.fromEntries(VERT29.map(([k]) => [k, catalogo29().filter(x => x.k === k && sesiones29(x).length).length]));
+  const tot = enFechas29('', '9999').length;
+  $('#v-noche').classList.add('ok29');
+  $('#hoy29').innerHTML = `${carril29('Para hoy', primera, 'hoy')}${carril29('Mañana', manana, 'manana')}
+    ${tot ? `<h3 class="sh">${T('Elige tu noche')}<button type="button" class="lk" data-ir29="todo">${tot} ${T('eventos')}</button></h3><div class="ti29">${VERT29.filter(([k]) => cuantos[k]).map(([k, n]) => `<button type="button" class="${k}" data-ir29="t:${k}"><i aria-hidden="true"></i><b>${T(n)}</b><small>${cuantos[k]}</small></button>`).join('')}</div>` : ''}
+    ${carril29('Entradas de FOCO', venta, '')}`;
+  $('#mas29').innerHTML = carril29('Este fin de semana', toma(orden(enFechas29(fa, fb))), 'finde')
+    + carril29('En las salas de la revista', toma(enFechas29(man, '9999').filter(r => r.x.loc?.foco && r.x.pr !== 0), 12), 'todo')
+    + carril29('Gratis los próximos días', toma(enFechas29(hoy, '9999').filter(r => r.x.pr === 0)), 'gratis');
+  if (LANG !== 'es') { trNode($('.he29')); trNode($('#hoy29')); trNode($('#mas29')) }
+}
+function ir29(k, foco) {
+  Object.assign(F29, { q: '', cu: 'todo', dia: '', t: '', pr: '', n: 30 });
+  if (k === 'gratis') F29.pr = '0'; else if (k.startsWith('t:')) F29.t = k.slice(2); else if (k) F29.cu = k;
+  $('#en-q') && ($('#en-q').value = ''); location.hash = 'entradas'; renderEntradas(); $('#v-entradas').scrollTop = 0;
+  if (foco) setTimeout(() => $('#en-q').focus(), 60);
+}
+
+/* ---------- «Entradas»: el catálogo ---------- */
+const F29 = { q: '', cu: 'todo', dia: '', t: '', pr: '', or: 'fecha', n: 30 };
+const CU29 = [['todo', 'Todas las fechas'], ['hoy', 'Hoy'], ['manana', 'Mañana'], ['finde', 'Este finde'], ['semana', '7 días']];
+function filtra29() {
+  const [a, b] = F29.dia ? [F29.dia, F29.dia] : F29.cu === 'todo' ? ['', '9999'] : whenRange(F29.cu).map(dayKey), q = norm(F29.q.trim()).split(/\s+/).filter(Boolean);
+  let r = enFechas29(a, b).filter(({ x }) => (!F29.t || x.k === F29.t) && (F29.pr === '' || (x.pr !== null && x.pr <= +F29.pr)) && q.every(p => x.q.includes(p)));
+  if (F29.or === 'precio') r.sort((p, s) => (p.x.pr ?? 1e6) - (s.x.pr ?? 1e6));
+  if (F29.or === 'cerca' && ME) r = r.filter(p => p.x.lat).sort((p, s) => km(ME, p.x) - km(ME, s.x));
+  return r;
 }
 function enMias() {
-  const m = misEntradas().filter(x => !x.fecha || x.fecha >= dayKey(new Date()));
-  if (!m.length) return '';
-  return `<section class="en28mis"><h3 class="sh">${T('Tus entradas')}</h3>${m.map(x => `<a class="en28t" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t)}</b><span>${esc(enCuando(x))}${x.lugar ? ' · ' + esc(x.lugar) : ''} · ${esc(x.tipo)}</span><em>${esc(x.code.replace(/(.{4})(?=.)/g, '$1 '))}</em></a>`).join('')}</section>`;
+  const m = misEntradas().filter(x => !x.fecha || x.fecha >= dayKey(today));
+  return m.length ? `<section class="mi29"><h3 class="sh">${T('Tus entradas')}</h3>${m.map(ticket29).join('')}</section>` : '';
 }
+const ticket29 = x => `<a class="tk29" href="${esc(x.url)}" target="_blank" rel="noopener"><span class="tk29a"><b>${esc(x.t)}</b><span>${esc([x.fecha ? dia29(x.fecha) : '', x.hora, x.lugar].filter(Boolean).join(', '))}</span><small>${esc(x.tipo)}</small></span><span class="tk29q"><img src="${esc(x.url.replace(/\/$/, '.png'))}" alt="${T('Código QR de la entrada')}" loading="lazy" width="84" height="84"></span></a>`;
 function renderEntradas() {
   const box = $('#en-list'); if (!box) return;
+  if (EN === null) enCargar().then(() => { renderEntradas(); try { portada29() } catch (e) {} });
   $('#en-mias').innerHTML = enMias();
-  if (EN === null) { box.innerHTML = `<p class="empty">${T('Cargando entradas…')}</p>`; enCargar().then(renderEntradas); return }
-  $('#nentradas').textContent = EN.length ? EN.length + ' ' + (EN.length === 1 ? T('evento') : T('eventos')) : '';
-  box.innerHTML = EN.length ? EN.map(enCard).join('') : `<div class="card en28v"><p>${T('Ahora mismo no hay entradas a la venta.')}</p><p>${T('Cuando FOCO o un local saque entradas, saldrán aquí.')}</p></div>`;
+  const chip = (g, k, n, on) => `<button type="button" class="chip" data-f29="${g}:${k}" aria-pressed="${on}">${T(n)}</button>`;
+  $('#en-cuando').innerHTML = CU29.map(([k, n]) => chip('cu', k, n, !F29.dia && F29.cu === k)).join('') + `<label class="chip di29${F29.dia ? ' on' : ''}"><svg><use href="#i-cal"/></svg><span>${F29.dia ? esc(dia29(F29.dia)) : T('Elegir día')}</span><input type="date" id="en-dia" min="${dayKey(today)}" value="${F29.dia}" aria-label="${T('Elegir día')}"></label>`;
+  $('#en-tipo').innerHTML = chip('t', '', 'Todo', !F29.t) + VERT29.map(([k, n]) => chip('t', k, n, F29.t === k)).join('');
+  const r = filtra29(), sel = (id, v, o) => `<select id="${id}" aria-label="${id === 'en-pr' ? T('Precio') : T('Ordenar')}">${o.map(([k, n]) => `<option value="${k}"${k === v ? ' selected' : ''}>${T(n)}</option>`).join('')}</select>`;
+  $('#en-res').innerHTML = `<b>${r.length} ${r.length === 1 ? T('evento') : T('eventos')}</b><span>${sel('en-pr', F29.pr, [['', 'Precio'], ['0', 'Gratis'], ['15', 'Hasta 15 €'], ['30', 'Hasta 30 €']])}${sel('en-or', F29.or, [['fecha', 'Por fecha'], ['precio', 'Más baratos'], ['cerca', 'Cerca de mí']])}</span>`;
+  let ult = '';
+  box.innerHTML = r.length ? r.slice(0, F29.n).map(p => { const f = p.s[0].f, h = F29.or === 'fecha' && f !== ult ? `<h4 class="dayh">${esc(fmtLong(fromKey(f)))}</h4>` : ''; ult = f; return h + fila29(p) }).join('') + (r.length > F29.n ? `<button type="button" class="btn ghost more" data-mas29>${T('Ver más eventos')}</button>` : '')
+    : `<div class="va29"><h4>${T('Nada con esos filtros')}</h4><p>${T('Prueba con otra fecha o quita el tipo de música.')}</p><button type="button" class="btn" data-ir29="todo">${T('Ver todos los eventos')}</button></div>`;
+  if (LANG !== 'es') trNode($('#v-entradas'));
 }
+$('#v-entradas').addEventListener('click', e => {
+  const c = e.target.closest('[data-f29]'); if (c) { const [g, k] = c.dataset.f29.split(':'), y = $('#en-tipo').scrollLeft, z = $('#en-cuando').scrollLeft; F29[g] = k; if (g === 'cu') F29.dia = ''; F29.n = 30; renderEntradas(); $('#en-tipo').scrollLeft = y; $('#en-cuando').scrollLeft = z; track('filtro-entradas', c.dataset.f29); return }
+  if (e.target.closest('[data-mas29]')) { F29.n += 40; renderEntradas() }
+});
+$('#v-entradas').addEventListener('change', e => {
+  const t = e.target;
+  if (t.id === 'en-dia') { F29.dia = t.value; F29.n = 30; renderEntradas() }
+  if (t.id === 'en-pr') { F29.pr = t.value; renderEntradas() }
+  if (t.id === 'en-or') { if (t.value !== 'cerca') { F29.or = t.value; renderEntradas() } else whereAmI().then(p => { if (p) F29.or = 'cerca'; else toast(T('Activa la ubicación para ordenar por distancia')); renderEntradas() }) }
+});
+let qT29; $('#en-q').addEventListener('input', e => { clearTimeout(qT29); qT29 = setTimeout(() => { F29.q = e.target.value; F29.n = 30; renderEntradas() }, 140) });
+
+/* ---------- ficha del evento ---------- */
+const hecho29 = (ic, a, b) => `<li><svg><use href="#i-${ic}"/></svg><span><b>${a}</b>${b ? `<span>${b}</span>` : ''}</span></li>`;
+function ficha29(x, sid) {
+  const ses = sesiones29(x), s = ses.find(o => o.id === sid) || ses[0] || x.ses[0], p = x.lat ? x : x.loc?.lat ? x.loc : null;
+  const st = p ? nearSt(p, 1)[0] : null, dest = p ? `${p.lat},${p.lon}` : encodeURIComponent([x.lugar, x.a, 'Barcelona'].filter(Boolean).join(', '));
+  const cerca = p ? ['cenar', 'cocteles', 'bares'].map(g => L.filter(l => l.lat && l.id !== x.loc?.id && groupOf(l.c).id === g && km(p, l) < .9).sort((a, b) => km(p, a) - km(p, b)).slice(0, 2)).flat().slice(0, 4) : [];
+  const mas = enFechas29(s.f, s.f).filter(r => r.x.id !== x.id).sort((a, b) => (b.x.k === x.k) - (a.x.k === x.k)).slice(0, 8);
+  const web = s.u ? new URL(s.u).hostname.replace(/^www\./, '') : '', o = x.own;
+  openSheet(`<div class="fi29"><div class="fi29c">${cartel29(x)}</div><div class="fi29b">
+    ${x.own ? '' : `<p class="fi29k">${esc(T(x.tipo))}</p>`}
+    <h2 id="s-title"${x.img || x.n.length > 46 ? '' : ' class="vh"'}>${esc(x.n)}</h2>${x.sub ? `<p class="fi29s">${esc(cap(x.sub))}</p>` : ''}${o?.d ? `<p class="fi29s">${esc(o.d)}</p>` : ''}
+    <div class="fi29a">${o ? '' : `<button type="button" data-fv29="${esc(x.id)}" aria-pressed="${favev().includes(x.id)}"><svg><use href="#i-heart"/></svg>${T('Guardar')}</button>`}<button type="button" ${o ? `data-comp29="${o.id}"` : `data-share="e:${esc(s.id)}"`}><svg><use href="#i-share"/></svg>${T('Compartir')}</button><button type="button" data-cal29="${esc(x.id)}|${esc(s.id)}"><svg><use href="#i-cal"/></svg>${T('Calendario')}</button></div>
+    ${ses.length > 1 ? `<h3 class="sh">${T('Elige la fecha')}</h3><div class="chips">${ses.map(d => `<button type="button" class="chip" aria-pressed="${d === s}" data-ev29="${esc(x.id)}" data-ses="${esc(d.id)}">${esc(dia29(d.f))}, ${esc(d.h)}</button>`).join('')}</div>` : ''}
+    <ul class="he29l">
+      ${hecho29('cal', esc(fmtLong(fromKey(s.f))), s.h ? `${o ? T('Puertas a las') : T('Empieza a las')} ${esc(s.h)}` : '')}
+      ${x.lugar || x.a ? hecho29('loc', esc(x.lugar || x.a), esc([x.lugar && x.a, x.b].filter(Boolean).join(', '))) : ''}
+      ${st ? hecho29('metro', `${T('Metro')} ${esc(st.n)}`, `${st.l.map(badge).join(' ')} ${T('a unos')} ${walk(p, st)} ${T('min andando')}`) : ''}
+    </ul>
+    ${x.lugar ? `<div class="fi29m"><a class="btn ghost" href="https://www.google.com/maps/dir/?api=1&destination=${dest}" target="_blank" rel="noopener">${T('Cómo llegar')}</a>${x.loc ? `<button type="button" class="btn ghost" data-l="${esc(x.loc.id)}">${T('Ver la sala')}</button>` : ''}</div>` : ''}
+    ${cerca.length ? `<h3 class="sh">${T('Antes y después, a un paso')}</h3><div class="ce29">${cerca.map(l => `<button type="button" data-l="${esc(l.id)}"><i class="g-${groupOf(l.c).id}"></i><span><b>${esc(l.n)}</b><span>${esc(T(l.c))}</span></span><em>${walk(p, l)} min</em></button>`).join('')}</div>` : ''}
+    ${mas.length ? `<h3 class="sh">${T('Más ese mismo día')}</h3><div class="rail r29">${mas.map(tarjeta29).join('')}</div>` : ''}
+    <p class="src">${o ? T('Vende las entradas FOCO, una publicación de Media Show BCN. Cada QR vale para una persona.') : T('Fuente: Ajuntament de Barcelona · Open Data BCN (CC BY 4.0). Confirma la hora y el precio en la web del organizador.')}</p>
+    </div><div class="co29"><span><b>${esc(o ? (o.agotado ? T('Agotadas') : precio29(x)) : precio29(x) || T('Consulta el precio'))}</b><small>${o ? T('por persona, con QR') : web ? `${T('Se compra en')} ${esc(web)}` : T('Sin venta anticipada en la web')}</small></span>
+    ${o ? `<button type="button" class="btn" data-en="${o.id}"${o.agotado ? ' disabled' : ''}>${o.desde > 0 ? T('Comprar') : T('Conseguir')}</button>` : web ? `<a class="btn" href="${esc(s.u)}" target="_blank" rel="noopener" data-sale29="${esc(s.id)}">${x.pr === 0 ? T('Reservar') : T('Ver entradas')}</a>` : ''}</div></div>`);
+  if (LANG !== 'es') trNode($('#sbody'));
+}
+{ const _oe = openEvent; openEvent = ev => { const x = ev?.bcn && catalogo29().find(c => c.ses.some(s => s.id === ev.id)); if (x) ficha29(x, ev.id); else _oe(ev) } }
+
+/* ---------- comprar una entrada de FOCO: cuántas y a nombre de quién ---------- */
 function enComprar(e) {
-  const tipos = e.tipos.filter(t => t.ok), t0 = tipos[0]; if (!t0) return;
-  const max = t => Math.min(10, t.quedan ?? 10);
-  openSheet(`<div class="en28s"><p class="k">${T('Entradas')} · FOCO</p><h2>${esc(e.t)}</h2><p class="en28m">${esc(enCuando(e))}${e.lugar ? ' · ' + esc(e.lugar) : ''}</p>${e.direccion ? `<p class="en28m">${esc(e.direccion)}</p>` : ''}
-  <form id="en28form" novalidate>
-  ${tipos.length > 1 ? `<label>${T('Tipo de entrada')}<select name="tipo">${tipos.map(t => `<option value="${t.id}" data-p="${t.precio}" data-max="${max(t)}">${esc(t.n)} · ${esc(T(t.txt))}</option>`).join('')}</select></label>` : `<input type="hidden" name="tipo" value="${t0.id}">`}
-  <label>${T('Cuántas')}<span class="en28q"><button type="button" data-q="-1" aria-label="${T('Una menos')}">−</button><input name="n" type="number" min="1" max="${max(t0)}" value="1" inputmode="numeric"><button type="button" data-q="1" aria-label="${T('Una más')}">+</button></span></label>
-  <label>${T('Nombre y apellido')}<input name="nombre" autocomplete="name" required maxlength="80"></label>
-  <label>${T('Correo')}<input name="email" type="email" autocomplete="email" required maxlength="120"></label>
-  <input name="web" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true">
-  <label class="en28c"><input type="checkbox" name="acepto" required> <span>${T('Uso mis datos solo para emitir y enviarte las entradas.')} <a href="/revista/?privacidad=1" target="_blank" rel="noopener">${T('Privacidad')}</a></span></label>
-  <p class="en28tot">${T('Total')}: <b id="en28tot"></b></p>
-  <p class="en28e" id="en28e" role="alert"></p>
-  <button class="btn" type="submit" id="en28go"></button>
-  <p class="note">${T('Te llegan por correo y quedan guardadas en esta app. Cada QR vale para una persona.')}</p></form></div>`);
-  const f = $('#en28form'), sel = () => f.tipo.tagName === 'SELECT' ? f.tipo.selectedOptions[0] : null;
-  const precio = () => sel() ? +sel().dataset.p : t0.precio;
-  const upd = () => { const mx = sel() ? +sel().dataset.max : max(t0); f.n.max = mx; f.n.value = Math.max(1, Math.min(mx, +f.n.value || 1)); const tot = precio() * f.n.value; $('#en28tot').textContent = tot > 0 ? tot.toLocaleString('es-ES', { style: 'currency', currency: 'EUR' }) : T('Gratis'); $('#en28go').textContent = tot > 0 ? T('Ir a pagar') : T('Conseguir mis entradas') };
-  upd(); f.addEventListener('input', upd);
-  f.addEventListener('click', ev => { const b = ev.target.closest('[data-q]'); if (b) { f.n.value = (+f.n.value || 1) + +b.dataset.q; upd() } });
-  f.addEventListener('submit', ev => {
-    ev.preventDefault(); const err = $('#en28e'); err.textContent = '';
-    if (!f.reportValidity()) return;
-    const go = $('#en28go'); go.disabled = true; go.textContent = T('Un momento…');
-    fetch(EN_API + 'comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: e.id, tipo: +f.tipo.value, n: +f.n.value, nombre: f.nombre.value, email: f.email.value, acepto: f.acepto.checked, web: f.web.value }) })
-      .then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
-        if (!ok || !j.ok) throw new Error(j.message || T('No se ha podido completar la compra. Prueba de nuevo.'));
-        track('entrada-compra', String(e.id));
-        if (j.pago) { location.href = j.pago; return }
-        store.set('foco.entradas', [...(j.entradas || []), ...misEntradas()].slice(0, 40));
-        EN = null; renderEntradas();
-        openSheet(`<div class="en28s"><p class="k">${T('Listo')}</p><h2>${T('Ya tienes tus entradas')}</h2><p>${T('Te las hemos enviado a')} <b>${esc(f.email.value)}</b>.</p>${(j.entradas || []).map(x => `<a class="en28t" href="${esc(x.url)}" target="_blank" rel="noopener"><b>${esc(x.t)} · ${esc(x.tipo)}</b><em>${esc(x.code.replace(/(.{4})(?=.)/g, '$1 '))}</em><span>${T('Abrir la entrada con el QR')}</span></a>`).join('')}</div>`);
-      }).catch(x => { err.textContent = x.message || T('No se ha podido completar la compra. Prueba de nuevo.'); go.disabled = false; upd() });
-  });
+  const tipos = e.tipos.filter(t => t.ok); let t = tipos[0], n = 1, paso = 1; if (!t) return;
+  const max = () => Math.min(10, t.quedan ?? 10), dat = { nombre: '', email: '' };
+  const pinta = () => {
+    n = Math.max(1, Math.min(max(), n)); const tot = t.precio * n;
+    const barra = (txt, attr) => `<div class="co29"><span><b>${euros29(tot)}</b><small>${n} ${n === 1 ? T('entrada') : T('entradas')}</small></span><button class="btn" ${attr}>${txt}</button></div>`;
+    openSheet(`<form id="en28form" class="cp29" novalidate><header><small>${T('Paso')} ${paso} ${T('de')} 2</small><h2 id="s-title">${paso === 1 ? T('Elige tus entradas') : T('¿A nombre de quién?')}</h2><p>${esc([e.t, e.fecha ? dia29(e.fecha) : '', e.hora].filter(Boolean).join(', '))}</p></header>
+    ${paso === 1 ? `<div class="tp29" role="radiogroup" aria-label="${T('Tipo de entrada')}">${tipos.map(o => `<label class="${o === t ? 'on' : ''}"><input type="radio" name="tipo" value="${o.id}"${o === t ? ' checked' : ''}><span><b>${esc(o.n)}</b>${o.quedan !== null && o.quedan <= 20 ? `<small>${T('Quedan')} ${o.quedan}</small>` : ''}</span><em>${esc(T(o.txt))}</em></label>`).join('')}</div>
+      <div class="ct29"><span>${T('Cuántas')}</span><button type="button" data-q="-1" aria-label="${T('Una menos')}"${n <= 1 ? ' disabled' : ''}>−</button><output aria-live="polite">${n}</output><button type="button" data-q="1" aria-label="${T('Una más')}"${n >= max() ? ' disabled' : ''}>+</button></div>
+      ${barra(T('Continuar'), 'type="submit"')}`
+    : `<div class="ca29"><label>${T('Nombre y apellido')}<input name="nombre" autocomplete="name" required maxlength="80" value="${esc(dat.nombre)}"></label>
+      <label>${T('Correo')}<input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120" value="${esc(dat.email)}"><small>${T('Aquí te llegan las entradas con su QR.')}</small></label>
+      <input name="web" tabindex="-1" autocomplete="off" class="vh" aria-hidden="true">
+      <label class="ok29"><input type="checkbox" name="acepto" required><span>${T('Uso mis datos solo para emitir y enviarte las entradas.')} <a href="/revista/?privacidad=1" target="_blank" rel="noopener">${T('Privacidad')}</a></span></label>
+      <p class="en28e" id="en28e" role="alert"></p><button type="button" class="lk" data-atras29>${T('Cambiar entradas')}</button></div>
+      ${barra(tot > 0 ? T('Ir a pagar') : T('Conseguir entradas'), 'type="submit" id="en28go"')}`}</form>`);
+    const f = $('#en28form');
+    f.addEventListener('change', ev => { if (ev.target.name === 'tipo') { t = tipos.find(o => String(o.id) === ev.target.value); pinta() } });
+    f.addEventListener('click', ev => { const b = ev.target.closest('[data-q]'); if (b) { n += +b.dataset.q; pinta() } if (ev.target.closest('[data-atras29]')) { dat.nombre = f.nombre.value; dat.email = f.email.value; paso = 1; pinta() } });
+    f.addEventListener('submit', ev => {
+      ev.preventDefault(); if (paso === 1) { paso = 2; pinta(); setTimeout(() => $('#en28form [name=nombre]')?.focus(), 380); return }
+      const err = $('#en28e'), go = $('#en28go'), txt = go.textContent; err.textContent = '';
+      if (!f.nombre.value.trim()) { err.textContent = T('Escribe tu nombre y apellido.'); f.nombre.focus(); return }
+      if (!f.email.checkValidity()) { err.textContent = T('Revisa el correo: ahí te llegan las entradas.'); f.email.focus(); return }
+      if (!f.acepto.checked) { err.textContent = T('Marca la casilla de privacidad para seguir.'); f.acepto.focus(); return }
+      go.disabled = true; go.textContent = T('Un momento…');
+      fetch(EN_API + 'comprar', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p: e.id, tipo: t.id, n, nombre: f.nombre.value, email: f.email.value, acepto: true, web: f.web.value }) })
+        .then(r => r.json().then(j => ({ ok: r.ok, j }))).then(({ ok, j }) => {
+          if (!ok || !j.ok) throw new Error(j.message || T('No se ha podido completar la compra. Prueba de nuevo.'));
+          track('entrada-compra', String(e.id));
+          if (j.pago) { location.href = j.pago; return }
+          store.set('foco.entradas', [...(j.entradas || []), ...misEntradas()].slice(0, 40));
+          EN = null; const mail = f.email.value; renderEntradas();
+          openSheet(`<div class="cp29 fin29"><header><h2 id="s-title">${T('Nos vemos allí')}</h2><p>${T('Tus entradas están en esta app y en')} <b>${esc(mail)}</b>.</p></header>${(j.entradas || []).map(ticket29).join('')}<p class="note">${T('Toca una entrada para abrirla en grande en la puerta.')}</p></div>`);
+        }).catch(x => { err.textContent = x.message || T('No se ha podido completar la compra. Prueba de nuevo.'); go.disabled = false; go.textContent = txt });
+    });
+  };
+  pinta();
 }
-document.addEventListener('click', ev => { const b = ev.target.closest('[data-en]'); if (!b) return; const e = (EN || []).find(x => String(x.id) === b.dataset.en); if (e) enComprar(e) });
-{ const _r = route; route = () => { _r(); if (location.hash.slice(1) === 'entradas') renderEntradas() } }
+
+/* ---------- toques ---------- */
+document.addEventListener('click', ev => {
+  const q = s => ev.target.closest(s); let b;
+  if (b = q('[data-fv29]')) { const id = b.dataset.fv29, a = favev(), on = !a.includes(id); store.set('foco.favev', on ? [id, ...a].slice(0, 100) : a.filter(x => x !== id)); $$(`[data-fv29="${CSS.escape(id)}"]`).forEach(x => x.setAttribute('aria-pressed', on)); toast(on ? T('Guardado en Tú') : T('Quitado de tus guardados')); if (location.hash === '#guardados') renderTu(); return }
+  if (b = q('[data-ev29]')) { const x = catalogo29().find(c => c.id === b.dataset.ev29); if (x) { ficha29(x, b.dataset.ses); track('evento', x.id) } return }
+  if (b = q('[data-busca29]')) return ir29('todo', true);
+  if (b = q('[data-ir29]')) return ir29(b.dataset.ir29);
+  if (b = q('[data-en]')) { const e = (EN || []).find(x => String(x.id) === b.dataset.en); if (e) enComprar(e); return }
+  if (b = q('[data-sale29]')) return track('entradas', b.dataset.sale29);
+  if (b = q('[data-cal29]')) { const [i, s] = b.dataset.cal29.split('|'), x = catalogo29().find(c => c.id === i), d = x?.ses.find(o => o.id === s); if (d) ics({ id: s, t: x.n, f: d.f, h: d.h || '21:00', d: [x.lugar, x.a].filter(Boolean).join(', '), lugar: x.lugar, a: x.a, b: x.b, bcn: true }); return }
+  if (b = q('[data-comp29]')) { const u = location.href.split('#')[0].split('?')[0] + '#entrada-' + b.dataset.comp29, e = EN.find(x => String(x.id) === b.dataset.comp29); if (navigator.share && !EMBED) navigator.share({ title: e?.t, url: u }).catch(() => {}); else copiar26(u, T('Enlace copiado')) }
+});
+{
+  const _r = route; route = () => { _r(); if (location.hash.slice(1) === 'entradas') renderEntradas() };
+  const _dp = deep; deep = () => { const h = location.hash.slice(1), m = /^entrada-(\d+)$/.exec(h); if (h === 'agenda') return ir29('todo'); if (!m) return _dp(); enCargar().then(() => { const x = catalogo29().find(c => c.id === 'foco-' + m[1]); history.replaceState(null, '', '#entradas'); route(); if (x) ficha29(x) }) };
+  const _rn = renderNoche; renderNoche = () => { _rn(); try { portada29() } catch (e) { console.error('portada29', e) } };
+  const _rt = renderTu; renderTu = () => { _rt();
+    const g = favev().map(id => catalogo29().find(x => x.id === id)).filter(Boolean).map(x => ({ x, s: sesiones29(x) })).filter(r => r.s.length), t = $('#tu26'); if (!t) return;
+    t.insertAdjacentHTML('afterbegin', enMias()); $('#favs').hidden = !favs.size && (g.length || misEntradas().length); if (g.length) t.insertAdjacentHTML('beforeend', `<h3 class="sh">${T('Eventos guardados')}</h3>${g.map(fila29).join('')}`) };
+  $('#ahora').addEventListener('click', e => { if (e.target.closest('[data-ah="agenda"]')) { e.stopImmediatePropagation(); ir29('hoy') } }, true);
+  enCargar().then(() => { if (EN.length && EV.length) { portada29(); if (location.hash === '#entradas') renderEntradas() } });
+}
 
 load().then(() => { if (LANG !== 'es') trNode(document.body); renderNoche(); renderPlanes(); renderExplorar(); renderRevistaArts(); route(); deep(); metroBanner() ; init25(); init26() }).catch(err => { $('#agenda').innerHTML = '<p class="empty">No se han podido cargar los datos. Revisa la conexión.</p>'; console.error(err) });
 addEventListener('hashchange', route);
