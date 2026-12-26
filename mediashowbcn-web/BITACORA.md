@@ -3,7 +3,7 @@
 Una línea por cambio, la más nueva arriba. Formato: `AAAA-MM-DD · agente · versión · qué cambió · qué falta`.
 Estados: EN CURSO · LISTO PARA SUBIR · SUBIDO · PENDIENTE DE FÉLIX.
 
-- 2026-12-26 · Claude · FOCO · App 29.0.0 · LISTO PARA SUBIR (falta el sí de Félix): aspecto claro (v29.css), catálogo «Entradas» con la agenda oficial + entradas FOCO, ficha del evento, compra en 2 pasos, entrada con QR a juego, eventos de prueba ocultos al público (?pruebas=1 para verlos), 8 estaciones de metro inexistentes fuera. sha256 cf102a9c…
+- 2026-12-26 · Claude · FOCO · App 29.0.0 · SUBIDO y comprobado: aspecto claro (v29.css), catálogo «Entradas» con la agenda oficial + entradas FOCO, ficha del evento, compra en 2 pasos, entrada con QR a juego, eventos de prueba ocultos al público (?pruebas=1 para verlos), 8 estaciones de metro inexistentes fuera. sha256 cf102a9c…
 - 2026-12-26 · Claude · FOCO · App 28.3.0 · SUBIDO (con el sí de Félix): pantalla de puerta para leer los QR; incluye el mapa de la 28.2.2. sha256 02a474cd…55e2 · comprobado en producción (páginas 200, mapa completo, clave falsa rechazada); falta probar la puerta con un móvil real
 - 2026-12-26 · Claude · FOCO · App 28.2.2 · SUBIDO dentro de la 28.3.0: el mapa ya no se corta en los bordes (nuevo app/map/entorno.pmtiles). sha256 50b384fb…add3
 - 2026-12-25 · Claude · FOCO · App 27.3.0 · SUBIDO (con el sí de Félix; preparada por la sesión FOCO, commit 77a0abc0, sha256 80d8009f…1e73). Comprobado en producción: app.js?v=27.3.0, sw foco-app-v27.3.0; Hoy con 6 tarjetas (1 evento de la agenda + 3 planes FOCO + 2 locales de la revista, .h27x), el plan abre su ficha; Chollos 27.2 intacto; móvil y ordenador sin errores de JS; API, APK y tienda 200, admin 401 · —
