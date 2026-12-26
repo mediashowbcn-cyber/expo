@@ -2032,7 +2032,7 @@ document.addEventListener('foco:ready', subirDesdeEnlace);
    de las ofertas que publica cada local (CFG.ofertas), de los paquetes (CFG.packs)
    y del pack de Media Show BCN publicado en la revista (p. 38). Sin inventar nada.
    ===================================================================== */
-const V26 = '28.2.2';
+const V26 = '28.3.0';
 { const c = document.createElement('link'); c.rel = 'stylesheet'; c.href = 'v26.css?v=' + V26; document.head.appendChild(c) }
 TABS.push('chollos');
 

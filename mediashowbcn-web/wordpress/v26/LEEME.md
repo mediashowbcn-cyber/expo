@@ -150,3 +150,11 @@ Comprobar: `app.js?v=26.3.0` en `/revista/app/`, `sw.js` con `foco-app-v26.3.0`,
 - Nuevo app/map/entorno.pmtiles (alrededores, zoom 9–12, OpenStreetMap/Protomaps v4). Se dibuja debajo de la ciudad con los mismos colores y se pide por trozos. Si no carga, el mapa funciona como antes.
 - Se genera con mediashowbcn-web/herramientas/extrae-entorno-mapa.py (argumentos: carpeta con el paquete pmtiles, bcn.pmtiles, salida).
 - app.js?v=28.2.2, v26.css y v27.css?v=28.2.2, sw foco-app-v28.2.2. El zip incluye el APK. No hace falta subir FOCO · Recursos.
+
+## 28.3.0 (sobre 28.2.2, que incluye) · Entradas FOCO, fase 3: pantalla de puerta
+- includes/foco-v28-puerta.php. WooCommerce › «FOCO · Puerta»: un enlace privado por evento (con QR para abrirlo en el móvil), entradas usadas y totales, y botón «Cambiar el enlace».
+- /revista/app/puerta/{evento}-{clave}/: lee los QR con la cámara (BarcodeDetector o app/lib/jsqr.js, Apache 2.0), o el código a mano. Verde: pasa. Rojo: ya usada, anulada, de otro evento o no es de FOCO. Amarillo: sin conexión, no comprobada.
+- POST /wp-json/foco/v28/puerta. Un UPDATE condicionado: con varios móviles, cada entrada pasa una sola vez. «Deshacer» durante 10 minutos.
+- sw: la página de la entrada se pide primero a la red (antes la app podía enseñar «Válida» con una entrada ya usada) y la de puerta no se guarda.
+- Probado en WordPress 6.5 + MariaDB locales, con WooCommerce simulado solo para listar los eventos, y con cámara simulada en Chromium. Falta probar con un móvil real.
+- app.js, v26.css y v27.css?v=28.3.0, sw foco-app-v28.3.0. El zip incluye el APK.
